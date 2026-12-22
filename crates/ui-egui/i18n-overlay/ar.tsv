@@ -395,3 +395,34 @@
 	Read, edit and organise PDF files on your own computer.	اقرأ ملفات PDF وحرّرها ونظّمها على جهازك.
 	PDFWaraq works offline. Your files stay on this computer unless you add an online service.	يعمل وثائق ورق دون اتصال. تبقى ملفاتك على هذا الجهاز ما لم تضف خدمة عبر الإنترنت.
 	Account and licence…	الحساب والترخيص…
+	Update available	يتوفر تحديث
+	Update	تحديث
+	{app} {version} is available with the latest features and bug fixes.	{app} {version} متاح مع أحدث المزايا وإصلاحات الأخطاء.
+	Update and Restart	حدّث وأعد التشغيل
+	Restart to Update	أعد التشغيل للتحديث
+	Save and Update	احفظ وحدّث
+	Saving your work…	جارٍ حفظ عملك…
+	Download	تنزيل
+	Later	لاحقًا
+	What's New	الجديد
+	All releases are listed at	كل الإصدارات مدرجة في
+	v{running} - {version}	v{running} - {version}
+	v{running} to {version}	من v{running} إلى {version}
+	by {developer}	من {developer}
+	Installing…	جارٍ التثبيت…
+	Check for Updates	البحث عن تحديثات
+	Checking for updates…	جارٍ البحث عن تحديثات…
+	{app} {running} is the newest version.	{app} {running} هو أحدث إصدار.
+	The update check failed.	تعذّر البحث عن تحديثات.
+	GitHub's request limit was reached. Try again later.	تم بلوغ حدّ الطلبات إلى GitHub. حاول مرة أخرى لاحقًا.
+	Check Again	ابحث مرة أخرى
+	Check Now	ابحث الآن
+	Updates have not been checked yet.	لم يُبحث عن تحديثات بعد.
+	Cannot auto-update this installation type. Please download manually.	لا يمكن تحديث هذا النوع من التثبيت تلقائيًا. نزّل التحديث يدويًا.
+	Release Notes	ملاحظات الإصدار
+	Update ready. Close {app} to install it.	التحديث جاهز. أغلق {app} لتثبيته.
+	The update is installed. Close {app} to finish; it restarts by itself.	تم تثبيت التحديث. أغلق {app} للإنهاء، وسيعيد تشغيل نفسه.
+	{app} {running} follows the version chosen in the launcher, so it does not update itself.	{app} {running} يتبع الإصدار المختار في المشغّل، لذلك لا يحدّث نفسه.
+	Update checks are turned off in {app}.	البحث عن التحديثات متوقف في {app}.
+	{app} updated to {version}.	تم تحديث {app} إلى {version}.
+	The update could not be installed: {reason}	تعذّر تثبيت التحديث: {reason}
