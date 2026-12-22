@@ -498,6 +498,14 @@ pub struct PdfWaraqApp {
     pub window_frame: Option<Box<dyn FnMut()>>,
     /// Native launch time, consumed after the first UI pass for startup diagnostics.
     pub startup_time: Option<std::time::Instant>,
+    /// The licence gate, when the host runs one (the desktop app). It draws the sign-in and
+    /// licence-ended screens and keeps the read-only state; the owner plan never locks.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub gate: Option<waraq_licence::ui::Gate>,
+    /// The licence has ended: no editing, saving or exporting until it opens again.
+    pub licence_read_only: bool,
+    /// Set by Help ▸ Licence; the next frame opens the licence account window.
+    pub licence_requested: bool,
     #[cfg(target_os = "macos")]
     metal_fullscreen: app::MetalFullscreen,
     /// Preferences: tell the user, above the pages, that a document is secured (its security

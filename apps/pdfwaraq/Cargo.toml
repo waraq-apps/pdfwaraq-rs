@@ -28,6 +28,8 @@ pdfwaraq-platform = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "glow", "accesskit", "wayland", "x11", "persistence", "links", "clipboard"] }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 serde_json = { workspace = true }
+# The licence lock (sign-in by e-mail code, licence-ended screen, read-only mode). The owner is never locked out.
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.3.0", features = ["ui"] }
 # Records from every crate go to standard error and the log file (`waraq_platform::logs`).
 log = { workspace = true }
 # Native error dialog when a Nightly profile cannot be prepared.

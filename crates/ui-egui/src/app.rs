@@ -135,6 +135,40 @@ fn queue<K: Clone + Eq + Hash + Send + 'static, R: Send + 'static>(host: &Host, 
 }
 
 impl PdfWaraqApp {
+    /// Runs the licence gate for this frame. True while it draws its own screen instead of the
+    /// window. Otherwise it records whether the licence has ended (read-only).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn licence_gate(&mut self, ui: &mut egui::Ui) -> bool {
+        let lang = self.licence_lang();
+        let open_account = std::mem::take(&mut self.licence_requested);
+        let Some(gate) = self.gate.as_mut() else {
+            return false;
+        };
+        if open_account {
+            gate.open_account();
+        }
+        if gate.show(ui, lang) == waraq_licence::ui::Access::Blocked {
+            return true;
+        }
+        self.licence_read_only = gate.is_read_only();
+        false
+    }
+
+    /// The language the licence screens use: Arabic when the interface is Arabic.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn licence_lang(&self) -> waraq_licence::ui::Lang {
+        if i18n::Lang::from_pref(&self.language).code() == "ar" { waraq_licence::ui::Lang::Ar } else { waraq_licence::ui::Lang::En }
+    }
+
+    /// " (Unlicensed)" after the window title while the licence has ended, else empty.
+    fn licence_suffix(&self) -> String {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(gate) = &self.gate {
+            return gate.title_suffix(self.licence_lang());
+        }
+        String::new()
+    }
+
     /// The window's title and, on the web, the page's, from the active document (#3640). Done in
     /// `logic` too, which also runs while the window or browser tab is hidden: a document opened
     /// then (a `?file=` download finishing) still names the page an embedding host reads.
@@ -150,7 +184,7 @@ impl PdfWaraqApp {
             name.or_else(|| self.combine_showing().then(|| tl!("Combine files").to_owned()))
                 .map_or_else(|| "PDFWaraq".to_owned(), |name| format!("{name}{mark} — PDFWaraq"))
         };
-        let title = titled(front.and_then(|i| crate::canvas::tab_label(self, i)));
+        let title = format!("{}{}", titled(front.and_then(|i| crate::canvas::tab_label(self, i))), self.licence_suffix());
         // The web page's title is what an embedding host reads to tell which file opened, so it
         // names the file even when the document asks to show its own title.
         let page_title = titled(front.and_then(|i| self.views.get(i)).and_then(|v| self.session.get(v.id)).map(|d| d.name.clone()));
@@ -397,6 +431,10 @@ impl PdfWaraqApp {
             #[cfg(target_os = "windows")]
             window_frame: None,
             startup_time: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            gate: None,
+            licence_read_only: false,
+            licence_requested: false,
             #[cfg(target_os = "macos")]
             metal_fullscreen: MetalFullscreen::default(),
             show_secured_notice: true,
@@ -948,6 +986,11 @@ impl PdfWaraqApp {
         #[cfg(test)]
         self.injected_panic(crate::frame_guard::FramePart::Ui);
         let ctx = ui.ctx().clone();
+        // The licence gate decides first: its own screen replaces the window while it blocks.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.licence_gate(ui) {
+            return;
+        }
         // The preference can change the translation language immediately. Track font installation
         // separately so that the next frame also uses the new language's font order.
         let lang = i18n::Lang::from_pref(&self.language);

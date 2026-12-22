@@ -835,6 +835,17 @@ fn app_creator<'a>(
         app.build_commit = option_env!("PDFWARAQ_BUILD_SHA").map(str::to_owned);
         app.build_date = option_env!("PDFWARAQ_BUILD_DATE").map(str::to_owned);
         app.build_version = Some(built_version().to_owned());
+        // The licence gate decides on the first frame: until then it draws its own screen. An ended
+        // licence opens on its card; the owner plan never locks.
+        {
+            let mut name = waraq_licence::ui::AppName::new("PDFWaraq", "وثائق ورق");
+            if let Ok(icon) = eframe::icon_data::from_png_bytes(app_icon_png()) {
+                name = name.with_icon(icon.rgba, icon.width, icon.height);
+            }
+            let mut gate = waraq_licence::ui::Gate::start(waraq_licence::Config::new("pdf", env!("CARGO_PKG_VERSION")), name);
+            gate.show_expired_card();
+            app.gate = Some(gate);
+        }
         if let Some(state) = &cc.wgpu_render_state {
             let adapter = state.adapter.get_info();
             let max_texture_dimension_2d = state.device.limits().max_texture_dimension_2d;

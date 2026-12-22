@@ -348,6 +348,10 @@ impl PdfWaraqApp {
     /// Whether a registered command can run now. The engine judges the document (security,
     /// contents, undo history); view state it can't see is checked here.
     pub(crate) fn command_enabled(&self, spec: &CommandSpec) -> bool {
+        // The licence has ended: reading, searching, copying and printing stay; nothing changes or saves.
+        if self.licence_read_only && !licence_allows(spec) {
+            return false;
+        }
         // Undo and Redo act on the Combine files list while its tab shows.
         if self.combine_showing() && matches!(spec.needs, commands::Needs::Undo | commands::Needs::Redo) {
             return self.combine_can_undo(spec.needs == commands::Needs::Undo);
@@ -1219,4 +1223,14 @@ mod tests {
         assert_eq!(control_label("tools.expand"), "Expand all tools", "without a row the English label shows");
         assert_eq!(control_label("file.open"), "Open…", "a registry command's English label");
     }
+}
+
+/// Whether a command still works while the licence has ended (read-only): viewing, searching,
+/// copying, printing and opening, but no editing, saving or exporting.
+fn licence_allows(spec: &CommandSpec) -> bool {
+    use commands::Needs::{Copying, Document, Nothing, Printing, TwoPageView};
+    if spec.id.starts_with("file.save") || spec.id.starts_with("file.export") || spec.id.starts_with("file.create") || spec.id.starts_with("file.combine") {
+        return false;
+    }
+    matches!(spec.needs, Nothing | Document | TwoPageView | Copying | Printing)
 }
