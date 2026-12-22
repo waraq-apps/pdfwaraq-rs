@@ -1,0 +1,16 @@
+	About PDFWaraq	درباره PDFWaraq
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	فایل‌هایی که در PDFWaraq باز می‌کنید اینجا نمایش داده می‌شوند. برای باز کردن، یک PDF را هرجایی رها کنید.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq بدون پردازنده گرافیکی رسم می‌کند، بنابراین ممکن است کند باشد. به‌روز‌رسانی درایور گرافیکی می‌تواند کمک کند.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq آفلاین کار می‌کند. بدون تله سنجی، بدون حساب کاربری و بدون پردازش ابری، مگر اینکه ارائه دهند‌ه ای اضافه کنید.
+	Reopen the files that were open when PDFWaraq last closed	باز‌گشایی فایل‌هایی که هنگام آخرین بسته شدن PDFWaraq باز بودند
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	روی یک برگ کاغذ سفید امضا کنید و از آن در نور روشن و یکنواخت عکس بگیرید (از فلاش استفاده کنید). عکس را انتخاب کنید یا آن را اینجا رها کنید: PDFWaraq امضا را پیدا می‌کند و کاغذ را حذف می‌کند.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	تشخیص متن نصب نیست: فایل‌های مدل آن وجود ندارند. PDFWaraq را دوباره نصب کنید، یا PDFWARAQ_MODELS را به پوشه ای که آن‌ها را دارد تنظیم کنید.
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	قلم‌هایی که PDFWaraq با آن‌ها می‌نویسد نمی‌توانند «{c}» را بکشند ({code})، بنابراین در همهٔ نمایشگر‌های PDF به‌صورت ? نمایش داده می‌شود. متن ذخیره می‌شود.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	فرم درخواست ارسال به {u} را دارد؛ PDFWaraq داده‌های فرم را ارسال نمی‌کند. سند را ذخیره کنید تا ورودی‌هایتان حفظ شوند.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	کلید در Keychain macOS است، که ممکن است برای اجازه دادن به PDFWaraq برای استفاده از آن درخواست کند.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	کلید در مخزن گواهی Windows است، که ممکن است برای اجازه دادن به PDFWaraq برای استفاده از آن درخواست کند.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	این یک فرم XFA پویاست که PDFWaraq هنوز نمی‌تواند نمایش دهد. آنچه می‌بینید صفحه جانگهدار فایل است.
+	Welcome to PDFWaraq	به PDFWaraq خوش آمدید
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} فرم را به {url} ارسال می‌کند؛ PDFWaraq داده‌های فرم را ارسال نمی‌کند. سند را ذخیره کنید تا ورودی‌هایتان حفظ شوند.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who} در این سند تلاش کرد نشانیای را باز کند که PDFWaraq باز نمی‌کند: {e}. از میان سند‌ها فقط پیوند‌های وب (http، https) و ایمیل (mailto) باز می‌شوند.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	این درخواست از سند است، نه از PDFWaraq. فقط در صورتی گذرواژه وارد کنید که به این سند اعتماد دارید.

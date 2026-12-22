@@ -1,0 +1,16 @@
+	About PDFWaraq	PDFWaraq-ის შესახებ
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	PDFWaraq-ში გახსნილი ფაილები აქ გამოჩნდება. PDF-ის გასახსნელად ჩააგდეთ ის ნებისმიერ ადგილას.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq გრაფიკული პროცესორის გარეშე ხატავს, ამიტომ შეიძლება ნელა იმუშაოს. შესაძლოა, გრაფიკის დრაივერის განახლებამ უშველოს.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq ხაზგარეშე მუშაობს. არანაირი ტელემეტრია, ანგარიში ან ღრუბლოვანი დამუშავება, თუ თავად არ დაამატებთ მომწოდებელს.
+	Reopen the files that were open when PDFWaraq last closed	ფაილების ხელახლა გახსნა, რომლებიც PDFWaraq-ის ბოლო დახურვისას იყო გახსნილი
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	მოაწერეთ ხელი თეთრ ფურცელზე და გადაუღეთ ფოტო კაშკაშა, თანაბარ განათებაში (გამოიყენეთ ფლეში). აირჩიეთ ფოტო ან ჩააგდეთ აქ: PDFWaraq იპოვის ხელმოწერას და ქაღალდს მოაცილებს.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	ტექსტის ამოცნობა დაყენებული არ არის: მისი მოდელის ფაილები აკლია. ხელახლა დააყენეთ PDFWaraq ან მიუთითეთ PDFWARAQ_MODELS-ში საქაღალდე, სადაც ისინია.
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	შრიფტები, რომლებითაც PDFWaraq წერს, ვერ ხატავს „{c}“-ს ({code}), ამიტომ ის ყველა PDF პროგრამაში ?-ად ჩანს. ტექსტი ინახება.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	ფორმა ითხოვს, რომ გაიგზავნოს მისამართზე {u}; PDFWaraq ფორმის მონაცემებს არ აგზავნის. შეყვანილის შესანარჩუნებლად შეინახეთ დოკუმენტი.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	გასაღები macOS Keychain-შია, რომელმაც შეიძლება PDFWaraq-ისთვის მისი გამოყენების ნებართვა მოითხოვოს.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	გასაღები Windows-ის სერტიფიკატების საცავშია, რომელმაც შეიძლება PDFWaraq-ისთვის მისი გამოყენების ნებართვა მოითხოვოს.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	ეს დინამიკური XFA ფორმაა, რომლის ჩვენებაც PDFWaraq-ს ჯერ არ შეუძლია. რასაც ხედავთ, ფაილის ჩანაცვლების გვერდია.
+	Welcome to PDFWaraq	კეთილი იყოს თქვენი მობრძანება PDFWaraq-ში
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} ფორმას მისამართზე {url} აგზავნის; PDFWaraq ფორმის მონაცემებს არ აგზავნის. შეყვანილის შესანარჩუნებლად შეინახეთ დოკუმენტი.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	ამ დოკუმენტში {who} ცდილობდა გაეხსნა მისამართი, რომელსაც PDFWaraq არ ხსნის: {e}. დოკუმენტებიდან მხოლოდ ვებ (http, https) და ელფოსტის (mailto) ბმულები იხსნება.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	ეს მოთხოვნა დოკუმენტიდან მოდის და არა PDFWaraq-იდან. პაროლი შეიყვანეთ მხოლოდ იმ შემთხვევაში, თუ ამ დოკუმენტს ენდობით.

@@ -1,0 +1,15 @@
+	About PDFWaraq	PDFWaraq గురించి
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	PDFWaraqలో మీరు తెరిచే ఫైల్‌లు ఇక్కడ కనిపిస్తాయి. PDFను తెరవడానికి దాన్ని ఎక్కడైనా లాగి వదలండి.
+	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	పేజీ {page}లో PDFWaraq చదవగలిగే దానికంటే ఎక్కువ కంటెంట్ ఉంది: దానిలో కొంత భాగం గీయబడదు, దాని వచనంలో కొంత భాగాన్ని మాత్రమే వెతకడం లేదా కాపీ చేయడం సాధ్యం.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq ఆఫ్‌లైన్‌లో పనిచేస్తుంది. టెలిమెట్రీ లేదు, ఖాతా అవసరం లేదు, మీరు ప్రొవైడర్‌ను జోడిస్తే తప్ప క్లౌడ్ ప్రాసెసింగ్ ఉండదు.
+	Reopen the files that were open when PDFWaraq last closed	PDFWaraqను చివరిసారి మూసివేసినప్పుడు తెరిచి ఉన్న ఫైల్‌లను మళ్లీ తెరువు
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	తెల్ల కాగితంపై సంతకం చేసి, ప్రకాశవంతమైన, సమానమైన వెలుతురులో దాని ఫోటో తీయండి (ఫ్లాష్ ఉపయోగించండి). ఫోటోను ఎంచుకోండి లేదా ఇక్కడ వదలండి: PDFWaraq సంతకాన్ని కనుగొని కాగితాన్ని తొలగిస్తుంది.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	టెక్స్ట్ గుర్తింపు ఇన్‌స్టాల్ కాలేదు: దాని మోడల్ ఫైల్‌లు లేవు. PDFWaraqను మళ్లీ ఇన్‌స్టాల్ చేయండి, లేదా వాటిని కలిగి ఉన్న ఫోల్డర్‌కు PDFWARAQ_MODELSను సెట్ చేయండి.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	ఈ ఫారం {u}కు సమర్పించమని అడుగుతోంది; PDFWaraq ఫారం డేటాను పంపదు. మీరు నింపిన వివరాలను ఉంచుకోవడానికి పత్రాన్ని సేవ్ చేయండి.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	కీ macOS Keychainలో ఉంది; దాన్ని ఉపయోగించడానికి PDFWaraqను అనుమతించమని Keychain అడగవచ్చు.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	కీ Windows సర్టిఫికెట్ స్టోర్‌లో ఉంది; దాన్ని ఉపయోగించడానికి PDFWaraqను అనుమతించమని Windows అడగవచ్చు.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	ఇది డైనమిక్ XFA ఫారం, దీన్ని ప్రదర్శించడానికి PDFWaraqలో ఇంకా మద్దతు లేదు. మీరు చూస్తున్నది ఫైల్‌లోని ప్లేస్‌హోల్డర్ పేజీ.
+	Welcome to PDFWaraq	PDFWaraqకు స్వాగతం
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} ఫారాన్ని {url}కు సమర్పిస్తుంది; PDFWaraq ఫారం డేటాను పంపదు. మీరు నింపిన వివరాలను ఉంచుకోవడానికి పత్రాన్ని సేవ్ చేయండి.
+	{n} pages hold more content than PDFWaraq can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n} పేజీలలో PDFWaraq చదవగలిగే దానికంటే ఎక్కువ కంటెంట్ ఉంది, మొదటిది పేజీ {page}: వాటిలో కొన్ని భాగాలు గీయబడవు, వాటి వచనంలో కొంత భాగాన్ని మాత్రమే వెతకడం లేదా కాపీ చేయడం సాధ్యం.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	ఈ అభ్యర్థన PDFWaraq నుండి కాదు, పత్రం నుండి వస్తోంది. ఈ పత్రాన్ని మీరు నమ్మితేనే పాస్‌వర్డ్ నమోదు చేయండి.

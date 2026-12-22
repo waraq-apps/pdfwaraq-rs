@@ -1,0 +1,16 @@
+	About PDFWaraq	Om PDFWaraq
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	Filer du öppnar i PDFWaraq visas här. Släpp en PDF var som helst för att öppna den.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq ritar utan grafikprocessor, så det kan bli långsamt. Att uppdatera grafikdrivrutinen kan hjälpa.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq fungerar offline. Ingen telemetri, inget konto och ingen molnbearbetning om du inte lägger till en leverantör.
+	Reopen the files that were open when PDFWaraq last closed	Öppna de filer som var öppna när PDFWaraq senast stängdes
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	Signera ett vitt papper och fotografera det i ljust, jämnt ljus (använd blixten). Välj fotot eller släpp det här: PDFWaraq hittar signaturen och tar bort pappret.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	Textigenkänningen är inte installerad: modellfilerna saknas. Installera om PDFWaraq, eller ställ in PDFWARAQ_MODELS på mappen som innehåller dem.
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	Typsnitten som PDFWaraq skriver med kan inte rita ”{c}” ({code}), så det visas som ? i alla PDF-läsare. Texten sparas.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	Formuläret begär att skickas till {u}; PDFWaraq skickar inte formulärdata. Spara dokumentet för att behålla det du fyllt i.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	Nyckeln finns i macOS nyckelring, som kan fråga om PDFWaraq får använda den.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	Nyckeln finns i Windows certifikatarkiv, som kan fråga om PDFWaraq får använda den.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	Det här är ett dynamiskt XFA-formulär som PDFWaraq inte kan visa än. Det du ser är filens platshållarsida.
+	Welcome to PDFWaraq	Välkommen till PDFWaraq
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} skickar formuläret till {url}; PDFWaraq skickar inte formulärdata. Spara dokumentet för att behålla det du fyllt i.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who} i det här dokumentet försökte öppna en adress som PDFWaraq inte öppnar: {e}. Endast webblänkar (http, https) och e-postlänkar (mailto) öppnas från dokument.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	Den här begäran kommer från dokumentet, inte från PDFWaraq. Ange bara ett lösenord om du litar på det här dokumentet.

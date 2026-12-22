@@ -1,0 +1,18 @@
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	Fonti, ar kuriem raksta PDFWaraq, nevar attēlot „{c}” ({code}), tāpēc visos PDF skatītājos tā vietā redzams ?. Teksts ir saglabāts.
+	About PDFWaraq	Par PDFWaraq
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	Šeit parādās faili, ko atverat programmā PDFWaraq. Nometiet PDF jebkur, lai to atvērtu.
+	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	{page}. lapā ir vairāk satura, nekā PDFWaraq var nolasīt: daļa netiek attēlota, un var atrast vai kopēt tikai daļu teksta.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq zīmē bez grafikas procesora, tāpēc var darboties lēni. Var palīdzēt grafikas draivera atjaunināšana.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq darbojas bezsaistē. Bez telemetrijas, bez konta un bez mākoņapstrādes, ja vien nepievienojat pakalpojumu sniedzēju.
+	Reopen the files that were open when PDFWaraq last closed	Atkārtoti atvērt failus, kas bija atvērti, kad PDFWaraq pēdējoreiz tika aizvērts
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	Parakstiet baltu papīra lapu un nofotografējiet to spilgtā, vienmērīgā gaismā (izmantojiet zibspuldzi). Izvēlieties fotoattēlu vai nometiet to šeit: PDFWaraq atrod parakstu un noņem papīru.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	Teksta atpazīšana nav instalēta: trūkst tās modeļu failu. Pārinstalējiet PDFWaraq vai iestatiet PDFWARAQ_MODELS uz mapi, kurā tie atrodas.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	Veidlapa prasa iesniegšanu uz {u}; PDFWaraq veidlapu datus nesūta. Saglabājiet dokumentu, lai paturētu ievadīto.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	Atslēga ir macOS atslēgu saišķī, kas var lūgt atļaut PDFWaraq to izmantot.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	Atslēga ir Windows sertifikātu krātuvē, kas var lūgt atļaut PDFWaraq to izmantot.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	Šī ir dinamiska XFA veidlapa, ko PDFWaraq vēl nevar parādīt. Redzamā ir faila vietturu lapa.
+	Welcome to PDFWaraq	Laipni lūdzam PDFWaraq
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} iesniedz veidlapu uz {url}; PDFWaraq veidlapu datus nesūta. Saglabājiet dokumentu, lai paturētu ievadīto.
+	{n} pages hold more content than PDFWaraq can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n} lapās, sākot ar {page}., ir vairāk satura, nekā PDFWaraq var nolasīt: daļa netiek attēlota, un var atrast vai kopēt tikai daļu teksta.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who} šajā dokumentā mēģināja atvērt adresi, ko PDFWaraq neatvērs: {e}. No dokumentiem tiek atvērtas tikai tīmekļa (http, https) un e-pasta (mailto) saites.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	Šis pieprasījums nāk no dokumenta, nevis no PDFWaraq. Ievadiet paroli tikai tad, ja uzticaties šim dokumentam.

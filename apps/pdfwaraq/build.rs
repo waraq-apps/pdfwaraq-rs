@@ -73,7 +73,8 @@ fn main() {
         .set_manifest(windows_manifest::WINDOWS_MANIFEST)
         .set("ProductName", if nightly { "PDFWaraq Nightly" } else { "PDFWaraq" })
         .set("FileDescription", if nightly { "PDFWaraq Nightly PDF workbench" } else { "PDFWaraq PDF workbench" })
-        .set("LegalCopyright", "Copyright (c) the PDFWaraq contributors. MIT OR Apache-2.0.")
+        .set("CompanyName", "Waraq")
+        .set("LegalCopyright", "Copyright (c) 2026 Waraq Software. MIT OR Apache-2.0; see the licenses folder.")
         .set("OriginalFilename", "pdfwaraq.exe")
         .set("InternalName", "pdfwaraq");
     if nightly {

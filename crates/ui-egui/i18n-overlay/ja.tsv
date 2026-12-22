@@ -1,0 +1,18 @@
+	About PDFWaraq	PDFWaraq について
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	PDFWaraq で開いたファイルがここに表示されます。PDF をウィンドウにドロップして開くこともできます。
+	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	ページ {page} の内容は PDFWaraq が読み取れる量を超えています。一部が描画されず、検索やコピーができるのはその文字の一部だけです。
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq はグラフィックプロセッサーを使わずに描画しているため、動作が遅くなることがあります。グラフィックドライバーを更新すると改善する場合があります。
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq はオフラインで動作します。使用状況の送信やアカウント登録はありません。サービス提供元を追加しない限り、クラウド処理も行いません。
+	Reopen the files that were open when PDFWaraq last closed	前回 PDFWaraq を閉じたときに開いていたファイルを再度開く
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	白い紙に署名し、明るく均一な光の下で写真を撮ってください（フラッシュを使用）。写真を選択するか、ここにドロップしてください。PDFWaraq が署名を見つけ、紙の部分を取り除きます。
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	テキスト認識がインストールされていません。モデルファイルがありません。PDFWaraq を再インストールするか、PDFWARAQ_MODELS にモデルファイルのあるフォルダーを設定してください。
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	PDFWaraq が書き込みに使うフォントでは「{c}」（{code}）を表示できないため、どの PDF ビューアーでも ? と表示されます。テキストは保存されています。
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	フォームは {u} への送信を要求していますが、PDFWaraq はフォームデータを送信しません。入力内容を保持するには文書を保存してください。
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	鍵は macOS のキーチェーンに保存されています。PDFWaraq に使用を許可するか確認される場合があります。
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	鍵は Windows の証明書ストアに保存されています。PDFWaraq に使用を許可するか確認される場合があります。
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	この文書は動的 XFA フォームで、PDFWaraq はまだ表示できません。現在はファイルの代替ページを表示しています。
+	Welcome to PDFWaraq	PDFWaraq へようこそ
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} はフォームを {url} に送信しますが、PDFWaraq はフォームデータを送信しません。入力内容を保持するには文書を保存してください。
+	{n} pages hold more content than PDFWaraq can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n} ページ（最初はページ {page}）の内容が PDFWaraq の読み取れる量を超えています。一部が描画されず、検索やコピーができるのはその文字の一部だけです。
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	この文書内の{who}が、PDFWaraq では開けないアドレスを開こうとしました：{e}。文書から開けるのは、ウェブ（http、https）とメール（mailto）のリンクだけです。
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	この要求は PDFWaraq ではなく文書から送られています。この文書を信頼できる場合にのみパスワードを入力してください。

@@ -1,0 +1,17 @@
+	About PDFWaraq	关于 PDFWaraq
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	在 PDFWaraq 中打开的文件会显示在这里。将 PDF 拖放到任意位置即可打开。
+	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	第 {page} 页的内容超过 PDFWaraq 能读取的量：其中一部分没有绘制，文字也只有部分能搜索或复制。
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq 正在不使用图形处理器的情况下绘制，因此可能较慢。更新显卡驱动程序可能会有帮助。
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq 可离线工作。无遥测、无账号，除非您自行添加服务商，否则无云端处理。
+	Reopen the files that were open when PDFWaraq last closed	重新打开上次关闭 PDFWaraq 时打开的文件
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	在白纸上签名，并在明亮、均匀的光线下拍照（使用闪光灯）。选择照片或将其拖放到此处：PDFWaraq 会找到签名并去除纸张背景。
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	未安装文本识别：缺少模型文件。请重新安装 PDFWaraq，或将 PDFWARAQ_MODELS 设置为包含这些文件的文件夹。
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	PDFWaraq 写入时使用的字体无法显示“{c}”（{code}），因此它在所有 PDF 阅读器中都会显示为 ?。文本已保存。
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	该表单请求提交到{u}；PDFWaraq 不发送表单数据。请保存文档以保留填写内容。
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	密钥位于 macOS 钥匙串中，系统可能会询问是否允许 PDFWaraq 使用它。
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	密钥位于 Windows 证书存储中，系统可能会询问是否允许 PDFWaraq 使用它。
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	这是动态 XFA 表单，PDFWaraq 暂无法显示。您看到的是文件的占位页面。
+	Welcome to PDFWaraq	欢迎使用 PDFWaraq
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} 将表单提交到{url}；PDFWaraq 不发送表单数据。请保存文档以保留填写内容。
+	{n} pages hold more content than PDFWaraq can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	有 {n} 页的内容超过 PDFWaraq 能读取的量（最先是第 {page} 页）：其中部分没有绘制，文字也只有部分能搜索或复制。
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	此请求来自文档，而非 PDFWaraq。仅在您信任此文档时才输入密码。

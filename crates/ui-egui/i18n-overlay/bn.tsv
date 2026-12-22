@@ -1,0 +1,16 @@
+	About PDFWaraq	PDFWaraq সম্পর্কে
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	PDFWaraq-এ খোলা ফাইল এখানে দেখা যায়। PDF খুলতে যেকোনো জায়গায় ছেড়ে দিন।
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq গ্রাফিক্স প্রসেসর ছাড়া আঁকছে, তাই ধীর হতে পারে। গ্রাফিক্স ড্রাইভার হালনাগাদ করলে উপকার হতে পারে।
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq অফলাইনে কাজ করে। আপনি কোনো প্রদানকারী যোগ না করলে টেলিমেট্রি, অ্যাকাউন্ট বা ক্লাউড প্রক্রিয়াকরণ নেই।
+	Reopen the files that were open when PDFWaraq last closed	PDFWaraq শেষবার বন্ধ হওয়ার সময় খোলা ফাইলগুলো আবার খুলুন
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	একটি সাদা কাগজে স্বাক্ষর করুন এবং উজ্জ্বল, সমান আলোতে (ফ্ল্যাশ ব্যবহার করে) তার ছবি তুলুন। ছবিটি বেছে নিন বা এখানে ছেড়ে দিন: PDFWaraq স্বাক্ষরটি খুঁজে নিয়ে কাগজটি সরিয়ে দেয়।
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	লেখা শনাক্তকরণ ইনস্টল নেই: মডেল ফাইল অনুপস্থিত। PDFWaraq আবার ইনস্টল করুন বা মডেলের ফোল্ডারে PDFWARAQ_MODELS নির্ধারণ করুন।
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	PDFWaraq যে ফন্ট দিয়ে লেখে সেগুলো “{c}” ({code}) আঁকতে পারে না, তাই প্রতিটি PDF ভিউয়ারে এটি ? হিসেবে দেখায়। লেখাটি সংরক্ষিত হয়েছে।
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	ফর্ম {u}-এ জমা দিতে বলছে; PDFWaraq ফর্মের তথ্য পাঠায় না। লেখা রাখতে নথি সংরক্ষণ করুন।
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	কী macOS Keychain-এ আছে, যা PDFWaraq-কে ব্যবহারের অনুমতি চাইতে পারে।
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	কী Windows সনদ ভাণ্ডারে আছে, যা PDFWaraq-কে ব্যবহারের অনুমতি চাইতে পারে।
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	এটি গতিশীল XFA ফর্ম, যা PDFWaraq এখনও দেখাতে পারে না। আপনি ফাইলের স্থানধারক পৃষ্ঠা দেখছেন।
+	Welcome to PDFWaraq	PDFWaraq-এ স্বাগতম
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} ফর্ম {url}-এ জমা দেয়; PDFWaraq ফর্মের তথ্য পাঠায় না। লেখা রাখতে নথি সংরক্ষণ করুন।
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	এই নথির {who} এমন ঠিকানা খুলতে চেয়েছে যা PDFWaraq খুলবে না: {e}। নথি থেকে শুধু ওয়েব (http, https) ও ইমেইল (mailto) লিংক খোলে।
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	এই অনুরোধটি নথি থেকে এসেছে, PDFWaraq থেকে নয়। এই নথিকে বিশ্বাস করলে তবেই পাসওয়ার্ড লিখুন।

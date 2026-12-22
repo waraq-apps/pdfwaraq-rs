@@ -21,13 +21,13 @@ const COPY_LINK: &str = "pdfwaraq:copy-version-info";
 /// the tab shows the version that Copy version info copies.
 fn info(version: Option<&str>) -> AboutInfo {
     let info = AboutInfo::new(
-        "PDFWaraq",
-        tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0."),
+        tl!("PDFWaraq"),
+        tl!("A PDF reader and editor for Arabic and English documents."),
         pdfwaraq_engine::build_info::version_reported(version),
     )
     .mark(AboutImage::svg("Waraq", MARK))
     .part_of(AboutImage::svg("Waraq", LOGO).dark(LOGO_WHITE))
-    .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
+    .built_with(tl!("Copyright © 2026 Waraq Software"));
     let copy = AboutLink::new(tl!("Copy version info").to_string(), COPY_LINK).icon(IconId::new("copy"));
     info.links(
         pdfwaraq_engine::links::LINKS

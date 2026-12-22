@@ -1,0 +1,16 @@
+	About PDFWaraq	O PDFWaraqu
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	Datoteke koje otvorite u PDFWaraqu pojavljuju se ovdje. Ispustite PDF bilo gdje da ga otvorite.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq crta bez grafičkog procesora, pa može biti spor. Ažuriranje upravljačkog programa za grafiku može pomoći.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq radi van mreže. Bez telemetrije, bez računa i bez obrade u oblaku osim ako ne dodate pružaoca.
+	Reopen the files that were open when PDFWaraq last closed	Ponovo otvori datoteke koje su bile otvorene kad je PDFWaraq posljednji put zatvoren
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	Potpišite list bijelog papira i fotografišite ga pri jakom, ravnomjernom svjetlu (koristite blic). Odaberite fotografiju ili je ispustite ovdje: PDFWaraq pronalazi potpis i uklanja papir.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	Prepoznavanje teksta nije instalirano: nedostaju datoteke modela. Ponovo instalirajte PDFWaraq ili postavite PDFWARAQ_MODELS na folder koji ih sadrži.
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	Fontovi kojima PDFWaraq piše ne mogu iscrtati „{c}” ({code}), pa se u svakom PDF pregledniku prikazuje kao ?. Tekst je sačuvan.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	Obrazac traži slanje na {u}; PDFWaraq ne šalje podatke obrazaca. Sačuvajte dokument da zadržite unose.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	Ključ je u macOS privjesku ključeva, koji može tražiti dozvolu da ga PDFWaraq koristi.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	Ključ je u Windows skladištu certifikata, koje može tražiti dozvolu da ga PDFWaraq koristi.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	Ovo je dinamički XFA obrazac, koji PDFWaraq još ne može prikazati. Ono što vidite je zamjenska stranica datoteke.
+	Welcome to PDFWaraq	Dobro došli u PDFWaraq
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} šalje obrazac na {url}; PDFWaraq ne šalje podatke obrazaca. Sačuvajte dokument da zadržite unose.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who} u ovom dokumentu pokušao je otvoriti adresu koju PDFWaraq neće otvoriti: {e}. Iz dokumenata se otvaraju samo web (http, https) i e-mail (mailto) veze.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	Ovaj zahtjev dolazi iz dokumenta, a ne iz PDFWaraqa. Unesite lozinku samo ako vjerujete ovom dokumentu.

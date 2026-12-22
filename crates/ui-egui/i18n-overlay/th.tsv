@@ -1,0 +1,18 @@
+	About PDFWaraq	เกี่ยวกับ PDFWaraq
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	ไฟล์ที่คุณเปิดใน PDFWaraq จะแสดงที่นี่ วาง PDF ที่ใดก็ได้เพื่อเปิด
+	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	หน้า {page} มีเนื้อหามากกว่าที่ PDFWaraq อ่านได้: บางส่วนจะไม่ถูกวาด และค้นหาหรือคัดลอกข้อความของหน้านี้ได้เพียงบางส่วน
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq กำลังวาดโดยไม่ใช้หน่วยประมวลผลกราฟิก จึงอาจทำงานช้า การอัปเดตไดรเวอร์กราฟิกอาจช่วยได้
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq ทำงานแบบออฟไลน์ ไม่มีการเก็บข้อมูลการใช้งาน ไม่ต้องมีบัญชี และไม่ประมวลผลบนคลาวด์ เว้นแต่คุณจะเพิ่มผู้ให้บริการเอง
+	Reopen the files that were open when PDFWaraq last closed	เปิดไฟล์ที่เปิดค้างไว้ตอนปิด PDFWaraq ครั้งล่าสุดอีกครั้ง
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	เซ็นชื่อบนกระดาษขาวแล้วถ่ายรูปในที่สว่างสม่ำเสมอ (ใช้แฟลช) เลือกรูปถ่ายหรือวางที่นี่ PDFWaraq จะหาลายเซ็นและเอาพื้นกระดาษออก
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	ยังไม่ได้ติดตั้งการรู้จำข้อความ: ไม่พบไฟล์โมเดล โปรดติดตั้ง PDFWaraq ใหม่ หรือตั้ง PDFWARAQ_MODELS ไปยังโฟลเดอร์ที่มีไฟล์เหล่านั้น
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	แบบอักษรที่ PDFWaraq ใช้เขียนวาด “{c}” ({code}) ไม่ได้ จึงแสดงเป็น ? ในโปรแกรมอ่าน PDF ทุกตัว ข้อความถูกบันทึกไว้แล้ว
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	แบบฟอร์มขอให้ส่งไปที่ {u} แต่ PDFWaraq ไม่ส่งข้อมูลแบบฟอร์ม บันทึกเอกสารเพื่อเก็บสิ่งที่คุณกรอก
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	กุญแจอยู่ใน Keychain ของ macOS ซึ่งอาจถามเพื่ออนุญาตให้ PDFWaraq ใช้งาน
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	กุญแจอยู่ในที่เก็บใบรับรองของ Windows ซึ่งอาจถามเพื่ออนุญาตให้ PDFWaraq ใช้งาน
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	นี่เป็นแบบฟอร์ม XFA แบบไดนามิก ซึ่ง PDFWaraq ยังแสดงไม่ได้ สิ่งที่คุณเห็นคือหน้าตัวแทนของไฟล์
+	Welcome to PDFWaraq	ยินดีต้อนรับสู่ PDFWaraq
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} จะส่งแบบฟอร์มไปที่ {url} แต่ PDFWaraq ไม่ส่งข้อมูลแบบฟอร์ม บันทึกเอกสารเพื่อเก็บสิ่งที่คุณกรอก
+	{n} pages hold more content than PDFWaraq can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n} หน้ามีเนื้อหามากกว่าที่ PDFWaraq อ่านได้ เริ่มจากหน้า {page}: บางส่วนจะไม่ถูกวาด และค้นหาหรือคัดลอกข้อความของหน้าเหล่านี้ได้เพียงบางส่วน
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who}ในเอกสารนี้พยายามเปิดที่อยู่ที่ PDFWaraq จะไม่เปิด: {e} เอกสารเปิดได้เฉพาะลิงก์เว็บ (http, https) และอีเมล (mailto)
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	คำขอนี้มาจากเอกสาร ไม่ใช่จาก PDFWaraq ป้อนรหัสผ่านเฉพาะเมื่อคุณเชื่อถือเอกสารนี้เท่านั้น

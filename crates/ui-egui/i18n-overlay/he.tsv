@@ -1,0 +1,16 @@
+	About PDFWaraq	אודות PDFWaraq
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	קבצים שנפתחים ב־PDFWaraq יופיעו כאן. אפשר לגרור קובץ PDF לכל מקום בחלון כדי לפתוח אותו.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq מצייר ללא מעבד גרפי ולכן ייתכן שיהיה איטי. עדכון מנהל ההתקן הגרפי עשוי לעזור.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq פועל גם ללא חיבור לרשת. אין איסוף נתוני שימוש, אין צורך בחשבון ואין עיבוד בענן, אלא אם מוסיפים ספק שירות.
+	Reopen the files that were open when PDFWaraq last closed	פתיחת הקבצים מחדש שהיו פתוחים כש־PDFWaraq נסגר בפעם האחרונה
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	חתום על דף נייר לבן וצלם אותו בתאורה בהירה ואחידה (השתמש במבזק). בחר את התמונה או גרור אותה לכאן: PDFWaraq יאתר את החתימה ויסיר את הנייר.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	זיהוי הטקסט אינו מותקן: קובצי המודל חסרים. יש להתקין מחדש את PDFWaraq או להגדיר את PDFWARAQ_MODELS לתיקייה שמכילה אותם.
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	הגופנים שבהם PDFWaraq כותב אינם יכולים להציג את „{c}” ({code}), ולכן הוא מוצג כ־? בכל מציגי ה־PDF. הטקסט נשמר.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	הטופס מבקש לשלוח נתונים אל {u}; ‏PDFWaraq אינו שולח נתוני טפסים. יש לשמור את המסמך כדי לשמור את הנתונים שהוזנו.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	המפתח נמצא בצרור המפתחות של macOS, וייתכן שתתבקש לאשר ל־PDFWaraq להשתמש בו.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	המפתח נמצא במאגר האישורים של Windows, וייתכן שתתבקש לאשר ל־PDFWaraq להשתמש בו.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	זהו טופס XFA דינמי ש־PDFWaraq עדיין אינו יכול להציג. מה שמוצג הוא עמוד מציין המיקום של הקובץ.
+	Welcome to PDFWaraq	ברוכים הבאים ל־PDFWaraq
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name} שולח את הטופס אל {url}; ‏PDFWaraq אינו שולח נתוני טפסים. יש לשמור את המסמך כדי לשמור את הנתונים שהוזנו.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who} במסמך זה ניסה לפתוח כתובת ש־PDFWaraq לא יפתח: {e}. ממסמכים נפתחים רק קישורי אינטרנט (http, https) ודוא״ל (mailto).
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	בקשה זו מגיעה מהמסמך, לא מ-PDFWaraq. הזינו סיסמה רק אם אתם סומכים על מסמך זה.

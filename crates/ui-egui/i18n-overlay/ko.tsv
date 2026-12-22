@@ -1,0 +1,18 @@
+	About PDFWaraq	PDFWaraq 정보
+	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	PDFWaraq에서 연 파일이 여기에 표시됩니다. PDF를 아무 곳에나 끌어다 놓으면 열립니다.
+	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	{page}페이지에는 PDFWaraq가 읽을 수 있는 것보다 많은 내용이 있습니다. 일부가 그려지지 않으며, 텍스트는 일부만 찾거나 복사할 수 있습니다.
+	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	PDFWaraq가 그래픽 프로세서 없이 그리고 있어 느릴 수 있습니다. 그래픽 드라이버를 업데이트하면 도움이 될 수 있습니다.
+	PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.	PDFWaraq는 오프라인으로 작동합니다. 직접 공급자를 추가하지 않는 한 텔레메트리, 계정, 클라우드 처리가 없습니다.
+	Reopen the files that were open when PDFWaraq last closed	PDFWaraq를 마지막으로 닫을 때 열려 있던 파일 다시 열기
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper.	흰 종이에 서명한 뒤 밝고 고른 조명에서 사진을 찍으세요(플래시 사용). 사진을 선택하거나 여기로 끌어다 놓으세요. PDFWaraq가 서명을 찾아 종이를 제거합니다.
+	Text recognition isn't installed: its model files are missing. Reinstall PDFWaraq, or set PDFWARAQ_MODELS to the folder that holds them.	텍스트 인식이 설치되어 있지 않습니다: 모델 파일이 없습니다. PDFWaraq를 다시 설치하거나 PDFWARAQ_MODELS를 모델 파일이 있는 폴더로 설정하세요.
+	The fonts PDFWaraq writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	PDFWaraq가 사용하는 글꼴은 “{c}”({code})를 그릴 수 없어 모든 PDF 뷰어에서 ?로 표시됩니다. 텍스트는 저장됩니다.
+	The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.	이 양식은 {u}(으)로 제출을 요청합니다. PDFWaraq는 양식 데이터를 보내지 않습니다. 입력한 내용을 유지하려면 문서를 저장하세요.
+	The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.	키가 macOS 키체인에 있으며, 이 키를 PDFWaraq에서 사용할 수 있도록 허용할지 묻는 메시지가 표시될 수 있습니다.
+	The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.	키가 Windows 인증서 저장소에 있으며, 이 키를 PDFWaraq에서 사용할 수 있도록 허용할지 묻는 메시지가 표시될 수 있습니다.
+	This is a dynamic XFA form, which PDFWaraq can't display yet. What you see is the file's placeholder page.	동적 XFA 양식으로, PDFWaraq가 아직 표시할 수 없습니다. 지금 보이는 것은 파일의 자리 표시 페이지입니다.
+	Welcome to PDFWaraq	PDFWaraq에 오신 것을 환영합니다
+	{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.	{name}이(가) 양식을 {url}로 제출합니다. PDFWaraq는 양식 데이터를 보내지 않습니다. 입력한 내용을 유지하려면 문서를 저장하세요.
+	{n} pages hold more content than PDFWaraq can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n}개 페이지(첫 번째는 {page}페이지)에 PDFWaraq가 읽을 수 있는 것보다 많은 내용이 있습니다. 일부가 그려지지 않으며, 텍스트는 일부만 찾거나 복사할 수 있습니다.
+	{who} in this document tried to open an address PDFWaraq won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	이 문서의 {who}이(가) PDFWaraq가 열지 않는 주소를 열려고 했습니다: {e}. 문서에서는 웹(http, https) 및 이메일(mailto) 링크만 열립니다.
+	This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.	이 요청은 PDFWaraq가 아니라 문서에서 온 것입니다. 이 문서를 신뢰하는 경우에만 암호를 입력하세요.

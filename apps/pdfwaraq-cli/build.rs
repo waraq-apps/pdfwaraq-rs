@@ -28,7 +28,8 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set("ProductName", "PDFWaraq")
         .set("FileDescription", "PDFWaraq command-line tool")
-        .set("LegalCopyright", "Copyright (c) the PDFWaraq contributors. MIT OR Apache-2.0.")
+        .set("CompanyName", "Waraq")
+        .set("LegalCopyright", "Copyright (c) 2026 Waraq Software. MIT OR Apache-2.0; see the licenses folder.")
         .set("OriginalFilename", "pdfwaraq-cli.exe")
         .set("InternalName", "pdfwaraq-cli");
     if let Err(e) = res.compile() {

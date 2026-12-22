@@ -95,6 +95,7 @@ fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
             continue;
         }
         println!("cargo::rerun-if-changed={}", app.display());
+        let app = with_overlay(&code, app);
         let shared = Some(path.join("common.tsv")).filter(|p| p.is_file());
         if let Some(p) = &shared {
             println!("cargo::rerun-if-changed={}", p.display());
@@ -106,6 +107,34 @@ fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
     }
     out.sort();
     Ok(out)
+}
+
+/// PDFWaraq's own rows on top of the shared catalog: `i18n-overlay/<locale>.tsv` (same columns) is
+/// appended to the locale's catalog, so a string this app words differently has its translation
+/// here without waiting for a waraq-i18n release. Only new English texts: never repeat a row that
+/// the shared catalog has.
+fn with_overlay(code: &str, app: std::path::PathBuf) -> std::path::PathBuf {
+    let overlay = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n-overlay").join(format!("{code}.tsv"));
+    println!("cargo::rerun-if-changed={}", overlay.display());
+    let Ok(extra) = std::fs::read_to_string(&overlay) else {
+        return app;
+    };
+    let Ok(base) = std::fs::read_to_string(&app) else {
+        return app;
+    };
+    let Some(out_dir) = std::env::var_os("OUT_DIR") else {
+        return app;
+    };
+    let merged = std::path::PathBuf::from(out_dir).join(format!("overlay-{code}.tsv"));
+    let mut text = base;
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text.push_str(&extra);
+    match std::fs::write(&merged, text) {
+        Ok(()) => merged,
+        Err(_) => app,
+    }
 }
 
 fn read<T>(path: &std::path::Path, fallback: &str, parse: impl Fn(&str) -> Result<T, String>) -> Option<T> {

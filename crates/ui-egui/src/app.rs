@@ -182,7 +182,7 @@ impl PdfWaraqApp {
         let mark = if dirty { " •" } else { "" };
         let titled = |name: Option<String>| {
             name.or_else(|| self.combine_showing().then(|| tl!("Combine files").to_owned()))
-                .map_or_else(|| "PDFWaraq".to_owned(), |name| format!("{name}{mark} — PDFWaraq"))
+                .map_or_else(|| tl!("PDFWaraq").to_owned(), |name| format!("{name}{mark} — {}", tl!("PDFWaraq")))
         };
         let title = format!("{}{}", titled(front.and_then(|i| crate::canvas::tab_label(self, i))), self.licence_suffix());
         // The web page's title is what an embedding host reads to tell which file opened, so it
