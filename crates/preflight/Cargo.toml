@@ -11,7 +11,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-waraq-cms-v2 = { package = "waraq-cms", version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.21-pdfwaraq" }
+waraq-cms-v2 = { package = "waraq-cms", version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.7.0" }
 waraq-xml = { workspace = true }
 pdfwaraq-content = { workspace = true }
 pdfwaraq-cos = { workspace = true }

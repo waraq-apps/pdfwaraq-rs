@@ -176,10 +176,10 @@ fn advanced_rows(ui: &mut Ui, d: &mut ProtectDraft) {
     use Algorithm as A;
     let restricts = d.restricts();
     let algos = [
-        Entry::new(A::Aes256, text("Acrobat X and later (256-bit AES)")),
-        Entry::new(A::Aes128, text("Acrobat 7.0 and later (128-bit AES)")),
-        Entry::new(A::Rc4_128, text("Acrobat 5.0 and later (128-bit RC4)")),
-        Entry::new(A::Rc4_40, text("Acrobat 3.0 and later (40-bit RC4)")),
+        Entry::new(A::Aes256, text("PDF 1.7 and later (256-bit AES)")),
+        Entry::new(A::Aes128, text("PDF 1.6 and later (128-bit AES)")),
+        Entry::new(A::Rc4_128, text("PDF 1.4 and later (128-bit RC4)")),
+        Entry::new(A::Rc4_40, text("PDF 1.2 and later (40-bit RC4)")),
     ];
     let label = text("Compatibility");
     Field::new(label.clone()).show(ui, |ui, _| {
