@@ -9,15 +9,15 @@
 // `content_controls`, `forms_ui::paint_page`, ..) are shown by w8's page body before `PageOverlays`, because each is
 // its own component and their signatures are their owners'.
 
-use craft::behavior::{CursorIcon, HitShape, IconId, Input, PointerButton, PressPhase, Sense};
-use craft::pages::ui::PlacedPage;
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Access, Animate as _, Common, Component, Cx, MeasureCx, NoValue, Outcome, PaintUi, Props, Role, Show as _};
-use craft::ui::primitives::{Draw, IconSpec, PaintShape, StrokeWidth, TextRun};
-use craft::ui::style::{ComponentStyle, DataColor, Metrics, StyleColor, StyleCx, TypeRole};
+use waraq::behavior::{CursorIcon, HitShape, IconId, Input, PointerButton, PressPhase, Sense};
+use waraq::pages::ui::PlacedPage;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Access, Animate as _, Common, Component, Cx, MeasureCx, NoValue, Outcome, PaintUi, Props, Role, Show as _};
+use waraq::ui::primitives::{Draw, IconSpec, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::style::{ComponentStyle, DataColor, Metrics, StyleColor, StyleCx, TypeRole};
 use egui::{Color32, CornerRadius, Rect, Response, Vec2, pos2};
-use pdfcraft_engine::{Document, FormFieldKind, LinkItem};
-use pdfcraft_render::{DocInfo, Link, LinkTarget};
+use pdfwaraq_engine::{Document, FormFieldKind, LinkItem};
+use pdfwaraq_render::{DocInfo, Link, LinkTarget};
 
 use super::area::{MARK_ICON_SHARE, SignTab, mark_anchor, sign_tab_on_page, sign_tabs, signature_badges, verdict_mark_rect};
 use super::page_parts::{Owner, PageLayer, PagePart, PagePress};
@@ -398,7 +398,7 @@ impl Outcome for SignTabMetricsOutput {
 
 /// A leaf of no size that gives the sign tab's layout the width of its label from the resolved style, in the
 /// pass that registers the tab's part (`StyleCx::text_width`), so no layout reads the previous pass.
-#[derive(craft::ui::contract::Component)]
+#[derive(waraq::ui::contract::Component)]
 #[component(sample = SignTabMetrics::sample)]
 pub(crate) struct SignTabMetrics {
     #[common]
@@ -488,7 +488,7 @@ impl PageOverlaysStyle {
 /// the flash, the sign tabs and the validation badges. Paint only: the parts that take presses are
 /// registered by `PageParts` (a signed field's own part carries its verdict as its tip).
 // `unregistered`: it needs a live document, so the suite has no sample of it.
-#[derive(craft::ui::contract::Component, Props)]
+#[derive(waraq::ui::contract::Component, Props)]
 #[component(canvas_control, unregistered)]
 pub(crate) struct PageOverlays<'a> {
     #[common]
@@ -626,7 +626,7 @@ impl PageOverlays<'_> {
     /// push buttons), and a read-only widget is left as it is drawn.
     fn paint_field_highlights(&self, draw: &Draw<'_>, style: &PageOverlaysStyle) {
         for field in self.doc.form.iter().filter(|f| f.kind != FormFieldKind::PushButton) {
-            let required = field.has(pdfcraft_engine::field_flags::REQUIRED);
+            let required = field.has(pdfwaraq_engine::field_flags::REQUIRED);
             let (width, line, edge) = if required {
                 (StrokeWidth::Thick, style.outline, style.required_edge)
             } else {
@@ -711,7 +711,7 @@ impl PageOverlays<'_> {
 
 /// Paints the textless page background (for an open paragraph or added-text draft) and the moving-item
 /// background/preview (`MoveBackground`) over the placed pages before the overlays and controls.
-#[derive(craft::ui::contract::Component)]
+#[derive(waraq::ui::contract::Component)]
 #[component(canvas_control, content_painter, unregistered)]
 pub(crate) struct PageBackdrop<'a> {
     #[common]
@@ -722,7 +722,7 @@ pub(crate) struct PageBackdrop<'a> {
     info: &'a DocInfo,
     session: &'a PageSession,
     /// The document's fields and the part under the pointer: the unbaked widgets, the hover frame and the drop-down arrows.
-    form: &'a [pdfcraft_engine::FormField],
+    form: &'a [pdfwaraq_engine::FormField],
     hover: Option<&'a Owner>,
 }
 
@@ -733,7 +733,7 @@ impl<'a> PageBackdrop<'a> {
         rotation: u16,
         info: &'a DocInfo,
         session: &'a PageSession,
-        form: &'a [pdfcraft_engine::FormField],
+        form: &'a [pdfwaraq_engine::FormField],
         hover: Option<&'a Owner>,
     ) -> Self {
         Self { common: Common::new(), pages, sizes, rotation, info, session, form, hover }
@@ -799,7 +799,7 @@ impl Component for PageBackdrop<'_> {
 }
 
 /// Paints the open added-text draft's paper and text under the editor's caret.
-#[derive(craft::ui::contract::Component)]
+#[derive(waraq::ui::contract::Component)]
 #[component(canvas_control, content_painter, unregistered)]
 pub(crate) struct PageDraft<'a> {
     #[common]

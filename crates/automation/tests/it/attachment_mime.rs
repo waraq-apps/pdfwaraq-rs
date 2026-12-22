@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use pdfcraft_automation::{Automation, Content};
-use pdfcraft_cos::{Dict, Document, Object};
+use pdfwaraq_automation::{Automation, Content};
+use pdfwaraq_cos::{Dict, Document, Object};
 use serde_json::{Value, json};
 
 fn tool(a: &mut Automation, name: &str, args: Value) -> Value {
@@ -33,7 +33,7 @@ fn name_of(d: &Dict, key: &[u8]) -> Option<String> {
 #[test]
 fn a_page_attachment_keeps_the_media_type_and_date_a_document_attachment_gets() {
     let dir = tempfile::tempdir().unwrap();
-    let session = pdfcraft_engine::Session::new();
+    let session = pdfwaraq_engine::Session::new();
     let bytes = session.create_blank(300.0, 400.0, 1).unwrap();
     std::fs::write(dir.path().join("a.pdf"), bytes.as_slice()).unwrap();
     std::fs::write(dir.path().join("table.csv"), b"a,b\n1,2\n").unwrap();
@@ -51,7 +51,7 @@ fn a_page_attachment_keeps_the_media_type_and_date_a_document_attachment_gets() 
     let doc_fs = d.resolve(&pairs).as_array().unwrap()[1].clone();
     let doc_file = embedded(&d, &doc_fs);
 
-    let page = pdfcraft_model::pages(&d).remove(0);
+    let page = pdfwaraq_model::pages(&d).remove(0);
     let annots = d.resolve(page.dict.get(b"Annots").unwrap()).as_array().unwrap().clone();
     let annot =
         annots.iter().map(|a| dict(&d, a)).find(|a| name_of(a, b"Subtype").as_deref() == Some("FileAttachment")).expect("the comment is on the page");
@@ -73,7 +73,7 @@ fn a_page_attachment_keeps_the_media_type_and_date_a_document_attachment_gets() 
 #[test]
 fn a_document_attachment_named_with_trailing_space_still_gets_its_media_type() {
     let dir = tempfile::tempdir().unwrap();
-    let session = pdfcraft_engine::Session::new();
+    let session = pdfwaraq_engine::Session::new();
     let bytes = session.create_blank(300.0, 400.0, 1).unwrap();
     std::fs::write(dir.path().join("a.pdf"), bytes.as_slice()).unwrap();
     std::fs::write(dir.path().join("table.csv"), b"a,b\n1,2\n").unwrap();

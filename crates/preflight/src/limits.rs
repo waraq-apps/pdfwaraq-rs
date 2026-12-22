@@ -15,7 +15,7 @@
 
 use std::collections::HashSet;
 
-use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
 
 /// Table C.1: the smallest and largest integer values.
 const MIN_INT: i64 = i32::MIN as i64;
@@ -93,7 +93,7 @@ impl Exceeded {
     /// as one stream; a `Q` with no `q` open is ignored.
     fn content(&mut self, data: &[u8]) {
         let mut depth = 0usize;
-        for op in pdfcraft_content::ops(data) {
+        for op in pdfwaraq_content::ops(data) {
             if self.all() {
                 return;
             }
@@ -142,7 +142,7 @@ pub(crate) fn exceeded(doc: &Document, objs: &[(ObjRef, std::sync::Arc<Object>)]
     }
     let mut budget = DecodeBudget::new(MAX_CONTENT_BYTES, 0);
     let mut read: HashSet<ObjRef> = HashSet::new();
-    for page in pdfcraft_model::pages(doc) {
+    for page in pdfwaraq_model::pages(doc) {
         if found.all() || budget.remaining() == 0 {
             return found;
         }
@@ -302,7 +302,7 @@ fn maps_past_limit(data: &[u8]) -> bool {
             _ => None,
         }
     };
-    pdfcraft_content::ops(data).any(|op| match op.op.as_slice() {
+    pdfwaraq_content::ops(data).any(|op| match op.op.as_slice() {
         b"endcidrange" => op.operands.as_chunks::<3>().0.iter().any(|[low, high, cid]| match (valid_codes(low, high), value(cid)) {
             (Some((low, high)), Some(cid)) => cid.saturating_add(high - low) > MAX_CID,
             _ => false,
@@ -324,7 +324,7 @@ fn maps_past_limit(data: &[u8]) -> bool {
 mod tests {
     use std::collections::HashSet;
 
-    use pdfcraft_cos::{Dict, Document, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, Object, Stream};
 
     use super::{Exceeded, cid_over_limit, exceeded, maps_past_limit};
     use crate::objects;

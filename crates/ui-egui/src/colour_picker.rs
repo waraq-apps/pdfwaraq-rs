@@ -1,15 +1,15 @@
 //! The host's colour picker for the Other… cell of the palettes: one request, one continuation.
 
-use craft::color_ui::ui::{ColorPickerDialog, ColorPickerResult};
-use craft::theme::Srgba;
-use craft::ui::dialog::DialogHost;
-use craft::ui::runtime::requests::ColorRequest;
+use waraq::color_ui::ui::{ColorPickerDialog, ColorPickerResult};
+use waraq::theme::Srgba;
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::runtime::requests::ColorRequest;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::comments::to_rgb;
 
 /// What runs with the colour a picker was confirmed with, given the context of the pass that takes it.
-type Then = Box<dyn FnOnce(&mut PdfCraftApp, &egui::Context, Srgba)>;
+type Then = Box<dyn FnOnce(&mut PdfWaraqApp, &egui::Context, Srgba)>;
 
 /// The dialog host a picker opens on.
 pub(crate) enum PickerHost<'a> {
@@ -54,14 +54,14 @@ impl ColourPicks {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens the colour picker for `request` on `host` and runs `then` with the colour when it is confirmed.
     /// The picker never closes the menu or popover that asked.
     pub(crate) fn open_colour_picker(
         &mut self,
         host: PickerHost<'_>,
         request: ColorRequest,
-        then: impl FnOnce(&mut PdfCraftApp, &egui::Context, Srgba) + 'static,
+        then: impl FnOnce(&mut PdfWaraqApp, &egui::Context, Srgba) + 'static,
     ) {
         let host = match host {
             PickerHost::App => &mut self.dialogs,
@@ -73,7 +73,7 @@ impl PdfCraftApp {
 
 /// Runs the continuations of the pickers the app's dialog host finished, once per pass. Every colour picked
 /// here came through Other…, so each is remembered as a recent colour first.
-pub(crate) fn colour_picker_pass(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn colour_picker_pass(app: &mut PdfWaraqApp, ctx: &egui::Context) {
     for (then, color) in app.colour_picks.take_answers(&mut app.dialogs) {
         app.recent_colours.remember(to_rgb(color));
         then(app, ctx, color);

@@ -1,24 +1,24 @@
-//! UI localisation. Strings in code stay English and are the default lookup keys; the craft-i18n
+//! UI localisation. Strings in code stay English and are the default lookup keys; the waraq-i18n
 //! catalogs map them to display text at render time. Command ids, document text, file names, the
 //! control channel, the CLI and MCP never see translated text, so agents and scripts are
 //! unaffected. A string without a translation is shown in English, so coverage can grow
 //! incrementally, and a missing translation never fails a build, a test or a release.
 //!
-//! The catalogs live in [storytold/craft-i18n](https://github.com/storytold/craft-i18n)
-//! (`locales/<code>/common.tsv`, shared by the Crafting Apps, and `pdfcraft.tsv`), not in this
-//! repository. `build.rs` embeds them from `CRAFT_I18N_DIR` (CI and releases check out the commit
-//! in `craft-i18n.rev`); without it the build is English only. Lookup, fallback (PdfCraft's rows
-//! over shared ones), plural forms (CLDR) and language names are the `craft-i18n` crate's
-//! (craft-libs). Which languages are offered, how the system locale picks one, right to left and
+//! The catalogs live in [waraq-apps/waraq-i18n](https://github.com/waraq-apps/waraq-i18n)
+//! (`locales/<code>/common.tsv`, shared by the Waraq Apps, and `pdfwaraq.tsv`), not in this
+//! repository. `build.rs` embeds them from `WARAQ_I18N_DIR` (CI and releases check out the commit
+//! in `waraq-i18n.rev`); without it the build is English only. Lookup, fallback (PDFWaraq's rows
+//! over shared ones), plural forms (CLDR) and language names are the `waraq-i18n` crate's
+//! (waraq-libs). Which languages are offered, how the system locale picks one, right to left and
 //! `{name}` placeholders stay here.
 //!
 //! # Adding or changing a translation
-//! In craft-i18n: add rows to `locales/<code>/pdfcraft.tsv` (its `docs/integration.md`). They show
-//! here once `craft-i18n.rev` moves to a commit that has them. A feature PR here adds the English
+//! In waraq-i18n: add rows to `locales/<code>/pdfwaraq.tsv` (its `docs/integration.md`). They show
+//! here once `waraq-i18n.rev` moves to a commit that has them. A feature PR here adds the English
 //! only.
 //!
 //! # Adding a language
-//! 1. craft-i18n gets `locales/<code>/pdfcraft.tsv` with its `@id language.name` row.
+//! 1. waraq-i18n gets `locales/<code>/pdfwaraq.tsv` with its `@id language.name` row.
 //! 2. Add one row to [`LANGUAGES`] (code, right to left), and its English name to
 //!    [`Lang::english_name`].
 //! 3. Add its BCP 47 code to `CFBundleLocalizations` in `packaging/macos/Info.plist.in`, so
@@ -39,9 +39,9 @@ use std::cell::Cell;
 use std::collections::HashSet;
 use std::sync::{Arc, LazyLock, OnceLock};
 
-use craft_i18n::I18n;
+use waraq_i18n::I18n;
 
-include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_i18n.rs"));
 
 /// The embedded catalogs, offering exactly the languages in [`LANGUAGES`]. Built on first use; a
 /// locale is parsed on its first lookup.
@@ -51,7 +51,7 @@ static I18N: LazyLock<Arc<I18n>> = LazyLock::new(host_catalogs);
 /// changing another app's date format, or the process-wide catalogs used for app text.
 pub fn host_catalogs() -> Arc<I18n> {
     let offered: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &offered);
+    let (i18n, problems) = I18n::new(WARAQ_I18N, &offered);
     for problem in problems {
         log::warn!("interface catalogs: {problem}");
     }
@@ -64,7 +64,7 @@ pub fn shared() -> Arc<I18n> {
 }
 
 /// The English name for a BCP 47 language code, used when a picker's fonts cannot draw the
-/// language's native name (including date-format languages in builds without `craft-i18n`).
+/// language's native name (including date-format languages in builds without `waraq-i18n`).
 pub fn english_name_for_code(code: &str) -> &str {
     match code {
         "en" => "English",
@@ -111,11 +111,11 @@ pub fn english_name_for_code(code: &str) -> &str {
 /// The `language` preference value that follows the system locale.
 pub const AUTO: &str = "auto";
 
-/// One UI language PdfCraft offers, when its catalogs are embedded: what the app needs beyond
-/// them. Its name and translations come from craft-i18n.
+/// One UI language PDFWaraq offers, when its catalogs are embedded: what the app needs beyond
+/// them. Its name and translations come from waraq-i18n.
 pub struct LangInfo {
     /// BCP 47 code, lowercase (`ja`, `zh-hans`, `pt-br`). Also the `language` preference value and
-    /// the craft-i18n locale.
+    /// the waraq-i18n locale.
     pub code: &'static str,
     /// The language is written right to left. Catalogs stay in logical order: the egui 0.37 fork
     /// owns bidi shaping/reordering (E5/E12), so preordering here would reverse Arabic twice.
@@ -125,7 +125,7 @@ pub struct LangInfo {
 /// How many languages [`LANGUAGES`] lists.
 const LANGUAGE_COUNT: usize = 37;
 
-/// The languages PdfCraft offers. English first: it is the fallback and the source language.
+/// The languages PDFWaraq offers. English first: it is the fallback and the source language.
 pub static LANGUAGES: [LangInfo; LANGUAGE_COUNT] = [
     LangInfo { code: "en", rtl: false },
     // Hebrew; every `he-*` locale resolves here. Right to left like Arabic: see `LangInfo::rtl`.
@@ -214,7 +214,7 @@ pub static LANGUAGES: [LangInfo; LANGUAGE_COUNT] = [
     LangInfo { code: "nb", rtl: false },
 ];
 
-/// Per language of [`LANGUAGES`], the (context, source) keys of PdfCraft's own catalog as written
+/// Per language of [`LANGUAGES`], the (context, source) keys of PDFWaraq's own catalog as written
 /// (escaped), read on first use ([`Lang::has_own`]).
 static OWN_ROWS: [OnceLock<HashSet<(&'static str, &'static str)>>; LANGUAGE_COUNT] = [const { OnceLock::new() }; LANGUAGE_COUNT];
 
@@ -222,7 +222,7 @@ static OWN_ROWS: [OnceLock<HashSet<(&'static str, &'static str)>>; LANGUAGE_COUN
 /// embedded.
 #[derive(Clone, Copy)]
 pub struct Lang {
-    lang: craft_i18n::Lang,
+    lang: waraq_i18n::Lang,
     /// The catalogs it is looked up in: the embedded ones ([`I18N`]), or a test fixture's.
     catalogs: Option<&'static I18n>,
 }
@@ -242,7 +242,7 @@ impl PartialEq for Lang {
 impl Eq for Lang {}
 
 impl Lang {
-    pub const EN: Lang = Lang { lang: craft_i18n::Lang::EN, catalogs: None };
+    pub const EN: Lang = Lang { lang: waraq_i18n::Lang::EN, catalogs: None };
 
     fn i18n(self) -> &'static I18n {
         self.catalogs.unwrap_or_else(|| &**LazyLock::force(&I18N))
@@ -270,7 +270,7 @@ impl Lang {
     }
 
     /// Every language the interface can be shown in: [`LANGUAGES`] in order, those whose catalogs
-    /// are embedded (English alone in a build without craft-i18n).
+    /// are embedded (English alone in a build without waraq-i18n).
     pub fn all() -> impl Iterator<Item = Lang> {
         LANGUAGES.iter().filter_map(|l| Lang::from_code(l.code))
     }
@@ -320,10 +320,10 @@ impl Lang {
         self.info().is_some_and(|l| l.rtl)
     }
 
-    /// Whether PdfCraft's own catalog (`pdfcraft.tsv`, not the shared `common.tsv`) has the row
+    /// Whether PDFWaraq's own catalog (`pdfwaraq.tsv`, not the shared `common.tsv`) has the row
     /// (`context`, `source`). The shared catalog's `@id` rows are keyed by the other apps' command
     /// ids, which can name another command (in Bulgarian and Indonesian its `file.close` row holds
-    /// an id rather than a label), so command-id lookups ask this; every `@id` row PdfCraft had is
+    /// an id rather than a label), so command-id lookups ask this; every `@id` row PDFWaraq had is
     /// in its own catalog. A test fixture has no shared catalog: its rows are its own.
     fn has_own(self, context: &str, source: &str) -> bool {
         if let Some(fixture) = self.catalogs {
@@ -332,7 +332,7 @@ impl Lang {
         let code = self.code();
         let Some(slot) = LANGUAGES.iter().position(|l| l.code == code).and_then(|i| OWN_ROWS.get(i)) else { return false };
         let rows: &HashSet<(&str, &str)> = slot.get_or_init(|| {
-            let app = CRAFT_I18N.iter().find(|(c, ..)| c.eq_ignore_ascii_case(code)).map_or("", |(_, _, app)| *app);
+            let app = WARAQ_I18N.iter().find(|(c, ..)| c.eq_ignore_ascii_case(code)).map_or("", |(_, _, app)| *app);
             app.lines()
                 .filter(|l| !l.starts_with('#'))
                 .filter_map(|l| {
@@ -345,18 +345,18 @@ impl Lang {
         rows.contains(&(escape(context).as_str(), escape(source).as_str()))
     }
 
-    /// The embedded catalog texts this language reads, the shared one then PdfCraft's; none for
+    /// The embedded catalog texts this language reads, the shared one then PDFWaraq's; none for
     /// English. For checks that the interface fonts draw every translation.
     pub fn catalog_texts(self) -> impl Iterator<Item = &'static str> {
         let code = self.code();
-        CRAFT_I18N.iter().filter(move |(c, ..)| c.eq_ignore_ascii_case(code)).flat_map(|(_, shared, app)| [*shared, *app])
+        WARAQ_I18N.iter().filter(move |(c, ..)| c.eq_ignore_ascii_case(code)).flat_map(|(_, shared, app)| [*shared, *app])
     }
 }
 
-/// Whether this build embeds the craft-i18n catalogs (`CRAFT_I18N_DIR` was set). Without them the
+/// Whether this build embeds the waraq-i18n catalogs (`WARAQ_I18N_DIR` was set). Without them the
 /// interface is English only; tests that need a translation skip with a note.
 pub fn catalogs_embedded() -> bool {
-    !CRAFT_I18N.is_empty()
+    !WARAQ_I18N.is_empty()
 }
 
 /// The canonical `language` preference for user input: [`AUTO`] or a registered code (any case).
@@ -491,7 +491,7 @@ fn detect_system_lang() -> Lang {
 }
 
 thread_local! {
-    // Per thread, as in PhotoCraft: independent app and test threads (kittest harnesses run in
+    // Per thread, as in PhotoWaraq: independent app and test threads (kittest harnesses run in
     // parallel) must not change each other's drawing language.
     static CURRENT: Cell<Lang> = const { Cell::new(Lang::EN) };
 }
@@ -583,19 +583,19 @@ pub fn tr_ctx<'a>(lang: Lang, context: &str, s: &'a str) -> &'a str {
 }
 
 /// A string keyed by its command id, falling back to the translation of the English `label`. Only
-/// PdfCraft's own `@id` rows count ([`own_id`]).
+/// PDFWaraq's own `@id` rows count ([`own_id`]).
 pub fn tr_id<'a>(lang: Lang, id: &str, label: &'a str) -> &'a str {
     if own_id(lang, id, label) { lang.i18n().tid(lang.lang, id, label) } else { tr(lang, label) }
 }
 
 /// A platform service's message in the current language: its catalog id's row, else the translation of its English.
-pub fn platform_text(text: craft::platform::PlatformText) -> String {
+pub fn platform_text(text: waraq::platform::PlatformText) -> String {
     let lang = current();
     lang.i18n().tid(lang.lang, text.key(), text.english).to_owned()
 }
 
-/// Whether `lang` has PdfCraft's own `@id` row for `id` ([`Lang::has_own`]: command ids are each
-/// app's own) and it keeps the `{placeholders}` and trailing `…` of the English `label`. craft-i18n
+/// Whether `lang` has PDFWaraq's own `@id` row for `id` ([`Lang::has_own`]: command ids are each
+/// app's own) and it keeps the `{placeholders}` and trailing `…` of the English `label`. waraq-i18n
 /// can't check that, because an `@id` row's source is the id, so a row that doesn't is skipped
 /// here and the label's translation shows instead.
 fn own_id(lang: Lang, id: &str, label: &str) -> bool {
@@ -603,7 +603,7 @@ fn own_id(lang: Lang, id: &str, label: &str) -> bool {
 }
 
 /// Whether `translated` has the `{placeholders}` (in any order) and the trailing `…` of `english`,
-/// the check craft-i18n makes on every row whose source is English text, and no `{` left open or
+/// the check waraq-i18n makes on every row whose source is English text, and no `{` left open or
 /// `}` without its `{`.
 fn same_shape(translated: &str, english: &str) -> bool {
     let placeholders = |text: &str| -> Option<Vec<String>> {
@@ -620,7 +620,7 @@ fn same_shape(translated: &str, english: &str) -> bool {
 /// Fill `{name}` placeholders in one pass. Unknown placeholders are left as written, and inserted
 /// values are never read as templates again. It adds no bidi isolates: the text path orders each
 /// run for display.
-pub use craft_i18n::fmt_plain as fmt;
+pub use waraq_i18n::fmt_plain as fmt;
 
 /// A generated history label (the action part of "Undo …") in the current language. Captured
 /// values (file and field names) are inserted as they are; unknown labels are looked up whole.
@@ -651,7 +651,7 @@ pub fn action_label(text: &str) -> String {
 /// looked up whole and the document's own word goes into its `{}` afterwards, so a file or field
 /// name is never read as part of the wording. This is exact where [`action_label`] has to guess
 /// from the English text, and is what the engine's own labels go through.
-pub fn edit_label(label: &pdfcraft_engine::Label) -> String {
+pub fn edit_label(label: &pdfwaraq_engine::Label) -> String {
     // A batch's wording is only the hole: it carries its name as text, which from below L7 is one
     // of `BATCH_LABELS` and so is looked up too.
     if let Some(name) = label.value.as_deref().filter(|_| label.wording == "{batch}") {
@@ -678,7 +678,7 @@ pub fn command_label(text: &str) -> String {
     t(text).to_owned()
 }
 
-/// A registered command's menu label: its `@id` entry in PdfCraft's own catalog if there is one
+/// A registered command's menu label: its `@id` entry in PDFWaraq's own catalog if there is one
 /// that keeps the label's shape ([`own_id`]), otherwise [`command_label`] of the current English
 /// label.
 pub fn menu_label(id: &str, label: &str) -> String {
@@ -691,7 +691,7 @@ pub fn menu_label(id: &str, label: &str) -> String {
 
 /// A plural-aware message: `one`/`other` are the English forms (with `{n}` where the count goes).
 /// The form is the language's CLDR category; `{n}` is written in `0`–`9` without grouping or
-/// isolate marks, as PdfCraft always has.
+/// isolate marks, as PDFWaraq always has.
 pub fn trn(lang: Lang, n: u64, one: &str, other: &str) -> String {
     lang.i18n().trn_plain(lang.lang, n, one, other)
 }
@@ -717,23 +717,23 @@ fn name_sort_key(name: &str) -> String {
         .collect()
 }
 
-/// A test language whose PdfCraft catalog is `source` (catalog format), so tests of lookup code
+/// A test language whose PDFWaraq catalog is `source` (catalog format), so tests of lookup code
 /// don't depend on the embedded catalogs' wording. `code` picks the CLDR plural rules.
 #[cfg(test)]
 pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {
-    let embedded: &'static craft_i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
+    let embedded: &'static waraq_i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
     let (i18n, _) = I18n::new(embedded, &[code]);
     let i18n: &'static I18n = Box::leak(Box::new(i18n));
-    let lang = i18n.from_code(code).unwrap_or(craft_i18n::Lang::EN);
+    let lang = i18n.from_code(code).unwrap_or(waraq_i18n::Lang::EN);
     Lang { lang, catalogs: Some(i18n) }
 }
 
 /// For a test that needs the embedded catalogs: `false`, with a note, when none were embedded
-/// (`CRAFT_I18N_DIR` unset), so the test can skip; the interface is then English only.
+/// (`WARAQ_I18N_DIR` unset), so the test can skip; the interface is then English only.
 #[cfg(test)]
 pub(crate) fn needs_catalogs() -> bool {
     if !catalogs_embedded() {
-        eprintln!("skipped: built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout); the interface is English only");
+        eprintln!("skipped: built without waraq-i18n (set WARAQ_I18N_DIR to a waraq-i18n checkout); the interface is English only");
     }
     catalogs_embedded()
 }

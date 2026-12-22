@@ -3,18 +3,18 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::theme::TypeRole;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Picture, Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, ThumbAspect};
-use craft::ui::patterns::panels::Inspector;
-use craft::ui::primitives::textures::TextureState;
-use craft::ui::runtime::focus::FocusRequest;
-use craft::ui::text::{RunWord, TextField, WordRange, WordRun, WordState};
+use waraq::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::theme::TypeRole;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::{Picture, Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, ThumbAspect};
+use waraq::ui::patterns::panels::Inspector;
+use waraq::ui::primitives::textures::TextureState;
+use waraq::ui::runtime::focus::FocusRequest;
+use waraq::ui::text::{RunWord, TextField, WordRange, WordRun, WordState};
 
 /// A recognized word's key, `(page, word)`. The word run orders and names its words by key, so the
 /// key shows as `page:word`.
@@ -27,11 +27,11 @@ impl std::fmt::Display for WordKey {
     }
 }
 use egui::Rect;
-use pdfcraft_engine::ocr::{OcrPage, is_suspect};
+use pdfwaraq_engine::ocr::{OcrPage, is_suspect};
 
 use super::screen::Intents;
 use super::{source, suggestions};
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// The page list's rows: one per read page, keyed by the page's number so a row keeps its key
 /// while the list changes under it.
@@ -59,7 +59,7 @@ impl ItemSource<usize> for PageRows<'_> {}
 
 /// The page list: one row per read page, with its live word count and a flag for the words that
 /// still ask for review. Choosing a row shows the page.
-pub(super) fn pages(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
+pub(super) fn pages(app: &PdfWaraqApp, ui: &mut egui::Ui, n: &mut Intents) {
     let v = &app.ocr_verify;
     let rows = PageRows(&v.pages);
     // The pane's panel scrolls its body, so the list takes its natural height and the panel carries the scroll.
@@ -98,7 +98,7 @@ pub(super) fn pages(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
 /// The RECOGNIZED pane: the page's words as the engine read them — a preview, not authoritative
 /// (the source pane's boxes and the inspector are where corrections happen). Removed words show
 /// struck out, corrected ones underlined; picking a word selects it in the inspector.
-pub(super) fn text(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
+pub(super) fn text(app: &PdfWaraqApp, ui: &mut egui::Ui, n: &mut Intents) {
     let v = &app.ocr_verify;
     let Some(pg) = v.page(v.current) else { return };
     if let Some(why) = &pg.skipped {
@@ -126,7 +126,7 @@ pub(super) fn text(app: &PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
         })
         .collect();
     // A long page scrolls inside the pane, as production capped it, so the inspector under it stays in view.
-    Stack::new().scroll(craft::ui::contract::Scroll::vertical()).room_height(TEXT_ROOM).show(ui, |ui, _| {
+    Stack::new().scroll(waraq::ui::contract::Scroll::vertical()).room_height(TEXT_ROOM).show(ui, |ui, _| {
         if let Some(key) =
             WordRun::new(tl!("Recognized text"), &words, Bind::given(v.selected.map(|k| WordRange::one(WordKey(k.0, k.1))))).show(ui).picked
         {
@@ -142,7 +142,7 @@ const TEXT_ROOM: f32 = 180.0;
 /// engine, review state), the correction field (Enter commits; clearing removes the word; the
 /// original box never moves), Remove/Restore, + Dictionary, the per-word Verified toggle, and
 /// suggestions within edit distance 2.
-pub(super) fn inspector(app: &mut PdfCraftApp, ui: &mut egui::Ui, n: &mut Intents) {
+pub(super) fn inspector(app: &mut PdfWaraqApp, ui: &mut egui::Ui, n: &mut Intents) {
     let key = app.ocr_verify.selected.filter(|key| app.ocr_verify.word(*key).is_some());
     let gone = app.ocr_verify.selected.is_some() && key.is_none();
     let empty = if gone { tl!("The selected word is gone; choose another") } else { tl!("Select a word on the page to inspect it") };
@@ -252,7 +252,7 @@ impl Crop {
 
 /// The crop of `key`'s word in the page picture (user → view through the page's rotation, plus
 /// a margin), or `None` when the word or its page is not there or the crop is empty.
-fn zoom_crop(app: &PdfCraftApp, ctx: &egui::Context, key: (usize, usize)) -> Option<Crop> {
+fn zoom_crop(app: &PdfWaraqApp, ctx: &egui::Context, key: (usize, usize)) -> Option<Crop> {
     let w = app.ocr_verify.word(key)?;
     let doc = app.ocr_verify.doc?;
     let info = app.session.get(doc)?.info.pages.get(key.0)?.clone();

@@ -2,7 +2,7 @@ use super::*;
 
 const JA: fn() -> Lang = || Lang::from_code("ja").expect("ja registered");
 
-/// Skips a test that needs the embedded catalogs when none were embedded (`CRAFT_I18N_DIR`
+/// Skips a test that needs the embedded catalogs when none were embedded (`WARAQ_I18N_DIR`
 /// unset): the interface is then English only.
 macro_rules! needs_catalogs {
     () => {
@@ -27,9 +27,9 @@ fn rows(text: &str) -> Vec<(String, String, String)> {
         .collect()
 }
 
-/// The embedded PdfCraft catalog of `code` (not the shared one), `""` without one.
+/// The embedded PDFWaraq catalog of `code` (not the shared one), `""` without one.
 fn app_catalog(code: &str) -> &'static str {
-    CRAFT_I18N.iter().find(|(c, ..)| *c == code).map_or("", |(_, _, app)| *app)
+    WARAQ_I18N.iter().find(|(c, ..)| *c == code).map_or("", |(_, _, app)| *app)
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn keyboard_key_names_have_a_separate_context_and_english_fallback() {
 
 #[test]
 fn shortcuts_are_written_with_the_key_names_of_the_current_language() {
-    use pdfcraft_engine::commands::Shortcut;
+    use pdfwaraq_engine::commands::Shortcut;
     let chord = Shortcut::cmd_shift("S");
     let german = fixture_lang("x-chords", "key\tCtrl\tStrg\nkey\tShift\tUmschalt\nkey\tDelete\tEntf\n");
     let previous = current();
@@ -132,11 +132,11 @@ fn candidates_walk_from_specific_to_general() {
 }
 
 /// The locale variables, the first detection step: `LC_ALL` over `LC_MESSAGES` over `LANG`, an
-/// unsupported value passed over, and PdfCraft's own mappings (`no`/`nn` → Bokmål, Portuguese →
+/// unsupported value passed over, and PDFWaraq's own mappings (`no`/`nn` → Bokmål, Portuguese →
 /// Brazilian, Chinese by region), which the crate's matching doesn't all make.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn locale_variables_pick_the_language_with_pdfcraft_mappings() {
+fn locale_variables_pick_the_language_with_pdfwaraq_mappings() {
     let env = |vars: &'static [(&'static str, &'static str)]| move |name: &str| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| v.to_string());
     assert_eq!(env_lang(env(&[])), None);
     assert_eq!(env_lang(env(&[("LANG", "en_US.UTF-8")])), Some(Lang::EN));
@@ -242,7 +242,7 @@ fn preferences_resolve_with_fallback() {
     assert_eq!(normalize_pref("JA"), Some("ja"));
 }
 
-/// PdfCraft offers exactly the languages in `LANGUAGES` when craft-i18n is embedded, and English
+/// PDFWaraq offers exactly the languages in `LANGUAGES` when waraq-i18n is embedded, and English
 /// alone when it isn't: a missing catalog never fails, it shows English.
 #[test]
 fn the_languages_offered_are_the_embedded_ones_of_the_list() {
@@ -256,11 +256,11 @@ fn the_languages_offered_are_the_embedded_ones_of_the_list() {
         return;
     }
     let listed: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    assert_eq!(all, listed, "every language PdfCraft lists has its catalog in craft-i18n");
+    assert_eq!(all, listed, "every language PDFWaraq lists has its catalog in waraq-i18n");
     assert!(Lang::from_code("pseudo").is_none(), "the pseudo locale is never a setting");
-    // craft-i18n has catalogs PdfCraft doesn't offer (yet); they are never offered here.
-    for code in CRAFT_I18N.iter().map(|(c, ..)| *c).filter(|c| !listed.contains(c)) {
-        assert_eq!(Lang::from_code(code), None, "{code} is not one of PdfCraft's languages");
+    // waraq-i18n has catalogs PDFWaraq doesn't offer (yet); they are never offered here.
+    for code in WARAQ_I18N.iter().map(|(c, ..)| *c).filter(|c| !listed.contains(c)) {
+        assert_eq!(Lang::from_code(code), None, "{code} is not one of PDFWaraq's languages");
     }
 }
 
@@ -276,10 +276,10 @@ fn every_language_is_registered_loads_its_catalog_and_persists() {
         if lang != Lang::EN {
             assert!(lang.catalog_texts().any(|text| !rows(text).is_empty()), "{}: its catalog holds no rows", info.code);
         }
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PdfWaraqApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", info.code).unwrap();
         assert_eq!(app.language, info.code);
-        let mut restored = crate::PdfCraftApp::for_unit_tests();
+        let mut restored = crate::PdfWaraqApp::for_unit_tests();
         restored.apply_settings(&app.settings_snapshot());
         assert_eq!(restored.language, info.code, "{}: the saved code is restored", info.code);
     }
@@ -339,7 +339,7 @@ fn ui_literals() -> std::collections::BTreeSet<String> {
 #[test]
 fn signature_appearance_labels_keep_their_separator() {
     needs_catalogs!();
-    let english = pdfcraft_engine::sign::AppearanceLabels::default();
+    let english = pdfwaraq_engine::sign::AppearanceLabels::default();
     for lang in Lang::all().filter(|l| *l != Lang::EN) {
         for (field, label) in english.fields() {
             let said = tr(lang, label);
@@ -364,7 +364,7 @@ fn history_labels_keep_captured_names() {
 }
 
 /// An `@id` row that drops the English label's trailing `…` or changes its `{placeholders}` is not
-/// used, by the menus or by `tr_id`: the label's translation shows instead. craft-i18n checks
+/// used, by the menus or by `tr_id`: the label's translation shows instead. waraq-i18n checks
 /// neither for `@id` rows, whose source is the command id.
 #[test]
 fn an_id_row_that_changes_the_label_s_shape_is_not_used() {
@@ -386,11 +386,11 @@ fn an_id_row_that_changes_the_label_s_shape_is_not_used() {
     assert!(!same_shape("{name}} öffnen", "Open {name}"), "a second closing brace");
 }
 
-/// Command ids go by PdfCraft's own `@id` rows only: the shared catalog's are keyed by the other
+/// Command ids go by PDFWaraq's own `@id` rows only: the shared catalog's are keyed by the other
 /// apps' command ids (in Bulgarian its `file.close` row is the id itself). The Undo/Redo phrases
 /// are used only as a pair: a shared "Undo {action}" comes without its "Redo {action}".
 #[test]
-fn command_ids_and_undo_phrases_come_from_pdfcraft_s_own_rows() {
+fn command_ids_and_undo_phrases_come_from_pdfwaraq_s_own_rows() {
     let fx = fixture_lang(
         "x-own",
         "@id\tfile.close\tClose-FX\n\tUndo {action}\tFX-undo: {action}\n\tClose file\tClose file-FX\n\tUndo\tFX-U\n\tRedo\tFX-R\n",
@@ -429,11 +429,11 @@ fn command_ids_and_undo_phrases_come_from_pdfcraft_s_own_rows() {
 #[test]
 fn language_persists_and_invalid_input_keeps_current_language() {
     let ctx = egui::Context::default();
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PdfWaraqApp::for_unit_tests();
     assert_eq!(app.language, AUTO);
     assert!(app.set_option(&ctx, "language", "xx").is_err());
     // Settings written before the system-locale default (no key) follow the system.
-    let mut legacy = crate::PdfCraftApp::for_unit_tests();
+    let mut legacy = crate::PdfWaraqApp::for_unit_tests();
     legacy.apply_settings(&crate::settings::import_json("{}").0);
     assert_eq!(legacy.language, AUTO);
     needs_catalogs!();
@@ -441,7 +441,7 @@ fn language_persists_and_invalid_input_keeps_current_language() {
     assert_eq!(app.language, "ja");
     assert!(app.set_option(&ctx, "language", "xx").is_err());
     assert_eq!(app.language, "ja");
-    let mut restored = crate::PdfCraftApp::for_unit_tests();
+    let mut restored = crate::PdfWaraqApp::for_unit_tests();
     restored.apply_settings(&app.settings_snapshot());
     assert_eq!(restored.language, "ja");
     restored.apply_settings(&crate::settings::import_json(r#"{"language":"xx"}"#).0);
@@ -456,11 +456,11 @@ fn spanish_keeps_the_holes_in_what_the_engine_says() {
     needs_catalogs!();
     let es = Lang::from_code("es").expect("es registered");
     let lists: [&[&str]; 5] = [
-        pdfcraft_engine::a11y::WORDINGS,
-        pdfcraft_engine::pdfa::WORDINGS,
-        pdfcraft_engine::sign::pdf::WORDINGS,
-        pdfcraft_engine::print::WORDINGS,
-        pdfcraft_engine::field_table::WORDINGS,
+        pdfwaraq_engine::a11y::WORDINGS,
+        pdfwaraq_engine::pdfa::WORDINGS,
+        pdfwaraq_engine::sign::pdf::WORDINGS,
+        pdfwaraq_engine::print::WORDINGS,
+        pdfwaraq_engine::field_table::WORDINGS,
     ];
     for wording in lists.into_iter().flatten() {
         let said = tr(es, wording);
@@ -530,10 +530,10 @@ fn hebrew_is_registered_and_persists() {
     let rtl: Vec<&str> = Lang::all().filter(|l| l.rtl()).map(|l| l.code()).collect();
     assert_eq!(rtl, ["he", "ar", "ckb", "fa"]);
     let ctx = egui::Context::default();
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PdfWaraqApp::for_unit_tests();
     app.set_option(&ctx, "language", "HE").unwrap();
     assert_eq!(app.language, "he");
-    let mut restored = crate::PdfCraftApp::for_unit_tests();
+    let mut restored = crate::PdfWaraqApp::for_unit_tests();
     restored.apply_settings(&app.settings_snapshot());
     assert_eq!(restored.language, "he");
     assert_eq!(trn(he, 1, "Delete {n} field", "Delete {n} fields"), "מחיקת שדה 1");
@@ -545,20 +545,20 @@ fn hebrew_is_registered_and_persists() {
 #[test]
 fn hebrew_labels_have_glyphs() {
     needs_catalogs!();
-    if pdfcraft_fonts::ui_hebrew_fonts().is_empty() {
-        eprintln!("skipping Hebrew glyph checks: build with CRAFT_FONTS_DIR and a Hebrew face to run them");
+    if pdfwaraq_fonts::ui_hebrew_fonts().is_empty() {
+        eprintln!("skipping Hebrew glyph checks: build with WARAQ_FONTS_DIR and a Hebrew face to run them");
         return;
     }
     let he = Lang::from_code("he").expect("he registered");
     let labels: String = he.catalog_texts().flat_map(|text| text.chars()).chain(he.name().chars()).filter(|c| !c.is_control()).collect();
     let stack = crate::fonts::ui_fonts(he).stack();
-    use craft::ui::fonts::{FontRef, Sample, missing_glyphs};
+    use waraq::ui::fonts::{FontRef, Sample, missing_glyphs};
     let sample = Sample::new("he", "Hebrew interface catalog", &labels);
     for (name, family) in [
         ("proportional", FontRef::proportional()),
         ("monospace", FontRef::monospace()),
         ("medium", FontRef::named("medium")),
-        ("semibold", FontRef::named(craft::ui::fonts::SEMIBOLD)),
+        ("semibold", FontRef::named(waraq::ui::fonts::SEMIBOLD)),
     ] {
         let missing = missing_glyphs(&stack, &family, std::iter::once(sample), false);
         assert!(missing.is_empty(), "{name}: missing Hebrew interface glyphs: {missing:?}");
@@ -577,7 +577,7 @@ fn arabic_catalog_stays_logical() {
     needs_catalogs!();
     let ar = arabic();
     assert_eq!(tr(ar, "Save as…"), "حفظ باسم…");
-    assert_eq!(tr(ar, "About PdfCraft"), "حول PdfCraft");
+    assert_eq!(tr(ar, "About PDFWaraq"), "حول PDFWaraq");
     assert_eq!(tr(ar, "Name:"), "الاسم:");
     assert_eq!(tr(ar, "Issued by: "), "صادرة عن: ");
     // Placeholders survive in their logical positions.
@@ -591,9 +591,9 @@ fn arabic_catalog_stays_logical() {
     set_current(Lang::EN);
 }
 
-/// The language list is well-formed. Problems in the embedded catalogs are not failed: craft-i18n
-/// checks its rows, a row PdfCraft can't use shows in English, and `translation_gaps_report`
-/// lists the `@id` rows PdfCraft doesn't use ([`unused_id_rows`]).
+/// The language list is well-formed. Problems in the embedded catalogs are not failed: waraq-i18n
+/// checks its rows, a row PDFWaraq can't use shows in English, and `translation_gaps_report`
+/// lists the `@id` rows PDFWaraq doesn't use ([`unused_id_rows`]).
 #[test]
 fn bundled_catalogs_are_consistent() {
     let mut codes = std::collections::HashSet::new();
@@ -611,8 +611,8 @@ fn bundled_catalogs_are_consistent() {
     }
 }
 
-/// The `@id` rows of the embedded PdfCraft catalogs that are never shown, for the translation gaps
-/// report: a row for a command PdfCraft doesn't have, and one that doesn't keep its label's
+/// The `@id` rows of the embedded PDFWaraq catalogs that are never shown, for the translation gaps
+/// report: a row for a command PDFWaraq doesn't have, and one that doesn't keep its label's
 /// placeholders or trailing `…` ([`same_shape`]), whose label's translation shows instead. One
 /// line each under a heading; empty when there are none.
 fn unused_id_rows() -> String {
@@ -622,8 +622,8 @@ fn unused_id_rows() -> String {
             if id == "language.name" {
                 continue;
             }
-            let Some(command) = pdfcraft_engine::commands::command(&id) else {
-                out.push(format!("{}: @id {id:?} names a command PdfCraft doesn't have", lang.code()));
+            let Some(command) = pdfwaraq_engine::commands::command(&id) else {
+                out.push(format!("{}: @id {id:?} names a command PDFWaraq doesn't have", lang.code()));
                 continue;
             };
             if !same_shape(&translation, command.label) {
@@ -638,8 +638,8 @@ fn unused_id_rows() -> String {
     format!("{} @id rows not used (their label's translation shows):\n{}", out.len(), out.iter().map(|row| format!("  {row}\n")).collect::<String>())
 }
 
-/// The (context, English source) keys PdfCraft looks up: the UI source's literals, the commands,
-/// All tools, the engine's own wordings, and every key of every embedded PdfCraft catalog (which
+/// The (context, English source) keys PDFWaraq looks up: the UI source's literals, the commands,
+/// All tools, the engine's own wordings, and every key of every embedded PDFWaraq catalog (which
 /// covers contextual, plural and dynamically looked-up strings the scan can't see).
 fn english_keys() -> std::collections::BTreeSet<(String, String)> {
     use std::collections::BTreeSet;
@@ -647,34 +647,34 @@ fn english_keys() -> std::collections::BTreeSet<(String, String)> {
     let mut add = |s: &str| {
         plain.insert(s.to_string());
     };
-    for command in pdfcraft_engine::commands::COMMANDS {
+    for command in pdfwaraq_engine::commands::COMMANDS {
         add(command.label);
         command.menu.into_iter().for_each(&mut add);
     }
-    for group in pdfcraft_engine::catalog::TOOL_GROUPS {
+    for group in pdfwaraq_engine::catalog::TOOL_GROUPS {
         add(group.label);
         for section in group.sections {
             add(section.title);
             section.items.iter().for_each(|item| add(item.label));
         }
     }
-    pdfcraft_engine::catalog::TOOL_CATEGORIES.iter().for_each(|category| add(category.label));
+    pdfwaraq_engine::catalog::TOOL_CATEGORIES.iter().for_each(|category| add(category.label));
     let engine: [&[&str]; 9] = [
-        pdfcraft_engine::a11y::WORDINGS,
-        pdfcraft_engine::a11y::REPORT_WORDS,
-        pdfcraft_engine::pdfa::WORDINGS,
-        pdfcraft_engine::sign::pdf::WORDINGS,
-        pdfcraft_engine::sign::pdf::kind::ALL,
-        pdfcraft_engine::print::WORDINGS,
-        pdfcraft_engine::EDIT_LABELS,
-        pdfcraft_engine::BATCH_LABELS,
-        pdfcraft_engine::field_table::WORDINGS,
+        pdfwaraq_engine::a11y::WORDINGS,
+        pdfwaraq_engine::a11y::REPORT_WORDS,
+        pdfwaraq_engine::pdfa::WORDINGS,
+        pdfwaraq_engine::sign::pdf::WORDINGS,
+        pdfwaraq_engine::sign::pdf::kind::ALL,
+        pdfwaraq_engine::print::WORDINGS,
+        pdfwaraq_engine::EDIT_LABELS,
+        pdfwaraq_engine::BATCH_LABELS,
+        pdfwaraq_engine::field_table::WORDINGS,
     ];
     engine.into_iter().flatten().for_each(|s| add(s));
-    pdfcraft_engine::sign::AppearanceLabels::default().fields().into_iter().for_each(|(_, label)| add(label));
+    pdfwaraq_engine::sign::AppearanceLabels::default().fields().into_iter().for_each(|(_, label)| add(label));
     // (context, source) keys; `@id` rows only reword a command label, which is in `plain`.
     let mut keys: BTreeSet<(String, String)> = plain.into_iter().map(|s| (String::new(), s)).collect();
-    for (_, _, app) in CRAFT_I18N {
+    for (_, _, app) in WARAQ_I18N {
         keys.extend(rows(app).into_iter().filter(|(context, ..)| context != "@id").map(|(context, source, _)| (context, source)));
     }
     keys
@@ -683,17 +683,17 @@ fn english_keys() -> std::collections::BTreeSet<(String, String)> {
 /// The translation gaps report (`cargo xtask i18n-report`, a step of `cargo xtask ci`): for
 /// each language, how many English strings it has no translation for, and the first few, and how
 /// many are kept in English (a row whose translation is the English itself). It never fails: a
-/// missing string shows in English, and translators fill it in craft-i18n. Without embedded
+/// missing string shows in English, and translators fill it in waraq-i18n. Without embedded
 /// catalogs it says so.
 ///
 /// The English strings are the UI source's literals, the commands, All tools, the engine's
-/// own wordings, and every key of every embedded PdfCraft catalog (which covers contextual,
+/// own wordings, and every key of every embedded PDFWaraq catalog (which covers contextual,
 /// plural and dynamically looked-up strings the scan can't see).
 #[test]
 fn translation_gaps_report() {
     const SHOWN: usize = 3;
     if !catalogs_embedded() {
-        println!("{REPORT_START}\nTranslation gaps: skipped, built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout)\n{REPORT_END}");
+        println!("{REPORT_START}\nTranslation gaps: skipped, built without waraq-i18n (set WARAQ_I18N_DIR to a waraq-i18n checkout)\n{REPORT_END}");
         return;
     }
     let keys = english_keys();
@@ -738,11 +738,11 @@ const REPORT_END: &str = "=== end of translation gaps ===";
 #[test]
 fn date_languages_are_the_interface_languages() {
     let interface: Vec<&str> = LANGUAGES.iter().filter(|l| l.code != "he").map(|l| l.code).collect();
-    let dates: Vec<&str> = pdfcraft_engine::dates::DATE_LANGUAGES.iter().map(|l| l.code).collect();
+    let dates: Vec<&str> = pdfwaraq_engine::dates::DATE_LANGUAGES.iter().map(|l| l.code).collect();
     assert_eq!(dates, interface);
     needs_catalogs!();
     let interface: Vec<(&str, &str)> = Lang::all().filter(|l| l.code() != "he").map(|l| (l.code(), l.name())).collect();
-    let dates: Vec<(&str, &str)> = pdfcraft_engine::dates::DATE_LANGUAGES.iter().map(|l| (l.code, l.name)).collect();
+    let dates: Vec<(&str, &str)> = pdfwaraq_engine::dates::DATE_LANGUAGES.iter().map(|l| (l.code, l.name)).collect();
     assert_eq!(dates, interface);
 }
 

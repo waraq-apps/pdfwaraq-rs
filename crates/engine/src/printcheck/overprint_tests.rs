@@ -1,4 +1,4 @@
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, Stream};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, Stream};
 
 use super::super::{inspect, overprint_finding, overprint_line};
 use super::*;
@@ -66,7 +66,7 @@ fn type3(doc: &mut Document, glyphs: &[(&str, ObjRef)], resources: Option<Dict>)
 }
 
 fn walk(doc: &Document) -> Overprint {
-    overprint_use(doc, &pdfcraft_model::pages(doc))
+    overprint_use(doc, &pdfwaraq_model::pages(doc))
 }
 
 fn not_checked(text: &str) -> String {
@@ -111,7 +111,7 @@ fn a_false_or_uninvoked_graphics_state_asks_for_nothing() {
 fn a_walk_cut_short_is_not_proven() {
     let mut doc = Document::new_empty();
     add_page(&mut doc, dict(&[("ExtGState", over())]), "0 0 10 10 re f 0 0 5 5 re f /Over gs");
-    let pages = pdfcraft_model::pages(&doc);
+    let pages = pdfwaraq_model::pages(&doc);
 
     let short = overprint_use_within(&doc, &pages, Limits { operators: 2, ..Limits::DOCUMENT });
     assert!(!short.asks() && !short.proven() && !short.unwalked.is_empty(), "{short:?}");
@@ -239,7 +239,7 @@ fn every_cap_and_undecodable_stream_leaves_the_answer_unproven() {
     let inner = form(&mut doc, dict(&[("ExtGState", over())]), "/Over gs");
     let outer = form(&mut doc, dict(&[("XObject", xobjects(&[("I", inner)]))]), "/I Do");
     add_page(&mut doc, dict(&[("XObject", xobjects(&[("O", outer)]))]), "/O Do");
-    let pages = pdfcraft_model::pages(&doc);
+    let pages = pdfwaraq_model::pages(&doc);
     assert!(overprint_use(&doc, &pages).asks());
 
     let capped = [
@@ -501,7 +501,7 @@ fn a_stream_cut_off_by_depth_is_still_read_where_it_is_shallower() {
     let outer = stream(&mut doc, bare(), "/Target Do");
     add_page(&mut doc, dict(&[("ExtGState", over()), ("XObject", xobjects(&[("Outer", outer), ("Target", target)]))]), "/Outer Do /Target Do");
 
-    let found = overprint_use_within(&doc, &pdfcraft_model::pages(&doc), Limits { depth: 1, ..Limits::DOCUMENT });
+    let found = overprint_use_within(&doc, &pdfwaraq_model::pages(&doc), Limits { depth: 1, ..Limits::DOCUMENT });
     assert!(found.asks() && found.object == Some(target.to_string()), "{found:?}");
 }
 
@@ -597,7 +597,7 @@ fn a_form_drawn_again_and_again_under_one_pattern_is_walked_once() {
     let limits = Limits { streams: 8, ..Limits::DOCUMENT };
     assert!(limits.streams < draws);
 
-    let within = |streams: usize| overprint_use_within(&doc, &pdfcraft_model::pages(&doc), Limits { streams, ..Limits::DOCUMENT });
+    let within = |streams: usize| overprint_use_within(&doc, &pdfwaraq_model::pages(&doc), Limits { streams, ..Limits::DOCUMENT });
     let found = within(limits.streams);
     assert!(!found.asks() && found.proven(), "{found:?}");
     assert_eq!(found, walk(&doc));
@@ -669,7 +669,7 @@ fn a_long_differences_array_counts_against_the_walk_s_operators() {
 
     let whole = walk(&doc);
     assert!(!whole.asks() && whole.proven(), "{whole:?}");
-    let short = overprint_use_within(&doc, &pdfcraft_model::pages(&doc), Limits { operators, ..Limits::DOCUMENT });
+    let short = overprint_use_within(&doc, &pdfwaraq_model::pages(&doc), Limits { operators, ..Limits::DOCUMENT });
     assert!(!short.proven(), "{short:?}");
 }
 
@@ -718,7 +718,7 @@ const AMBIGUOUS_IMAGE: &str = "BI /W 1 /H ] ID x EI ";
 
 #[test]
 fn a_request_after_an_inline_image_that_ends_by_guess_is_not_proven() {
-    assert!(pdfcraft_content::parse(AMBIGUOUS_IMAGE.as_bytes()).ambiguous_images > 0);
+    assert!(pdfwaraq_content::parse(AMBIGUOUS_IMAGE.as_bytes()).ambiguous_images > 0);
     let mut doc = Document::new_empty();
     let f = form(&mut doc, dict(&[("ExtGState", over())]), "/Over gs");
     let resources = || dict(&[("ExtGState", over()), ("XObject", xobjects(&[("F", f)]))]);
@@ -749,7 +749,7 @@ fn a_form_whose_tile_was_cut_off_by_depth_is_walked_again_where_it_is_shallower(
         "/Pattern cs /P scn /Outer Do /F Do",
     );
 
-    let found = overprint_use_within(&doc, &pdfcraft_model::pages(&doc), Limits { depth: 2, ..Limits::DOCUMENT });
+    let found = overprint_use_within(&doc, &pdfwaraq_model::pages(&doc), Limits { depth: 2, ..Limits::DOCUMENT });
     assert!(found.asks() && found.object == Some(tile.to_string()), "{found:?}");
 }
 
@@ -926,7 +926,7 @@ fn a_type3_font_held_directly_is_read_where_it_is_held() {
 
     let found = walk(&doc);
     assert!(found.asks() && found.page == Some(1), "{found:?}");
-    let second = overprint_use(&doc, &pdfcraft_model::pages(&doc)[1..]);
+    let second = overprint_use(&doc, &pdfwaraq_model::pages(&doc)[1..]);
     assert!(second.asks(), "{second:?}");
 }
 

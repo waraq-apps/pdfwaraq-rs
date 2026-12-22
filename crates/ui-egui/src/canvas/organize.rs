@@ -1,23 +1,23 @@
 use super::{DocView, Edit, Pos2, ViewAction};
-use craft::behavior::{GesturePhase, IconId, MiddleButton, Selection};
-use craft::keymap::CommandRef;
-use craft::pages::ui::thumbnails::{ORGANIZE_ZOOM, PageThumbnails, ThumbnailArrangement, ThumbnailEvent};
-use craft::theme::Variant;
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Text};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::style::DataColor;
-use craft::ui::tile_grid::ZoomStep;
+use waraq::behavior::{GesturePhase, IconId, MiddleButton, Selection};
+use waraq::keymap::CommandRef;
+use waraq::pages::ui::thumbnails::{ORGANIZE_ZOOM, PageThumbnails, ThumbnailArrangement, ThumbnailEvent};
+use waraq::theme::Variant;
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::style::DataColor;
+use waraq::ui::tile_grid::ZoomStep;
 
 /// What `organize_grid` is shown with: the `Ui` it fills and the app's own settings it reads and writes.
 // PLAN: assumed this struct is the `cx` of the call `organize_grid(view, doc, cx)` (pdf-canvas-w8); it carries `app.organize_zoom` and
 // `app.invert_middle_drag` because `view` is borrowed out of `app.views`.
 pub(super) struct GridCx<'a> {
     pub ui: &'a mut egui::Ui,
-    pub session: &'a pdfcraft_engine::Session,
+    pub session: &'a pdfwaraq_engine::Session,
     pub zoom: &'a mut f64,
     pub invert_middle: bool,
 }
@@ -147,7 +147,7 @@ fn page_menu(ui: &mut egui::Ui, view: &mut DocView, editable: bool) {
 
 /// Organize pages: the page operations bar over a thumbnail grid (Acrobat's Organize Pages view). Click picks,
 /// ⌘-click toggles, ⇧-click extends; double-click opens the page.
-pub(super) fn organize_grid(view: &mut DocView, doc: &pdfcraft_engine::Document, cx: &mut GridCx<'_>) {
+pub(super) fn organize_grid(view: &mut DocView, doc: &pdfwaraq_engine::Document, cx: &mut GridCx<'_>) {
     let info = &doc.info;
     let editable = doc.allows_assembly();
     let dirty = doc.dirty;
@@ -183,7 +183,7 @@ pub(super) fn organize_grid(view: &mut DocView, doc: &pdfcraft_engine::Document,
             }
             // What the grid shows is what is saved.
             // PLAN: assumed `Props::tooltip(impl Into<Tooltip>)` and `TooltipSpec -> Tooltip`.
-            let hint = craft::ui::contract::TooltipSpec::new(tl!("Save these pages as one PDF")).disabled_text(tl!("No changes to save"));
+            let hint = waraq::ui::contract::TooltipSpec::new(tl!("Save these pages as one PDF")).disabled_text(tl!("No changes to save"));
             save |= Button::new(tl!("Save pages")).variant(Variant::PRIMARY).enabled(dirty).tooltip(hint).show(ui).clicked();
             close |= Button::new(tl!("Close")).variant(Variant::GHOST).icon(IconId::new("close")).show(ui).clicked();
         })

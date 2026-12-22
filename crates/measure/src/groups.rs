@@ -32,8 +32,8 @@
 //! counted first and refuse the edit past it; measurements the record doesn't list yet are added
 //! while they fit and the rest stay unlisted, which is the default group, until a later edit.
 use super::{MAX_ANNOTATIONS, MAX_LISTED_WORK, MAX_POINTS, MeasureError, Result, claimed_kind, invalid};
-use pdfcraft_annot::Meta;
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, PdfString};
+use pdfwaraq_annot::Meta;
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, PdfString};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -300,7 +300,7 @@ struct OnPages {
 fn on_pages(doc: &Document) -> OnPages {
     let mut out = OnPages { all: HashSet::new(), measurements: Vec::new(), direct: Vec::new(), truncated: false };
     let mut count = 0usize;
-    for (page, p) in pdfcraft_model::pages(doc).iter().enumerate() {
+    for (page, p) in pdfwaraq_model::pages(doc).iter().enumerate() {
         let Some(list) = p.dict.get(b"Annots").map(|a| doc.resolve(a)) else { continue };
         for (index, a) in list.as_array().into_iter().flatten().enumerate() {
             count = count.saturating_add(1);
@@ -348,13 +348,13 @@ pub fn groups(doc: &Document) -> Groups {
 pub fn apply(doc: &mut Document, edit: &GroupEdit, meta: &Meta) -> Result<u32> {
     let mut record = read(doc);
     if record.newer {
-        return Err(invalid("the measurement groups were saved by a newer version of PdfCraft and can't be changed here"));
+        return Err(invalid("the measurement groups were saved by a newer version of PDFWaraq and can't be changed here"));
     }
     if record.capped || on_pages(doc).truncated {
-        return Err(invalid("the document has more measurement groups or annotations than PdfCraft can change"));
+        return Err(invalid("the document has more measurement groups or annotations than PDFWaraq can change"));
     }
     if record.damaged {
-        return Err(invalid("the measurement groups are damaged, so PdfCraft can't change them without losing what it can't read"));
+        return Err(invalid("the measurement groups are damaged, so PDFWaraq can't change them without losing what it can't read"));
     }
     let id = match edit {
         GroupEdit::Add { name } => add_group(&mut record, name)?,
@@ -554,7 +554,7 @@ fn private_object(doc: &Document, record: &Record) -> Result<Object> {
     let groups: Vec<Object> = record.groups.iter().map(|g| Object::Dict(group_dict(doc, record, g))).collect();
     let (dimensions, area) = dimension_dicts(doc, record)?;
     if groups.len() > MAX_GROUPS || dimensions.len() > MAX_ANNOTATIONS {
-        return Err(invalid("the document would have more measurement groups or measurements than PdfCraft can read back"));
+        return Err(invalid("the document would have more measurement groups or measurements than PDFWaraq can read back"));
     }
     let floor = if area { AREA_VERSION } else { BASE_VERSION };
     let mut d = record.extra.clone();

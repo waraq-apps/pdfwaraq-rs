@@ -2,12 +2,12 @@
 //! get a scale of their own or one already in the document that matches.
 
 use crate::support::AppHarness as _;
-use craft::ui::dialog::dialog_id;
+use waraq::ui::dialog::dialog_id;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_cos::{Document, Object};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_cos::{Document, Object};
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 const TITLE: &str = "Shared Measuring Scale";
 const EXISTING: &str = "Use an existing scale that matches";
@@ -39,7 +39,7 @@ fn fixture(third: &str) -> Vec<u8> {
     out.into_bytes()
 }
 
-fn harness(third: &str) -> Harness<'static, PdfCraftApp> {
+fn harness(third: &str) -> Harness<'static, PdfWaraqApp> {
     let bytes = fixture(third);
     let mut h = Harness::builder().with_size(egui::vec2(1920.0, 1080.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -53,14 +53,14 @@ fn harness(third: &str) -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn saved(h: &Harness<'static, PdfCraftApp>) -> Document {
+fn saved(h: &Harness<'static, PdfWaraqApp>) -> Document {
     let s = h.state();
     Document::open(s.session.save_bytes(s.views[0].id).unwrap()).unwrap()
 }
 
 /// The scale page `i`'s viewport uses, and its first factor.
 fn scale(doc: &Document, i: usize) -> (Object, f64) {
-    let page = doc.get(pdfcraft_model::pages(doc)[i].obj).as_dict().cloned().unwrap();
+    let page = doc.get(pdfwaraq_model::pages(doc)[i].obj).as_dict().cloned().unwrap();
     let vp = doc.resolve(page.get(b"VP").unwrap()).as_array().unwrap()[0].clone();
     let m = doc.resolve(&vp).as_dict().unwrap().get(b"Measure").unwrap().clone();
     let x = doc.resolve(&m).as_dict().unwrap().get(b"X").cloned().unwrap();
@@ -79,12 +79,12 @@ fn scale(doc: &Document, i: usize) -> (Object, f64) {
     (m, c)
 }
 
-fn width(h: &Harness<'static, PdfCraftApp>, page: usize) -> f32 {
+fn width(h: &Harness<'static, PdfWaraqApp>, page: usize) -> f32 {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.pages[page].width
 }
 
-fn type_into(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, PdfWaraqApp>, label: &str, text: &str) {
     h.get_by_label(label).click();
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.get_by_label(label).type_text(text);
@@ -93,7 +93,7 @@ fn type_into(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
 }
 
 /// Opens Scale pages over `pages` and asks for 600 x 800 pt: each page scaled by 2.
-fn scale_by_two(h: &mut Harness<'static, PdfCraftApp>, pages: &[usize]) {
+fn scale_by_two(h: &mut Harness<'static, PdfWaraqApp>, pages: &[usize]) {
     h.state_mut().views[0].select_pages(pages);
     h.run_steps(2);
     assert!(h.execute("page.scale"));

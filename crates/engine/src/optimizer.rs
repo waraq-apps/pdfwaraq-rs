@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use pdfcraft_cos::{SaveOptions, write_full};
+use pdfwaraq_cos::{SaveOptions, write_full};
 
 use crate::{CopyOf, DocId, EditError, Hidden, OptimizeReport, Session, guard, optimize};
 
@@ -57,7 +57,7 @@ pub type Optimized = (Arc<Vec<u8>>, OptimizeReport);
 
 /// What an optimization needs, independent of the session.
 pub struct OptimizeJob {
-    cos: pdfcraft_cos::Document,
+    cos: pdfwaraq_cos::Document,
     settings: optimize::Settings,
     discard: Vec<Hidden>,
     opts: SaveOptions,
@@ -87,8 +87,8 @@ impl CopyCheck {
     pub fn check(&self, bytes: &Arc<Vec<u8>>, of: CopyOf) -> Result<(), EditError> {
         let refuse = |reason: String| EditError::UnusableCopy(of, reason);
         guard(|| {
-            pdfcraft_cos::Document::open_with_password(bytes.clone(), self.password.as_deref()).map_err(|e| e.to_string())?;
-            let pages = pdfcraft_render::page_count(bytes.clone(), self.render_password.as_deref()).map_err(|e| e.to_string())?;
+            pdfwaraq_cos::Document::open_with_password(bytes.clone(), self.password.as_deref()).map_err(|e| e.to_string())?;
+            let pages = pdfwaraq_render::page_count(bytes.clone(), self.render_password.as_deref()).map_err(|e| e.to_string())?;
             if pages != self.pages {
                 return Err(format!("it shows {pages} pages where the document has {}", self.pages));
             }
@@ -117,7 +117,7 @@ impl Session {
             settings: settings.clone(),
             discard: discard.to_vec(),
             opts: SaveOptions {
-                mod_date: self.now().map(pdfcraft_cos::pdf_date),
+                mod_date: self.now().map(pdfwaraq_cos::pdf_date),
                 object_streams: settings.effective_object_streams(),
                 ..SaveOptions::default()
             },
@@ -145,8 +145,8 @@ impl OptimizeJob {
     fn work(self, progress: &mut dyn FnMut(OptimizeStage) -> bool) -> Result<Optimized, EditError> {
         let OptimizeJob { mut cos, settings, discard, opts, shown, check } = self;
         // Like every file written, without the values of Password-flag fields (#3926, #3944).
-        pdfcraft_forms::clear_password_values(&mut cos).map_err(|e| EditError::Write(e.to_string()))?;
-        pdfcraft_xfa::clear_password_values(&mut cos).map_err(|e| EditError::Write(e.to_string()))?;
+        pdfwaraq_forms::clear_password_values(&mut cos).map_err(|e| EditError::Write(e.to_string()))?;
+        pdfwaraq_xfa::clear_password_values(&mut cos).map_err(|e| EditError::Write(e.to_string()))?;
         let mut step = |stage| if progress(stage) { Ok(()) } else { Err(EditError::Cancelled) };
         let discarded = if discard.is_empty() {
             Vec::new()
@@ -159,8 +159,8 @@ impl OptimizeJob {
             // the copy by then (an empty outline root goes with bookmarks), so the copy from before
             // is kept instead: nothing is discarded.
             let before = cos.clone();
-            match pdfcraft_redact::sanitize::remove_hidden(&mut cos, &discard) {
-                Err(pdfcraft_redact::RedactError::NothingToApply) => {
+            match pdfwaraq_redact::sanitize::remove_hidden(&mut cos, &discard) {
+                Err(pdfwaraq_redact::RedactError::NothingToApply) => {
                     cos = before;
                     Vec::new()
                 }
@@ -181,14 +181,14 @@ impl OptimizeJob {
             e => EditError::Optimize(e.to_string()),
         })?;
         step(OptimizeStage::Merging)?;
-        let all: Vec<pdfcraft_cos::ObjRef> = cos.object_numbers().into_iter().map(|n| pdfcraft_cos::ObjRef::new(n, cos.generation(n))).collect();
-        let merged = pdfcraft_organize::dedupe_resources(&mut cos, &all, false);
+        let all: Vec<pdfwaraq_cos::ObjRef> = cos.object_numbers().into_iter().map(|n| pdfwaraq_cos::ObjRef::new(n, cos.generation(n))).collect();
+        let merged = pdfwaraq_organize::dedupe_resources(&mut cos, &all, false);
         step(OptimizeStage::Writing)?;
         let bytes = Arc::new(write_full(&cos, &opts).map_err(|e| EditError::Write(e.to_string()))?);
         // A damaged page tree can be rewritten so that it reads with a page fewer.
         // A copy that reads with another page count means the page tree is damaged. One that
         // doesn't read at all is left to the [`CopyCheck`], as it may not be written.
-        match pdfcraft_render::page_count(bytes.clone(), check.render_password.as_deref()) {
+        match pdfwaraq_render::page_count(bytes.clone(), check.render_password.as_deref()) {
             Ok(pages) if pages != shown => {
                 return Err(EditError::Invalid(format!(
                     "this document's page tree is damaged: it shows {shown} page(s), but the optimized copy would show {pages}, so it can't be optimized (nothing was written)"

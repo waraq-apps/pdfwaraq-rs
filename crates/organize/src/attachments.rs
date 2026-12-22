@@ -4,9 +4,9 @@
 //! A FileAttachment annotation (a paper clip on a page) is a comment and lives in the annot
 //! crate; this is the document level only.
 
-use pdfcraft_cos::{Dict, Document, Object, PdfString, Stream};
+use pdfwaraq_cos::{Dict, Document, Object, PdfString, Stream};
 
-pub use pdfcraft_model::mime_for_name;
+pub use pdfwaraq_model::mime_for_name;
 
 use crate::OrganizeError;
 use crate::import::{name_tree_entries, set_attachments, set_attachments_exact};

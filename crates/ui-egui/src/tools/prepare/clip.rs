@@ -1,7 +1,7 @@
 //! Copy and paste the selected fields while preparing a form (#1571).
 
-use pdfcraft_engine::{Edit, FormField};
-use pdfcraft_render::PageInfo;
+use pdfwaraq_engine::{Edit, FormField};
+use pdfwaraq_render::PageInfo;
 
 use super::PrepareView;
 use crate::canvas::DocView;

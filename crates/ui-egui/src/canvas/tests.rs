@@ -1,8 +1,8 @@
 use super::area::{MARK_SIDE_SHARE, mark_anchor, verdict_mark_rect};
 use super::cache::grayscale;
 use super::*;
-use craft::pages::ui::PlacedPage;
-use craft::ui::primitives::textures::{LoadFailure, Revision, TextureState, TextureStore, TextureStoreOptions};
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::primitives::textures::{LoadFailure, Revision, TextureState, TextureStore, TextureStoreOptions};
 
 /// #5141: a selection becomes the search phrase on one line; white space alone, or a selection too
 /// long to be a search, is none.
@@ -38,7 +38,7 @@ fn text_view(text: &str) -> DocView {
         .map(|(i, c)| {
             let (x0, x1) = (20.0 + 10.0 * i as f32, 30.0 + 10.0 * i as f32);
             let quad = [[x0, 112.0], [x1, 112.0], [x1, 100.0], [x0, 100.0]];
-            pdfcraft_render::TextGlyph { text: c.to_string(), rect: [x0, 100.0, x1, 112.0], quad, direction: [1.0, 0.0] }
+            pdfwaraq_render::TextGlyph { text: c.to_string(), rect: [x0, 100.0, x1, 112.0], quad, direction: [1.0, 0.0] }
         })
         .collect();
     let len = glyphs.len();
@@ -110,7 +110,7 @@ fn find_for_a_selection_across_pages_keeps_the_last_search() {
     v.open_find();
     v.find.as_mut().unwrap().query = "ed".into();
     v.rerun_find();
-    v.session.text.selection = Some(craft::pages::ui::TextSelection::new(0, craft::pages::ui::TextSpan::run(0, 1, 5)));
+    v.session.text.selection = Some(waraq::pages::ui::TextSelection::new(0, waraq::pages::ui::TextSpan::run(0, 1, 5)));
     assert!(v.selected_text().is_some_and(|t| t.contains('\n')), "the selection reads across both pages");
     v.open_find_for_selection();
     assert_eq!(v.find.as_ref().unwrap().query, "ed");
@@ -137,8 +137,8 @@ fn typed_zoom_percentages_parse() {
     }
 }
 
-fn signature(signed: bool, visible: bool, page: Option<usize>, rect: Option<[f64; 4]>) -> pdfcraft_engine::SignatureInfo {
-    pdfcraft_engine::SignatureInfo {
+fn signature(signed: bool, visible: bool, page: Option<usize>, rect: Option<[f64; 4]>) -> pdfwaraq_engine::SignatureInfo {
+    pdfwaraq_engine::SignatureInfo {
         field: "Signature1".into(),
         signed,
         read_only: false,
@@ -162,8 +162,8 @@ fn signature(signed: bool, visible: bool, page: Option<usize>, rect: Option<[f64
         algorithm: None,
         timestamp: false,
         timestamp_time: None,
-        status: pdfcraft_engine::SignatureStatus::Valid,
-        modification: pdfcraft_engine::sign::Modification::None,
+        status: pdfwaraq_engine::SignatureStatus::Valid,
+        modification: pdfwaraq_engine::sign::Modification::None,
         verdict_shown: false,
         details: Vec::new(),
     }
@@ -175,7 +175,7 @@ fn signature_states_change_with_a_verdict_or_what_draws_it() {
     let before = vec![shown.clone()];
     assert!(!signature_states_changed(&before, &before), "identical lists report no change");
     let mut invalid = shown.clone();
-    invalid.status = pdfcraft_engine::SignatureStatus::Invalid;
+    invalid.status = pdfwaraq_engine::SignatureStatus::Invalid;
     let mut drawn = shown.clone();
     drawn.verdict_shown = true;
     let mut other = shown.clone();
@@ -227,7 +227,7 @@ fn signature_badges_skip_rectangles_that_cannot_reach_the_screen() {
 fn signature_badges_keep_every_verdict_the_appearance_shows() {
     // Whether the redrawn layers are visible (not clipped or painted over) is not known, so a
     // valid verdict keeps its badge as well.
-    use pdfcraft_engine::SignatureStatus::{Invalid, Unknown, Valid};
+    use pdfwaraq_engine::SignatureStatus::{Invalid, Unknown, Valid};
     for status in [Valid, Unknown, Invalid] {
         let mut shown = signature(true, true, Some(0), Some([10.0, 10.0, 100.0, 50.0]));
         (shown.verdict_shown, shown.status) = (true, status);
@@ -261,7 +261,7 @@ fn the_verdict_mark_turns_with_the_page_and_the_view() {
     for page_turn in [0_u16, 90, 180, 270] {
         for view_turn in [0_u16, 90, 180, 270] {
             let page =
-                pdfcraft_render::PageInfo { width: 612.0, height: 792.0, label: "1".into(), crop: [0.0, 0.0, 612.0, 792.0], rotation: page_turn };
+                pdfwaraq_render::PageInfo { width: 612.0, height: 792.0, label: "1".into(), crop: [0.0, 0.0, 612.0, 792.0], rotation: page_turn };
             let info = DocInfo { pages: vec![page], ..Default::default() };
             let xf = PageXform { rect: Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 800.0)), rot: view_turn, pw: 612.0, ph: 792.0 };
             let widget = xf.user_rect(&info, 0, rect.map(|v: f64| v as f32));
@@ -344,9 +344,9 @@ fn black_white_and_transparents_are_preserved_by_grayscale() {
 #[test]
 fn markup_on_several_pages_is_one_undo_step_named_like_one() {
     let mark = |page| {
-        Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
+        Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
             page,
-            shape: pdfcraft_engine::Shape::TextMarkup { kind: pdfcraft_engine::Markup::Highlight, quads: vec![[0.0; 8]] },
+            shape: pdfwaraq_engine::Shape::TextMarkup { kind: pdfwaraq_engine::Markup::Highlight, quads: vec![[0.0; 8]] },
             style: Default::default(),
             contents: String::new(),
             author: String::new(),
@@ -356,7 +356,7 @@ fn markup_on_several_pages_is_one_undo_step_named_like_one() {
     assert!(matches!(selection::one_undo_step(vec![mark(0)]), Some(Edit::AddAnnotation(_))));
     let Some(Edit::Batch { label, edits }) = selection::one_undo_step(vec![mark(0), mark(1)]) else { panic!("a batch") };
     assert_eq!((label.as_str(), edits.len()), (mark(0).label().wording, 2));
-    assert!(pdfcraft_engine::EDIT_LABELS.contains(&label.as_str()), "a wording the catalogues translate");
+    assert!(pdfwaraq_engine::EDIT_LABELS.contains(&label.as_str()), "a wording the catalogues translate");
 }
 
 /// An edit while page input is blocked (the window losing focus, a dialog or the palette open):
@@ -365,9 +365,9 @@ fn markup_on_several_pages_is_one_undo_step_named_like_one() {
 #[test]
 fn edit_text_boxes_stay_drawn_while_page_input_is_blocked() {
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(|cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             let bytes = app.session.create_blank(300.0, 400.0, 1).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
             app.quick_tool = QuickTool::EditText;
@@ -393,11 +393,11 @@ fn a_cut_page_is_named_beside_an_xfa_form_notice() {
     use egui_kittest::kittest::Queryable;
 
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(|cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
-            let bytes = pdfcraft_xfa::fixtures::static_shell("<form1><page1><name>Ada</name></page1></form1>");
+            let bytes = pdfwaraq_xfa::fixtures::static_shell("<form1><page1><name>Ada</name></page1></form1>");
             app.open_bytes(&egui::Context::default(), "form.pdf", None, bytes).unwrap();
             app
         }
@@ -415,12 +415,12 @@ fn a_cut_page_is_named_beside_an_xfa_form_notice() {
 #[test]
 fn a_page_with_a_render_warning_is_named_until_dismissed() {
     use egui_kittest::kittest::Queryable;
-    use pdfcraft_render::RenderWarning;
+    use pdfwaraq_render::RenderWarning;
 
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(|cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = app.session.create_blank(300.0, 400.0, 2).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
@@ -447,12 +447,12 @@ fn a_page_with_a_render_warning_is_named_until_dismissed() {
 #[test]
 fn a_warning_after_an_edit_on_a_dismissed_page_is_named() {
     use egui_kittest::kittest::Queryable;
-    use pdfcraft_render::RenderWarning;
+    use pdfwaraq_render::RenderWarning;
 
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(|cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = app.session.create_blank(300.0, 400.0, 2).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
@@ -481,9 +481,9 @@ fn a_page_found_cut_after_a_dismissal_is_still_named() {
     use egui_kittest::kittest::Queryable;
 
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(|cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = app.session.create_blank(300.0, 400.0, 2).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
@@ -566,13 +566,13 @@ fn placed(page: usize, column: usize, picture: TextureState) -> PlacedPage {
     PlacedPage::new(page, rect, 1.0, (0.0, 400.0)).showing(picture)
 }
 
-fn page_info() -> pdfcraft_render::PageInfo {
-    pdfcraft_render::PageInfo { width: 300.0, height: 400.0, label: String::new(), crop: [0.0, 0.0, 300.0, 400.0], rotation: 0 }
+fn page_info() -> pdfwaraq_render::PageInfo {
+    pdfwaraq_render::PageInfo { width: 300.0, height: 400.0, label: String::new(), crop: [0.0, 0.0, 300.0, 400.0], rotation: 0 }
 }
 
 /// `pages` 300×400 pt pages with `transitions`, in full screen showing `display`, one page or
 /// spread at a time.
-fn presenting_view(pages: usize, display: PageDisplay, transitions: Vec<pdfcraft_render::PageTransition>) -> (DocView, DocInfo) {
+fn presenting_view(pages: usize, display: PageDisplay, transitions: Vec<pdfwaraq_render::PageTransition>) -> (DocView, DocInfo) {
     let info = DocInfo { pages: vec![page_info(); pages], transitions, ..Default::default() };
     // PLAN: assumed `DocView::new(id, info, defaults, highlight_fields)` and `ViewDefaults { display, .. }` (pdf-canvas-w8)
     let mut v = DocView::new(DocId(1), &info, ViewDefaults { display, continuous: false, ..Default::default() }, true);
@@ -588,15 +588,15 @@ fn turn_to(ctx: &egui::Context, v: &mut DocView, page: usize) -> Vec<PlacedPage>
 }
 
 /// A page's `/Trans` (style and `/D`) and `/Dur`, the rest as the spec's defaults.
-fn trans(page: usize, style: Option<pdfcraft_render::TransitionStyle>, duration: f32, display: Option<f32>) -> pdfcraft_render::PageTransition {
-    pdfcraft_render::PageTransition { page, style, duration, horizontal: true, inward: true, direction: Some(0), scale: 1.0, opaque: false, display }
+fn trans(page: usize, style: Option<pdfwaraq_render::TransitionStyle>, duration: f32, display: Option<f32>) -> pdfwaraq_render::PageTransition {
+    pdfwaraq_render::PageTransition { page, style, duration, horizontal: true, inward: true, direction: Some(0), scale: 1.0, opaque: false, display }
 }
 
 /// Full screen that keeps a continuous display (Fill screen off, #4273) scrolls from page to page:
 /// a page's transition doesn't play over the scrolling pages.
 #[test]
 fn full_screen_that_keeps_scrolling_plays_no_transition() {
-    use pdfcraft_render::TransitionStyle;
+    use pdfwaraq_render::TransitionStyle;
     let ctx = egui::Context::default();
     let info = DocInfo { pages: vec![page_info(); 3], transitions: vec![trans(1, Some(TransitionStyle::Wipe), 1.0, None)], ..Default::default() };
     let mut v = DocView::new(DocId(1), &info, ViewDefaults { display: PageDisplay::Single, continuous: true, ..Default::default() }, true);
@@ -613,7 +613,7 @@ fn full_screen_that_keeps_scrolling_plays_no_transition() {
 /// on screen waiting for it, and the page's own time can start.
 #[test]
 fn a_transition_into_a_page_that_failed_to_render_ends_at_once() {
-    use pdfcraft_render::TransitionStyle;
+    use pdfwaraq_render::TransitionStyle;
     let ctx = egui::Context::default();
     let (mut v, info) = presenting_view(2, PageDisplay::Single, vec![trans(1, Some(TransitionStyle::Wipe), 1.0, None)]);
     presenter_frame(&ctx, &mut v, &info, &[placed(0, 0, ready(&ctx))], 0.0);
@@ -626,7 +626,7 @@ fn a_transition_into_a_page_that_failed_to_render_ends_at_once() {
 /// for a frame after frame: the picture's arrival wakes the window.
 #[test]
 fn a_transition_waiting_for_its_page_does_not_redraw_every_frame() {
-    use pdfcraft_render::TransitionStyle;
+    use pdfwaraq_render::TransitionStyle;
     let ctx = egui::Context::default();
     let (mut v, info) = presenting_view(2, PageDisplay::Single, vec![trans(1, Some(TransitionStyle::Wipe), 1.0, None)]);
     presenter_frame(&ctx, &mut v, &info, &[placed(0, 0, ready(&ctx))], 0.0);
@@ -700,7 +700,7 @@ fn a_display_time_in_two_page_view_waits_for_the_whole_spread() {
 /// viewer shall not advance automatically") stays until the user turns it, however long it shows.
 #[test]
 fn a_page_without_a_display_time_never_advances_by_itself() {
-    use pdfcraft_render::TransitionStyle;
+    use pdfwaraq_render::TransitionStyle;
     let ctx = egui::Context::default();
     let (mut v, info) = presenting_view(3, PageDisplay::Single, vec![trans(0, Some(TransitionStyle::Wipe), 1.0, None)]);
     let shown = [placed(0, 0, ready(&ctx))];
@@ -742,7 +742,7 @@ fn a_display_time_longer_than_a_day_is_cut_to_a_day() {
 /// screen.
 #[test]
 fn a_transition_of_a_day_ends_within_ten_seconds() {
-    use pdfcraft_render::TransitionStyle;
+    use pdfwaraq_render::TransitionStyle;
     for duration in [86_400.0, f32::MAX] {
         let ctx = egui::Context::default();
         let (mut v, info) = presenting_view(3, PageDisplay::Single, vec![trans(1, Some(TransitionStyle::Wipe), duration, None)]);
@@ -760,7 +760,7 @@ fn a_transition_of_a_day_ends_within_ten_seconds() {
 /// the page's display time still counts from when it is on screen.
 #[test]
 fn without_animations_a_transition_cuts_and_the_display_time_counts() {
-    use pdfcraft_render::TransitionStyle;
+    use pdfwaraq_render::TransitionStyle;
     let ctx = egui::Context::default();
     let (mut v, info) = presenting_view(3, PageDisplay::Single, vec![trans(1, Some(TransitionStyle::Wipe), 5.0, Some(1.0))]);
     presenter_frame_animating(&ctx, &mut v, &info, &[placed(0, 0, ready(&ctx))], 0.0, false);
@@ -820,10 +820,10 @@ fn fox_pages_pdf() -> Vec<u8> {
 
 /// The fox document open in an app whose text layers are read as on the web: no lanes, the canvas pass reads one
 /// itself. `wakes` counts the passes the reads ask for.
-fn web_text_app(wakes: Option<Arc<std::sync::atomic::AtomicUsize>>) -> PdfCraftApp {
-    use craft::host::{InlineJobs, Wake};
+fn web_text_app(wakes: Option<Arc<std::sync::atomic::AtomicUsize>>) -> PdfWaraqApp {
+    use waraq::host::{InlineJobs, Wake};
 
-    let mut app = PdfCraftApp::for_unit_tests();
+    let mut app = PdfWaraqApp::for_unit_tests();
     app.open_bytes(&egui::Context::default(), "fox.pdf", None, fox_pages_pdf()).unwrap();
     let wake = wakes.map_or_else(Wake::none, |wakes| {
         Wake::new(move || {
@@ -890,7 +890,7 @@ fn web_text_layers_read_the_edited_document() {
     app.views[0].want_text(&app.session, &[0], &[], true);
     assert!(app.views[0].session.texts.get(&0).is_some_and(|t| !t.glyphs.is_empty()), "the first page holds its word");
     // The two pages with text go: the blank one is the first page now.
-    assert!(app.apply_edit(ctx, pdfcraft_engine::Edit::DeletePages { pages: vec![0, 1] }));
+    assert!(app.apply_edit(ctx, pdfwaraq_engine::Edit::DeletePages { pages: vec![0, 1] }));
     let view = &mut app.views[0];
     view.want_text(&app.session, &[0], &[], true);
     assert!(view.has_page_text(0) || view.session.text_failed.contains(&0), "the first page is read again");
@@ -900,9 +900,9 @@ fn web_text_layers_read_the_edited_document() {
 /// Natively the canvas pass reads no layer itself: the lanes do, and their layers still reach Find.
 #[test]
 fn native_text_layers_still_submit_all_find_demand_to_workers() {
-    use craft::host::{ManualJobs, Wake};
+    use waraq::host::{ManualJobs, Wake};
 
-    let mut app = PdfCraftApp::for_unit_tests();
+    let mut app = PdfWaraqApp::for_unit_tests();
     app.open_bytes(&egui::Context::default(), "fox.pdf", None, fox_pages_pdf()).unwrap();
     let view = &mut app.views[0];
     let jobs = Arc::new(ManualJobs::new());
@@ -921,9 +921,9 @@ fn native_text_layers_still_submit_all_find_demand_to_workers() {
 
 /// The fox document's app as on the web (text layers and copies run by the app, a page per pass), with what reaches
 /// its clipboard.
-fn web_copy_app() -> (PdfCraftApp, Arc<std::sync::Mutex<Vec<String>>>) {
-    use craft::host::{InlineJobs, Wake};
-    use craft::platform::clipboard::{Clipboard, EventClipboard, TEXT};
+fn web_copy_app() -> (PdfWaraqApp, Arc<std::sync::Mutex<Vec<String>>>) {
+    use waraq::host::{InlineJobs, Wake};
+    use waraq::platform::clipboard::{Clipboard, EventClipboard, TEXT};
 
     let mut app = web_text_app(None);
     let copied: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
@@ -942,7 +942,7 @@ fn web_copy_app() -> (PdfCraftApp, Arc<std::sync::Mutex<Vec<String>>>) {
 }
 
 /// Runs passes' ends until the clipboard gets something, at most one per page; how many it took.
-fn passes_to_clipboard(app: &mut PdfCraftApp, copied: &std::sync::Mutex<Vec<String>>) -> usize {
+fn passes_to_clipboard(app: &mut PdfWaraqApp, copied: &std::sync::Mutex<Vec<String>>) -> usize {
     let ctx = egui::Context::default();
     let mut passes = 0;
     while copied.lock().unwrap().is_empty() && passes < app.views[0].page_count {
@@ -971,7 +971,7 @@ fn web_copy_of_a_selection_across_an_unread_page_reaches_the_clipboard() {
     let (mut app, copied) = web_copy_app();
     app.views[0].want_text(&app.session, &[0], &[], true);
     assert!(app.views[0].has_page_text(0) && !app.views[0].has_page_text(1));
-    app.views[0].session.text.selection = Some(TextSelection::new(0, craft::pages::ui::TextSpan::run(0, 1, 2)));
+    app.views[0].session.text.selection = Some(TextSelection::new(0, waraq::pages::ui::TextSpan::run(0, 1, 2)));
     assert!(app.views[0].selection_waits_for_text().is_some(), "the selection waits for its second page");
     assert!(app.execute(&egui::Context::default(), "edit.copy"));
     passes_to_clipboard(&mut app, &copied);
@@ -983,9 +983,9 @@ fn web_copy_of_a_selection_across_an_unread_page_reaches_the_clipboard() {
 #[test]
 fn replace_all_is_one_undo_step_and_counts_pages_whose_matches_had_no_paragraph() {
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(|cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "fox.pdf", None, fox_pages_pdf()).unwrap();
             app
@@ -1044,7 +1044,7 @@ trailer << /Root 1 0 R >>
 #[test]
 fn a_read_only_signature_field_opens_its_panel_entry_instead_of_signing() {
     for (flags, read_only) in [(0, false), (1, true)] {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PdfWaraqApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "form.pdf", None, signature_field_pdf(flags)).unwrap();
         let listed = app.session.get(app.views[0].id).unwrap().signatures.iter().map(|s| (s.field.clone(), s.read_only)).collect::<Vec<_>>();
@@ -1060,8 +1060,8 @@ fn a_read_only_signature_field_opens_its_panel_entry_instead_of_signing() {
 
 #[test]
 fn view_history_restores_scroll_position_and_pending_destinations() -> Result<(), Box<dyn std::error::Error>> {
-    use craft::pages::PageSpacing;
-    use craft::pages::ui::view::GoTo;
+    use waraq::pages::PageSpacing;
+    use waraq::pages::ui::view::GoTo;
 
     let info = DocInfo { pages: vec![page_info(); 5], ..Default::default() };
     let mut v = DocView::new(DocId(1), &info, ViewDefaults::default(), true);

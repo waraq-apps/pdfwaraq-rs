@@ -1,23 +1,23 @@
 //! The Certificate Viewer dialog: the chain as a tree, and the selected certificate's tabs.
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::Dialog;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::text::SelectableText;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::Dialog;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::text::SelectableText;
 
 use super::panel::{CertTab, CertViewer, hex, key_usage};
-use super::{Certificate, PdfCraftApp, sign};
+use super::{Certificate, PdfWaraqApp, sign};
 
 /// Opens the viewer on `chain` (the signer first), with the signer selected.
-pub(crate) fn open(app: &mut PdfCraftApp, chain: Vec<Certificate>) {
+pub(crate) fn open(app: &mut PdfWaraqApp, chain: Vec<Certificate>) {
     app.cert_viewer = Some(CertViewer { chain, selected: 0, tab: CertTab::Summary });
 }
 
@@ -176,7 +176,7 @@ fn body(ui: &mut egui::Ui, v: &mut CertViewer, trusted: &[Certificate], trust: &
 
 /// Shows the Certificate Viewer while the app holds one. Export… keeps it open; OK, Escape and the close action
 /// drop it.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let trusted = app.session.trusted_certificates().to_vec();
     let Some(v) = app.cert_viewer.as_mut() else { return };
     v.selected = v.selected.min(v.chain.len().saturating_sub(1));

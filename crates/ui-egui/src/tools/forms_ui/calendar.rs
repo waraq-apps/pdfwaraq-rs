@@ -1,12 +1,12 @@
 //! A date field's calendar under the field, as the framework's `CalendarPopover`.
 
-use craft::ui::contract::overlay::{Anchor, Dismiss};
-use craft::ui::contract::{Bind, ShowContainer as _};
-// PLAN: assumed `craft::ui::pickers` re-exports `CalendarPopover`, `DatePrecision` and `PickedDate`.
-use craft::ui::pickers::{CalendarPopover, DatePrecision, PickedDate};
-use craft::ui::runtime::focus::{FocusPolicy, Initial};
+use waraq::ui::contract::overlay::{Anchor, Dismiss};
+use waraq::ui::contract::{Bind, ShowContainer as _};
+// PLAN: assumed `waraq::ui::pickers` re-exports `CalendarPopover`, `DatePrecision` and `PickedDate`.
+use waraq::ui::pickers::{CalendarPopover, DatePrecision, PickedDate};
+use waraq::ui::runtime::focus::{FocusPolicy, Initial};
 use egui::Rect;
-use pdfcraft_engine::form_scripts::{DateTime, format_date, parse_date};
+use pdfwaraq_engine::form_scripts::{DateTime, format_date, parse_date};
 
 /// `text`'s date, as the calendar shows it.
 fn picked_date(text: &str, fmt: &str) -> Option<PickedDate> {
@@ -23,7 +23,7 @@ pub(super) fn calendar(ui: &mut egui::Ui, rect: Rect, text: &str, fmt: &str, tod
     let today = PickedDate::day(i32::try_from(today.0).unwrap_or(1970), u8::try_from(today.1).unwrap_or(1), u8::try_from(today.2).unwrap_or(1));
     CalendarPopover::new("Calendar", Bind::bound(&mut *open), Bind::bound(&mut picked))
         .precisions(&[DatePrecision::Day])
-        .first_weekday(craft::i18n::Weekday::Sunday)
+        .first_weekday(waraq::i18n::Weekday::Sunday)
         .today(today)
         .overlay(|overlay| {
             overlay

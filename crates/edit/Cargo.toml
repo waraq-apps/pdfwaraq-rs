@@ -1,5 +1,5 @@
 [package]
-name = "pdfcraft-edit"
+name = "pdfwaraq-edit"
 description = "Page content editing: headers and footers, watermarks, backgrounds, Bates numbers (ISO 32000-2 §14.8)"
 version.workspace = true
 edition.workspace = true
@@ -9,14 +9,14 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-pdfcraft-annot = { workspace = true }
+pdfwaraq-annot = { workspace = true }
 # Tint transforms are evaluated by the renderer's own function evaluator (spots_to_process), so a
 # spot converted to process gets the CMYK the page shows on screen; already in the tree via render.
-craft-pdf = { workspace = true, features = ["interpret"] }
-pdfcraft-cos = { workspace = true }
-pdfcraft-content = { workspace = true }
-pdfcraft-fonts = { workspace = true }
-pdfcraft-model = { workspace = true }
+waraq-pdf = { workspace = true, features = ["interpret"] }
+pdfwaraq-cos = { workspace = true }
+pdfwaraq-content = { workspace = true }
+pdfwaraq-fonts = { workspace = true }
+pdfwaraq-model = { workspace = true }
 thiserror = { workspace = true }
 # A backdrop copy's tag records a hash of the operators before the fill it turned off (backdrop.rs).
 sha2 = "0.11"
@@ -30,5 +30,5 @@ icu_segmenter = { version = "2.3", default-features = false, features = ["compil
 
 [dev-dependencies]
 hayro-syntax = { workspace = true }
-pdfcraft-render = { workspace = true }
+pdfwaraq-render = { workspace = true }
 proptest = { workspace = true }

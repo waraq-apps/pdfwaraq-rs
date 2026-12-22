@@ -23,11 +23,11 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use work_queue::{ResultReceiver, WorkQueue};
 
-use craft_pdf::interpret::font::{FontData, FontQuery};
-use craft_pdf::interpret::hayro_cmap::CidFamily;
-use craft_pdf::interpret::{ExtendedWarning, InterpreterSettings, InterpreterWarning};
-use craft_pdf::raster::{self as shared_raster, Options as RasterOptions, RenderCache};
-use craft_pdf::syntax::Pdf;
+use waraq_pdf::interpret::font::{FontData, FontQuery};
+use waraq_pdf::interpret::hayro_cmap::CidFamily;
+use waraq_pdf::interpret::{ExtendedWarning, InterpreterSettings, InterpreterWarning};
+use waraq_pdf::raster::{self as shared_raster, Options as RasterOptions, RenderCache};
+use waraq_pdf::syntax::Pdf;
 #[cfg(test)]
 use hayro::vello_cpu::color::palette::css::WHITE;
 #[cfg(test)]
@@ -140,10 +140,10 @@ impl RenderConfig {
     }
 }
 
-/// A Japanese face from craft-fonts for a CID font of the Adobe-Japan1 collection that the PDF
+/// A Japanese face from waraq-fonts for a CID font of the Adobe-Japan1 collection that the PDF
 /// doesn't embed (`HeiseiMin-W3`, `KozGoPro-Medium`, …). hayro's own substitutes for fonts that
 /// aren't embedded are the Latin standard 14, so such text drew nothing. `None` for every other
-/// font, and when PdfCraft was built without craft-fonts. Only Japanese: no other CJK face is
+/// font, and when PDFWaraq was built without waraq-fonts. Only Japanese: no other CJK face is
 /// embedded whole.
 fn japanese_fallback(query: &FontQuery) -> Option<(FontData, u32)> {
     let FontQuery::Fallback(f) = query else { return None };
@@ -154,12 +154,12 @@ fn japanese_fallback(query: &FontQuery) -> Option<(FontData, u32)> {
         // BIZ UDMincho before the document face (Shippori Mincho): it covers half-width katakana
         // (U+FF61–U+FF9F), which Shippori Mincho lacks, and a character the substitute lacks is
         // drawn as .notdef.
-        JapaneseFace::Mincho => pdfcraft_fonts::ui_japanese_fonts()
+        JapaneseFace::Mincho => pdfwaraq_fonts::ui_japanese_fonts()
             .into_iter()
             .find(|c| c.family == "BIZ UDMincho" && c.style == "Regular")
-            .or_else(pdfcraft_fonts::document_japanese_font),
+            .or_else(pdfwaraq_fonts::document_japanese_font),
         JapaneseFace::Gothic { bold } => {
-            let faces = pdfcraft_fonts::ui_japanese_fonts();
+            let faces = pdfwaraq_fonts::ui_japanese_fonts();
             let style = if bold { "Bold" } else { "Regular" };
             faces.iter().find(|c| c.family == "BIZ UDPGothic" && c.style == style).or(faces.first()).copied()
         }
@@ -168,8 +168,8 @@ fn japanese_fallback(query: &FontQuery) -> Option<(FontData, u32)> {
 }
 
 /// An installed face for a CID font of an Adobe CJK collection that the PDF doesn't embed and
-/// craft-fonts has no face for (Traditional and Simplified Chinese, Korean, and Japanese in a
-/// build without craft-fonts). `None` for every other font.
+/// waraq-fonts has no face for (Traditional and Simplified Chinese, Korean, and Japanese in a
+/// build without waraq-fonts). `None` for every other font.
 fn system_fallback(query: &FontQuery) -> Option<(FontData, u32)> {
     let FontQuery::Fallback(f) = query else { return None };
     crate::system_font::fallback(f)

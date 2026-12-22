@@ -4,12 +4,12 @@
 //! colours off, the print's own colours) with only what the print's content choice keeps, made
 //! into an image-only document, and that document is imposed on the paper like any other. The
 //! print is no longer searchable text. With app-managed colour the pictures are converted into
-//! the printer's ICC profile ([`pdfcraft_print::colour`]).
+//! the printer's ICC profile ([`pdfwaraq_print::colour`]).
 
-use pdfcraft_cos::{SaveOptions, write_incremental};
-use pdfcraft_create::ImageResolution;
-use pdfcraft_print::{Content, Raster};
-use pdfcraft_render::{PRINT_TAG, PageRenderer, RenderRequest};
+use pdfwaraq_cos::{SaveOptions, write_incremental};
+use pdfwaraq_create::ImageResolution;
+use pdfwaraq_print::{Content, Raster};
+use pdfwaraq_render::{PRINT_TAG, PageRenderer, RenderRequest};
 
 use crate::export::encode_png;
 use crate::{Document, guard, print_layer_states};
@@ -28,9 +28,9 @@ pub fn rasterize(doc: &Document, pages: &[usize], raster: &Raster, content: Cont
     // Printing is not the View event: a layer the auto state turns off on screen keeps its
     // configured state on paper, as in a print that goes out as vectors.
     config.for_print = true;
-    let (printed, layers) = guard(|| -> Result<(Vec<u8>, Option<Vec<pdfcraft_render::Layer>>), String> {
-        let mut cos = pdfcraft_cos::Document::open_with_password(src.bytes.clone(), config.password.as_deref()).map_err(|e| e.to_string())?;
-        pdfcraft_print::keep_printed(&mut cos, content);
+    let (printed, layers) = guard(|| -> Result<(Vec<u8>, Option<Vec<pdfwaraq_render::Layer>>), String> {
+        let mut cos = pdfwaraq_cos::Document::open_with_password(src.bytes.clone(), config.password.as_deref()).map_err(|e| e.to_string())?;
+        pdfwaraq_print::keep_printed(&mut cos, content);
         // The layers as the vector print sets them: as shown, then the Print event's auto state.
         let layers = print_layer_states(&cos, &doc.info.layers);
         Ok((write_incremental(&cos, &SaveOptions::default()).map_err(|e| e.to_string())?, layers))
@@ -45,7 +45,7 @@ pub fn rasterize(doc: &Document, pages: &[usize], raster: &Raster, content: Cont
     let mut scale = f32::INFINITY;
     for &page in pages {
         let (w, h) = src.sizes.get(page).copied().ok_or_else(|| format!("page {} does not exist", page + 1))?;
-        scale = scale.min(pdfcraft_render::effective_scale(w, h, (dpi / 72.0) as f32));
+        scale = scale.min(pdfwaraq_render::effective_scale(w, h, (dpi / 72.0) as f32));
     }
     let scale = if scale.is_finite() { scale } else { (dpi / 72.0) as f32 };
     let dpi = f64::from(scale) * 72.0;
@@ -64,8 +64,8 @@ pub fn rasterize(doc: &Document, pages: &[usize], raster: &Raster, content: Cont
         }
         images.push((format!("page-{}.png", page + 1), encode_png(r.width, r.height, &rgba)?));
     }
-    let doc = pdfcraft_create::from_images_with_resolution(&images, ImageResolution::Dpi(dpi)).map_err(|e| e.to_string())?;
-    pdfcraft_cos::write_full(&doc, &pdfcraft_cos::SaveOptions::default()).map_err(|e| e.to_string())
+    let doc = pdfwaraq_create::from_images_with_resolution(&images, ImageResolution::Dpi(dpi)).map_err(|e| e.to_string())?;
+    pdfwaraq_cos::write_full(&doc, &pdfwaraq_cos::SaveOptions::default()).map_err(|e| e.to_string())
 }
 
 /// A rendered page composed over white paper as `raster` prints it. Black only reads the colours
@@ -113,7 +113,7 @@ pub(crate) fn over_white(rgba: &mut [u8], grayscale: bool) {
 
 #[cfg(test)]
 mod tests {
-    use pdfcraft_print::Raster;
+    use pdfwaraq_print::Raster;
 
     use super::{WHITE_AT, black_only, on_paper};
 

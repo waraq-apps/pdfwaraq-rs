@@ -5,7 +5,7 @@ use super::Value;
 /// The side of the Combine thumbnails `ui.state` reports the state of, in points.
 const STATE_THUMB_SIDE: f32 = 160.0;
 
-impl crate::PdfCraftApp {
+impl crate::PdfWaraqApp {
     /// The captured content and the target of synthetic input: active document and open
     /// dialog/prompt, never keyboard focus (the framework withdraws injected input itself when the
     /// focus moves).
@@ -49,7 +49,7 @@ impl crate::PdfCraftApp {
             self.pending_opens.iter().map(|pending| json!({ "token": pending.token, "name": pending.name, "path": pending.path })).collect();
         #[cfg(target_arch = "wasm32")]
         let pending_opens: Vec<Value> = Vec::new();
-        let cards = craft::ui::runtime::toast::cards(ctx, &craft::ui::runtime::env::WindowKey::main());
+        let cards = waraq::ui::runtime::toast::cards(ctx, &waraq::ui::runtime::env::WindowKey::main());
         let notice = cards.last().map(|card| {
             let toast = &card.toast;
             toast
@@ -65,7 +65,7 @@ impl crate::PdfCraftApp {
         let progress =
             cards.iter().rev().find_map(|card| card.toast.progress.map(|f| json!({ "label": card.toast.message.as_str(), "fraction": f })));
         let dock = crate::side_panels::state(self);
-        let thumb_request = craft::ui::primitives::textures::ThumbRequest::for_cell(STATE_THUMB_SIDE, ctx.pixels_per_point());
+        let thumb_request = waraq::ui::primitives::textures::ThumbRequest::for_cell(STATE_THUMB_SIDE, ctx.pixels_per_point());
         json!({
             "side_panels": dock.clone(),
             "documents": docs,
@@ -175,7 +175,7 @@ impl crate::PdfCraftApp {
 
     /// `ui.command`: runs a registered command, refused while it is disabled.
     pub(crate) fn command(&mut self, ctx: &egui::Context, id: &str) -> Result<Value, String> {
-        let spec = pdfcraft_engine::commands::command(id).ok_or_else(|| format!("unknown command {id:?} (see ui.commands)"))?;
+        let spec = pdfwaraq_engine::commands::command(id).ok_or_else(|| format!("unknown command {id:?} (see ui.commands)"))?;
         if !self.command_enabled(spec) {
             return Err(format!("{id} is disabled right now"));
         }
@@ -185,7 +185,7 @@ impl crate::PdfCraftApp {
 
     /// `ui.commands`: every registered command, whether it can run now and its shortcut.
     pub(crate) fn commands(&self) -> Value {
-        let mut list: Vec<Value> = pdfcraft_engine::commands::COMMANDS
+        let mut list: Vec<Value> = pdfwaraq_engine::commands::COMMANDS
             .iter()
             .map(|c| json!({ "id": c.id, "label": c.label, "menu": c.menu, "enabled": self.command_enabled(c), "shortcut": c.shortcut_for(cfg!(target_os = "macos")).map(|s| s.label(cfg!(target_os = "macos"))) }))
             .collect();

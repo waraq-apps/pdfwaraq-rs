@@ -9,32 +9,32 @@
 
 use std::sync::Arc;
 
-use craft::behavior::{Input, Metrics};
-use craft::pages::ui::ColumnBar;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::behavior::{Input, Metrics};
+use waraq::pages::ui::ColumnBar;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     Access, Bind, Common, Component, Cx, MeasureCx, PaintUi, Props as _, Role, Scroll, Show as _, ShowContainer as _, SideLabel, clicked,
 };
-use craft::ui::dialog::{DialogHost, DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Stack;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::primitives::{Draw, HAlign, PaintShape, StrokeWidth, TextRun};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::dialog::{DialogHost, DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::primitives::{Draw, HAlign, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::ui::text::{NumberField, TextField};
 use egui::{Context, CornerRadius, Rect, Response, Ui};
-use pdfcraft_engine::field_table::{self, Cell, FieldTable, MAX_COLUMNS, MAX_FIRST_ROW, MAX_ROWS, TableError};
-use pdfcraft_engine::{DocId, Edit, FormField};
-use pdfcraft_render::PageInfo;
+use pdfwaraq_engine::field_table::{self, Cell, FieldTable, MAX_COLUMNS, MAX_FIRST_ROW, MAX_ROWS, TableError};
+use pdfwaraq_engine::{DocId, Edit, FormField};
+use pdfwaraq_render::PageInfo;
 use serde_json::{Value as Json, json};
 
 use crate::canvas::PageXform;
-use crate::{PdfCraftApp, i18n};
+use crate::{PdfWaraqApp, i18n};
 
 /// The table being set up in the window, and where it goes.
 #[derive(Clone, Debug)]
@@ -170,7 +170,7 @@ impl StackDialog for FieldTableDialog {
     }
 
     fn show(&mut self, ui: &mut Ui, _: &DialogStack) -> Option<DialogResult<()>> {
-        let measuring = craft::ui::runtime::measure::active(ui.ctx());
+        let measuring = waraq::ui::runtime::measure::active(ui.ctx());
         let finish = self.held.is_accepted();
         let FieldTableDialog { draft, info, form, held } = self;
         let waiting = held.is_waiting();
@@ -249,7 +249,7 @@ impl StackDialog for FieldTableDialog {
 
 /// Opens the window for a table filling `rect` (view space) on `page` of `doc`, at edit `generation`, over a form whose
 /// fields are `form`. Nothing opens when the page is not there.
-pub(crate) fn open(app: &mut PdfCraftApp, doc: DocId, page: usize, rect: [f64; 4], form: &[FormField], generation: u64) {
+pub(crate) fn open(app: &mut PdfWaraqApp, doc: DocId, page: usize, rect: [f64; 4], form: &[FormField], generation: u64) {
     let Some(info) = app.session.get(doc).and_then(|d| d.info.pages.get(page)).cloned() else { return };
     let draft = FieldTableDraft::new(doc, page, rect, form, generation);
     crate::dialogs::host::open(app, FieldTableDialog { draft, info, form: form.to_vec(), held: HeldAnswer::new() });
@@ -257,7 +257,7 @@ pub(crate) fn open(app: &mut PdfCraftApp, doc: DocId, page: usize, rect: [f64; 4
 
 /// Opens the window for copies of widget `widget` of the field `name` of `doc` in a grid beside it (Copy into Grid), or
 /// says there is no room for them. Nothing opens when the field or its page is gone. Whether it opened.
-pub(crate) fn open_copies(app: &mut PdfCraftApp, doc: DocId, name: String, widget: usize, form: &[FormField], generation: u64) -> bool {
+pub(crate) fn open_copies(app: &mut PdfWaraqApp, doc: DocId, name: String, widget: usize, form: &[FormField], generation: u64) -> bool {
     let Some(page) = form.iter().find(|f| f.name == name).and_then(|f| f.widgets.get(widget)).and_then(|w| w.page) else { return false };
     let Some(info) = app.session.get(doc).and_then(|d| d.info.pages.get(page)).cloned() else { return false };
     let Some(draft) = FieldTableDraft::copies(doc, &info, form, (name, widget), generation) else {
@@ -270,7 +270,7 @@ pub(crate) fn open_copies(app: &mut PdfCraftApp, doc: DocId, name: String, widge
 
 /// Closes the window when its page or document is no longer what it was opened on, and adds the table when asked to; once per
 /// pass from the dialogs' results.
-pub(crate) fn pass(app: &mut PdfCraftApp, ctx: &Context) {
+pub(crate) fn pass(app: &mut PdfWaraqApp, ctx: &Context) {
     let Some(dialog) = app.dialogs.get::<FieldTableDialog>() else { return };
     let (doc, page, generation) = (dialog.draft.doc, dialog.draft.page, dialog.draft.generation);
     // The window belongs to one page of one document, while that document is being prepared.
@@ -493,7 +493,7 @@ pub(crate) struct TablePreviewStyle {
 
 /// The table being set up, on its page: each cell with its name, or the table's outline with the reason it can't be laid
 /// out. Only the cells in view are drawn, and only those with room for it get their name: a table can have 5,000 cells.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub(crate) struct TablePreview<'a> {
     #[common]

@@ -1,6 +1,6 @@
 //! Print production ▸ Rename ink as a tool (`doc_rename_ink`).
 
-use pdfcraft_engine::Edit;
+use pdfwaraq_engine::Edit;
 use serde_json::{Value, json};
 
 use crate::{Args, Automation, Result, ToolError, error::failed};
@@ -12,7 +12,7 @@ impl Automation {
     pub(crate) fn rename_ink(&mut self, a: &Args) -> Result<Value> {
         let from = a.str("from")?.to_owned();
         let to = a.str("to")?.to_owned();
-        if let Some(why) = pdfcraft_engine::ink_rename_refusal(&from, &to) {
+        if let Some(why) = pdfwaraq_engine::ink_rename_refusal(&from, &to) {
             return Err(ToolError::InvalidArgs(why));
         }
         let id = self.doc(a)?.id;

@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use craft_cms::Intent;
-use craft_cms::{Builtin, ColorSpace, Profile, TransformOptions};
+pub use waraq_cms::Intent;
+use waraq_cms::{Builtin, ColorSpace, Profile, TransformOptions};
 
 /// The largest profile read from disk. Printer profiles with large tables are a few megabytes.
 pub const MAX_PROFILE_BYTES: u64 = 32 << 20;
@@ -104,7 +104,7 @@ impl ManagedColour {
     /// place. A grey profile's value is written to all three channels.
     pub fn convert(&self, rgba: &mut [u8]) -> Result<(), String> {
         let opts = TransformOptions { intent: self.intent, bpc: self.black_point, ..TransformOptions::default() };
-        let t = craft_cms::cached(Builtin::Srgb.profile(), &self.profile.profile, opts)
+        let t = waraq_cms::cached(Builtin::Srgb.profile(), &self.profile.profile, opts)
             .map_err(|e| format!("can't convert into the printer profile: {e}"))?;
         let source = rgba.to_vec();
         if self.profile.is_gray() {
@@ -221,7 +221,7 @@ pub fn find_installed<'a>(profiles: &'a [InstalledProfile], name: &str) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_cms::Curve;
+    use waraq_cms::Curve;
 
     /// A source longer than the limit is refused after reading one byte past it, not read whole.
     #[test]
@@ -238,7 +238,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_fifo_named_like_a_profile_is_skipped() {
-        let dir = std::env::temp_dir().join(format!("pdfcraft-print-fifo-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pdfwaraq-print-fifo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let fifo = dir.join("printer.icc");
         let _ = std::fs::remove_file(&fifo);
@@ -315,7 +315,7 @@ mod tests {
     /// profiles, other files and broken ones; a name finds one by description or file name.
     #[test]
     fn installed_profiles_are_rgb_and_grey_ones() {
-        let dir = std::env::temp_dir().join(format!("pdfcraft-print-profiles-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pdfwaraq-print-profiles-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("vendor").join("deeper")).unwrap();
         std::fs::write(dir.join("office.ICC"), Builtin::Srgb.profile().to_bytes().as_slice()).unwrap();

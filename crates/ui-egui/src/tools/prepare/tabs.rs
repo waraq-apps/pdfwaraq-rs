@@ -1,17 +1,17 @@
-use craft::behavior::{Value, keyed};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{
+use waraq::behavior::{Value, keyed};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, FieldLayout, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, SideLabel, Sizing,
     clicked,
 };
-use craft::ui::display::Text;
-use craft::ui::form::{Field, Help};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow, RowEvent, TrailingFace, TrailingPart};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::ui::display::Text;
+use waraq::ui::form::{Field, Help};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 
 use super::draft::{ACTION_KINDS, ActionDraft, FieldDraft};
 use super::properties::{check, code_row, count_row, note, select_row, text_row};
@@ -196,7 +196,7 @@ pub(super) fn validate_tab(ui: &mut egui::Ui, d: &mut FieldDraft) {
 }
 
 pub(super) fn actions_tab(ui: &mut egui::Ui, d: &mut FieldDraft) {
-    use pdfcraft_engine::FieldTrigger as T;
+    use pdfwaraq_engine::FieldTrigger as T;
     let editing = d.editing.is_some();
     Text::new(if editing { tl!("Edit Action") } else { tl!("Add an Action") }).show(ui);
     // Editing changes the script of one trigger's action: its trigger and kind stay.
@@ -264,7 +264,7 @@ pub(super) fn actions_tab(ui: &mut egui::Ui, d: &mut FieldDraft) {
             let delete = Label::from(crate::i18n::fmt(tl!("Delete {o}"), &[("o", tl!(tr.label()))]));
             let mut item =
                 ListRow::new(format!("{}: {summary}", tl!(tr.label()))).trailing_part(DELETE, TrailingFace::Strong(tl!("Delete").into()), delete);
-            if !editing && matches!(act, pdfcraft_engine::FieldAction::JavaScript(_)) {
+            if !editing && matches!(act, pdfwaraq_engine::FieldAction::JavaScript(_)) {
                 item = item.trailing_part(EDIT, TrailingFace::Strong(tl!("Edit").into()), tl!("Edit"));
             }
             item
@@ -281,7 +281,7 @@ pub(super) fn actions_tab(ui: &mut egui::Ui, d: &mut FieldDraft) {
         }
     }
     if let Some((trigger, text)) = edit.and_then(|i| match d.actions.get(i) {
-        Some((tr, pdfcraft_engine::FieldAction::JavaScript(js))) if d.editing.is_none() => Some((*tr, js.clone())),
+        Some((tr, pdfwaraq_engine::FieldAction::JavaScript(js))) if d.editing.is_none() => Some((*tr, js.clone())),
         _ => None,
     }) {
         d.new_action = ActionDraft { trigger, kind: 0, text };

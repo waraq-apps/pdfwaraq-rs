@@ -6,9 +6,9 @@
 //! There is no fixup and no generated colour profile. A screen profile such as sRGB is reported
 //! as a screen profile, not accepted as a press condition.
 
-use pdfcraft_cos::Document;
-use pdfcraft_edit::PageImage;
-use pdfcraft_preflight::{Issue, Level};
+use pdfwaraq_cos::Document;
+use pdfwaraq_edit::PageImage;
+use pdfwaraq_preflight::{Issue, Level};
 
 use crate::{Document as OpenDocument, EditError};
 
@@ -163,21 +163,21 @@ impl OpenDocument {
 impl OpenDocument {
     /// The inks the document names and the pages whose resources name each. `None` when there
     /// is no object graph to read. Reads the file and does not edit it.
-    pub fn inks(&self) -> Option<pdfcraft_preflight::InkList> {
+    pub fn inks(&self) -> Option<pdfwaraq_preflight::InkList> {
         let doc = &self.editor.as_ref()?.cos;
-        Some(pdfcraft_preflight::inks(doc, &pdfcraft_model::pages(doc)))
+        Some(pdfwaraq_preflight::inks(doc, &pdfwaraq_model::pages(doc)))
     }
 }
 
 fn inspect(doc: &Document) -> PrintReadiness {
-    let declared = pdfcraft_preflight::declared(doc);
-    let pdfa_issues = pdfcraft_preflight::verify(doc, Level::A2b);
+    let declared = pdfwaraq_preflight::declared(doc);
+    let pdfa_issues = pdfwaraq_preflight::verify(doc, Level::A2b);
     let fonts_not_embedded = pdfa_issues
         .iter()
         .filter(|issue| issue.pattern.contains("isn't embedded") || issue.pattern == "A font isn't embedded")
         .map(|issue| issue.value.clone().unwrap_or_else(|| "unnamed font".into()))
         .collect();
-    let model_pages = pdfcraft_model::pages(doc);
+    let model_pages = pdfwaraq_model::pages(doc);
     let pages = page_reports(doc, &model_pages);
     let (images, resolution_unknown) = image_reports(doc, &model_pages);
     let overprint = overprint::overprint_use(doc, &model_pages);
@@ -318,8 +318,8 @@ fn overprint_finding(overprint: &Overprint) -> Option<Finding> {
     })
 }
 
-fn page_reports(doc: &Document, pages: &[pdfcraft_model::Page]) -> Vec<PageBoxes> {
-    let boxes = pdfcraft_organize::page_boxes(doc).unwrap_or_default();
+fn page_reports(doc: &Document, pages: &[pdfwaraq_model::Page]) -> Vec<PageBoxes> {
+    let boxes = pdfwaraq_organize::page_boxes(doc).unwrap_or_default();
     pages
         .iter()
         .enumerate()
@@ -345,13 +345,13 @@ fn page_reports(doc: &Document, pages: &[pdfcraft_model::Page]) -> Vec<PageBoxes
 }
 
 /// The images drawn on each page, and how many placements had no measurable resolution.
-fn image_reports(doc: &Document, pages: &[pdfcraft_model::Page]) -> (Vec<DrawnImage>, usize) {
+fn image_reports(doc: &Document, pages: &[pdfwaraq_model::Page]) -> (Vec<DrawnImage>, usize) {
     let mut out = Vec::new();
     let mut unknown = 0usize;
     let mut seen = std::collections::HashSet::new();
     for (i, page) in pages.iter().enumerate() {
         let page_no = (i + 1) as u32;
-        if let Ok(placed) = pdfcraft_edit::page_images(doc, i) {
+        if let Ok(placed) = pdfwaraq_edit::page_images(doc, i) {
             // Placements are in user units, `/UserUnit` points each (as for the forms below).
             // Both resolution and dimensions are measured in physical page units.
             let u = page.user_unit(doc);
@@ -375,7 +375,7 @@ fn image_reports(doc: &Document, pages: &[pdfcraft_model::Page]) -> (Vec<DrawnIm
         }
         // Images drawn inside a form XObject are not listed above. Their resolution is the
         // lowest-ppi use on this page, which is what the optimizer already measures.
-        for (object, image) in pdfcraft_optimize::image_measurements(doc, &[page.obj]) {
+        for (object, image) in pdfwaraq_optimize::image_measurements(doc, &[page.obj]) {
             unknown = unknown.saturating_add(image.unmeasurable);
             // Every measurable direct use is already listed. Deduplicate by its origin,
             // not PPI: the two walkers can round composed transforms differently. A selected
@@ -454,11 +454,11 @@ fn min_mm(sides: [f64; 4]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use pdfcraft_cos::{Dict, Document, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, Object, Stream};
 
     use super::*;
 
-    fn image(doc: &mut Document, w: u32, h: u32) -> pdfcraft_cos::ObjRef {
+    fn image(doc: &mut Document, w: u32, h: u32) -> pdfwaraq_cos::ObjRef {
         let mut d = Dict::new();
         d.set(b"Type".to_vec(), Object::name("XObject"));
         d.set(b"Subtype".to_vec(), Object::name("Image"));
@@ -469,7 +469,7 @@ mod tests {
         doc.add(Object::Stream(Stream::flate(d, &vec![0; (w as usize) * (h as usize)])))
     }
 
-    fn page(doc: &mut Document, name: &str, object: pdfcraft_cos::ObjRef, content: &str) -> pdfcraft_cos::ObjRef {
+    fn page(doc: &mut Document, name: &str, object: pdfwaraq_cos::ObjRef, content: &str) -> pdfwaraq_cos::ObjRef {
         let pages = doc.root().and_then(|r| doc.get(r).as_dict().and_then(|d| d.reference(b"Pages"))).unwrap();
         let mut x = Dict::new();
         x.set(name.as_bytes().to_vec(), Object::Ref(object));
@@ -493,7 +493,7 @@ mod tests {
         r
     }
 
-    fn image_form(doc: &mut Document, img: pdfcraft_cos::ObjRef, content: &str) -> pdfcraft_cos::ObjRef {
+    fn image_form(doc: &mut Document, img: pdfwaraq_cos::ObjRef, content: &str) -> pdfwaraq_cos::ObjRef {
         let mut resources = Dict::new();
         let mut xobjects = Dict::new();
         xobjects.set(b"Im".to_vec(), Object::Ref(img));
@@ -614,7 +614,7 @@ mod tests {
             assert_eq!(report.images.len(), 1);
             assert!((report.images[0].ppi - 0.8).abs() < 1e-9);
             assert_eq!(report.resolution_unknown, 1);
-            assert_eq!(pdfcraft_optimize::effective_resolutions(&doc, &[p])[&img], 0.0);
+            assert_eq!(pdfwaraq_optimize::effective_resolutions(&doc, &[p])[&img], 0.0);
         }
     }
 

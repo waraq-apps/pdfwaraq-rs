@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
 
 /// The intents of ISO 32000-1 Table 70, as the graphics state scan has them too.
 const INTENTS: [&[u8]; 4] = [b"AbsoluteColorimetric", b"RelativeColorimetric", b"Saturation", b"Perceptual"];
@@ -60,7 +60,7 @@ impl Findings {
 
     /// The `ri` operators and inline images of one content stream.
     fn content(&mut self, data: &[u8]) {
-        for op in pdfcraft_content::ops(data) {
+        for op in pdfwaraq_content::ops(data) {
             if op.op.as_slice() == b"ri" {
                 match op.operands.last() {
                     Some(Object::Name(n)) => Self::name(&mut self.content, n),
@@ -89,7 +89,7 @@ pub(crate) fn check(doc: &Document, objs: &[(ObjRef, std::sync::Arc<Object>)], c
     }
     let mut budget = DecodeBudget::new(MAX_CONTENT_BYTES, 0);
     let mut read: HashSet<ObjRef> = HashSet::new();
-    for page in pdfcraft_model::pages(doc) {
+    for page in pdfwaraq_model::pages(doc) {
         if budget.remaining() == 0 {
             break;
         }

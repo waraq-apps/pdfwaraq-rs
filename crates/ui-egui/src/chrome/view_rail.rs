@@ -1,24 +1,24 @@
 //! The view rail: the end slot's column of view controls (dock side, page display, rotation, fit, zoom, page
 //! stepping, history and the page box) for the active document.
 
-use craft::behavior::kurbo::Size;
-use craft::behavior::{DockSide, IconId};
-use craft::pages::PageDisplay;
-use craft::theme::TypeRole;
-use craft::ui::buttons::{IconButton, ToggleButton};
-use craft::ui::contract::{Bind, Gap, PopupKind, Props as _, Scroll, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::{env::Env, focus};
-use craft::ui::text::{TextField, ZoomField, ZoomScale};
+use waraq::behavior::kurbo::Size;
+use waraq::behavior::{DockSide, IconId};
+use waraq::pages::PageDisplay;
+use waraq::theme::TypeRole;
+use waraq::ui::buttons::{IconButton, ToggleButton};
+use waraq::ui::contract::{Bind, Gap, PopupKind, Props as _, Scroll, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::{env::Env, focus};
+use waraq::ui::text::{TextField, ZoomField, ZoomScale};
 use egui::Ui;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// Shows the rail's view cluster in its column; nothing without an active document or a current page to view, and
 /// nothing while the controls sit in the bar above the document (#5240).
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui, max_height: f32) {
+pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut Ui, max_height: f32) {
     if !app.rail_controls_top {
         // Keep the full width for the page and zoom fields when the controls overflow.
         Stack::new().gap(Gap::None).fill_width().room_height(max_height).scroll(Scroll::vertical().overlay()).show(ui, |ui, _| {
@@ -28,11 +28,11 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui, max_height: f32) {
 }
 
 /// Shows the same controls in a row, for the bar above the document.
-pub(crate) fn show_top(app: &mut PdfCraftApp, ui: &mut Ui) {
+pub(crate) fn show_top(app: &mut PdfWaraqApp, ui: &mut Ui) {
     controls(app, ui, true);
 }
 
-fn controls(app: &mut PdfCraftApp, ui: &mut Ui, top: bool) {
+fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
     let Some((index, id)) = app.active_ids() else { return };
     let Some(doc) = app.session.get(id) else { return };
     let page_count = doc.info.pages.len();
@@ -71,7 +71,7 @@ fn controls(app: &mut PdfCraftApp, ui: &mut Ui, top: bool) {
     if edit.submitted {
         let typed = view.page_input.clone();
         if !view.go_to_typed(&typed, &labels) && !typed.trim().is_empty() {
-            app.posted_notices.push(craft::ui::notices::PostedNotice::new(tl!("No page matches what you typed")));
+            app.posted_notices.push(waraq::ui::notices::PostedNotice::new(tl!("No page matches what you typed")));
         }
         view.page_input_draft = false;
     }

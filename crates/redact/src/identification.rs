@@ -9,7 +9,7 @@
 //! letter, a year), and none of them holding the removed text. Nothing else of the old packet is copied. What became
 //! of each claim is reported ([`Identification`]).
 
-use pdfcraft_cos::{Dict, Document, Object, Stream};
+use pdfwaraq_cos::{Dict, Document, Object, Stream};
 
 use crate::metadata::Search;
 
@@ -183,10 +183,10 @@ fn read(text: &str) -> Option<Found> {
     if text.bytes().filter(|&b| b == b'=').count() > MAX_EQUALS {
         return None;
     }
-    const CANON: craft_xml::Canonical<'_> = craft_xml::Canonical::new(&[("pdfaid", PDFA_ID), ("pdfuaid", PDFUA_ID)]);
+    const CANON: waraq_xml::Canonical<'_> = waraq_xml::Canonical::new(&[("pdfaid", PDFA_ID), ("pdfuaid", PDFUA_ID)]);
     let mut opts =
-        craft_xml::Options::canonical(&CANON).strict().with_limits(craft_xml::Limits { max_nodes: MAX_NODES as usize, ..Default::default() });
-    opts.doctype = craft_xml::Doctype::Reject;
+        waraq_xml::Options::canonical(&CANON).strict().with_limits(waraq_xml::Limits { max_nodes: MAX_NODES as usize, ..Default::default() });
+    opts.doctype = waraq_xml::Doctype::Reject;
     let xml = opts.parse(text.as_bytes()).ok()?;
     let mut found = Found::default();
     for node in std::iter::once(&xml).chain(xml.descendants()) {

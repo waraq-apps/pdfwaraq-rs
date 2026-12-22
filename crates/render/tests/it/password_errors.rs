@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use pdfcraft_cos::{Algorithm, NewEncryption, SaveOptions, write_full};
-use pdfcraft_render::text::TextFilter;
-use pdfcraft_render::{OpenError, PageRenderer, RenderConfig, RenderRequest, inspect};
+use pdfwaraq_cos::{Algorithm, NewEncryption, SaveOptions, write_full};
+use pdfwaraq_render::text::TextFilter;
+use pdfwaraq_render::{OpenError, PageRenderer, RenderConfig, RenderRequest, inspect};
 
 /// A one-page PDF encrypted with `algorithm`, user password "user" and owner password "owner".
 fn protected(algorithm: Algorithm) -> Arc<Vec<u8>> {
@@ -28,7 +28,7 @@ fn protected(algorithm: Algorithm) -> Arc<Vec<u8>> {
         bytes.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
     }
     bytes.extend_from_slice(format!("trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n").as_bytes());
-    let mut doc = pdfcraft_cos::Document::open(Arc::new(bytes)).unwrap();
+    let mut doc = pdfwaraq_cos::Document::open(Arc::new(bytes)).unwrap();
     doc.set_encryption_legacy(&NewEncryption {
         algorithm,
         user_password: "user",

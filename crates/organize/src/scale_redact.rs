@@ -2,7 +2,7 @@
 //! be moved in full would stay where the content was while the content moves away, so applying
 //! it would remove the wrong area. Such a scaling is refused before anything is written.
 
-use pdfcraft_cos::{Dict, Document};
+use pdfwaraq_cos::{Dict, Document};
 
 use super::{Placement, Plan, annotation_placement, pairs, rect};
 use crate::OrganizeError;

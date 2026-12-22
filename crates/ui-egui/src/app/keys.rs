@@ -1,6 +1,6 @@
-use super::{PdfCraftApp, QuickTool, RightPanel, object_ui, prepare};
+use super::{PdfWaraqApp, QuickTool, RightPanel, object_ui, prepare};
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The keys the app reads itself, after the runtime has fired the catalog's commands (V and H
     /// are the chords of `view.select_tool` and `view.hand_tool`; the held Space is the tool host's
     /// momentary Hand) and the tool host has taken its tools' keys.
@@ -13,7 +13,7 @@ impl PdfCraftApp {
         // The window's Escape: the one no component took this pass (a dialog, a menu, a field, the
         // canvas's tool and sessions all take theirs first). Escape moves nothing, so the
         // direction does not matter.
-        let cancel = craft::ui::runtime::keys::with_window_intents(ctx, false, |window| window.take_exact(&craft::behavior::Intent::Cancel));
+        let cancel = waraq::ui::runtime::keys::with_window_intents(ctx, false, |window| window.take_exact(&waraq::behavior::Intent::Cancel));
         if cancel {
             self.escape(ctx);
         }
@@ -40,7 +40,7 @@ impl PdfCraftApp {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Select all (`edit.select_all`): the page grid's pages while the Pages panel has the
     /// keyboard, else the document's objects, fields or text for the tool in use. The runtime fires
     /// the command only when no modal or text field has the key.

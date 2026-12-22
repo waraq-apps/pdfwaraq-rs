@@ -1,7 +1,7 @@
 //! `doc_info` page boxes (ISO 32000-2 §14.11.2): listed only for the pages asked for, read
 //! from malformed boxes the way the page is displayed, and turned with the page's `/Rotate`.
 
-use pdfcraft_automation::{Automation, Content, ToolError};
+use pdfwaraq_automation::{Automation, Content, ToolError};
 use serde_json::{Value, json};
 
 /// Call tool `name` and return its JSON result.

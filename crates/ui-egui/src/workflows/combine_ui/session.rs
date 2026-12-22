@@ -5,16 +5,16 @@ use super::files::{AssessError, Assessed, CombineFile, CombineKey, CombineList, 
 use super::parts::combinable_in;
 use super::parts::{Part, items_of, moved_order, parts_of, range_of, takes, title_of};
 use super::{Arc, BTreeSet, CombineTab};
-use crate::PdfCraftApp;
-use craft::behavior::edit_history::Step;
-use craft::behavior::selection::Selection;
-use craft::behavior::value::{EditEvent, Mixed};
-use craft::docpath::names::natural_cmp;
+use crate::PdfWaraqApp;
+use waraq::behavior::edit_history::Step;
+use waraq::behavior::selection::Selection;
+use waraq::behavior::value::{EditEvent, Mixed};
+use waraq::docpath::names::natural_cmp;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::host::PickRequest;
-use craft::ui::patterns::form_dialogs::Secret;
+use waraq::host::PickRequest;
+use waraq::ui::patterns::form_dialogs::Secret;
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Show the Combine files tab (File ▸ Combine files…), opening it if needed.
     pub fn open_combine_tab(&mut self) {
         self.combine_tab.open = true;
@@ -332,7 +332,7 @@ impl PdfCraftApp {
                 Err(e) => {
                     // (The engine's message names the file, which the row already shows.)
                     let e = match e {
-                        pdfcraft_engine::EditError::Source(m) => m,
+                        pdfwaraq_engine::EditError::Source(m) => m,
                         other => other.to_string(),
                     };
                     let why = e.strip_prefix(&format!("{name}: ")).unwrap_or(&e).to_string();
@@ -454,9 +454,9 @@ impl PdfCraftApp {
         let _ = recursive;
     }
 
-    /// Add the files at `paths` to the Combine files list and show it: `pdfcraft --combine` and
-    /// File Explorer's "Combine files in PdfCraft" (#585), where each selected file arrives as a
-    /// launch of its own and the running PdfCraft collects them here. Nothing to add shows the
+    /// Add the files at `paths` to the Combine files list and show it: `pdfwaraq --combine` and
+    /// File Explorer's "Combine files in PDFWaraq" (#585), where each selected file arrives as a
+    /// launch of its own and the running PDFWaraq collects them here. Nothing to add shows the
     /// tab all the same.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn combine_paths(&mut self, ctx: &egui::Context, paths: &[String]) {

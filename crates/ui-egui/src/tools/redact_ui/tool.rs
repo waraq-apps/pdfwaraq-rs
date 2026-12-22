@@ -1,13 +1,13 @@
 //! Shared text-or-area marking tool (Redact and Highlight, L-262): a press over text selects it,
 //! a press on free page space draws a box that becomes one mark.
 
-use craft::behavior::{CancelReason, Cursor, CursorIcon};
-use craft::pages::ui::PlacedPage;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon};
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
 use egui::Pos2;
-use pdfcraft_engine::rect_quad;
-use pdfcraft_render::DocInfo;
+use pdfwaraq_engine::rect_quad;
+use pdfwaraq_render::DocInfo;
 
 use crate::QuickTool;
 use crate::canvas::PageXform;

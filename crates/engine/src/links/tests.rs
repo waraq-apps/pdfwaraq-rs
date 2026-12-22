@@ -1,7 +1,7 @@
 #[test]
 fn remote_documents_must_be_regular_pdf_files() {
     use super::{RemoteDocumentPathError as E, read_remote_document as read};
-    let dir = std::env::temp_dir().join(format!("pdfcraft-gotor-read-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-gotor-read-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("folder.pdf")).unwrap();
     std::fs::write(dir.join("doc.PDF"), b"%PDF-1.7\n").unwrap();
@@ -66,7 +66,7 @@ fn remote_document_paths_are_local_and_source_relative() {
     assert_eq!(resolve(None, "target.pdf"), Err(E::MissingSourcePath));
     assert_eq!(resolve(Some(Path::new("source.pdf")), "target.pdf"), Err(E::MissingSourcePath), "a relative source is not used");
     #[cfg(unix)]
-    assert_eq!(resolve(Some(source), "C:\\x.pdf"), Err(E::NotLocal(craft_docpath::Refused::Invalid)), "a Windows path on Unix needs no source");
+    assert_eq!(resolve(Some(source), "C:\\x.pdf"), Err(E::NotLocal(waraq_docpath::Refused::Invalid)), "a Windows path on Unix needs no source");
     assert_eq!(resolve(Some(source), ""), Err(E::Empty));
     assert_eq!(resolve(Some(source), "   "), Err(E::Empty));
     for url in
@@ -76,7 +76,7 @@ fn remote_document_paths_are_local_and_source_relative() {
     }
     assert_eq!(resolve(Some(source), "folder/hidden\u{200B}.pdf"), Err(E::Hidden));
     #[cfg(windows)]
-    assert_eq!(resolve(Some(source), "folder/a:b.pdf"), Err(E::NotLocal(craft_docpath::Refused::Invalid)));
+    assert_eq!(resolve(Some(source), "folder/a:b.pdf"), Err(E::NotLocal(waraq_docpath::Refused::Invalid)));
     assert_eq!(resolve(Some(source), &"a".repeat(super::MAX_REMOTE_DOCUMENT_PATH_BYTES + 1)), Err(E::TooLong));
 }
 
@@ -111,7 +111,7 @@ fn remote_document_paths_to_other_computers_and_devices_are_refused() {
 }
 
 #[test]
-fn urls_follow_the_artcraft_scheme() {
+fn urls_follow_the_waraq_scheme() {
     assert_eq!(super::APP_PAGE, format!("{}/apps/{}", super::WEBSITE, super::APP));
     assert_eq!(super::GITHUB, format!("https://github.com/storytold/{}", super::APP));
     for l in super::LINKS {

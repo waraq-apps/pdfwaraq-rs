@@ -1,5 +1,5 @@
 [package]
-name = "pdfcraft-filters"
+name = "pdfwaraq-filters"
 description = "PDF stream filters (ISO 32000-2 §7.4): Flate, LZW, predictors, ASCII85, ASCIIHex, RunLength, CCITT Group 4 encoding and Group 3 and 4 decoding, JBIG2 encoding and decoding"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-craft-pdf = { workspace = true }
+waraq-pdf = { workspace = true }
 
 [dev-dependencies]
 proptest.workspace = true

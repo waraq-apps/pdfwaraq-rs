@@ -42,7 +42,7 @@ fn document(catalog: &str, page: &str) -> Document {
 }
 
 /// The XMP text of `holder`'s `/Metadata`, if it has one.
-fn xmp_of(doc: &Document, holder: pdfcraft_cos::ObjRef) -> Option<String> {
+fn xmp_of(doc: &Document, holder: pdfwaraq_cos::ObjRef) -> Option<String> {
     let xmp = doc.get(holder).as_dict().and_then(|d| d.get(b"Metadata").cloned())?;
     crate::metadata::xmp_text(doc, &xmp)
 }
@@ -72,7 +72,7 @@ fn a_catalog_xmp_thumbnail_does_not_survive_apply() {
     assert!(!catalog.contains("xmpGImg") && !catalog.contains("Thumbnails") && !catalog.contains("Quarterly"), "{catalog}");
     assert!(catalog.contains("pdfaid"), "{catalog}");
     // The page's packet carries no thumbnail and nothing the page showed: it stays.
-    let page = pdfcraft_model::pages(&reopened)[0].obj;
+    let page = pdfwaraq_model::pages(&reopened)[0].obj;
     assert!(xmp_of(&reopened, page).is_some_and(|t| t.contains("Quarterly")), "the plain page packet stays");
 }
 
@@ -88,7 +88,7 @@ fn a_page_xmp_thumbnail_goes_even_when_no_text_was_removed() {
     assert_eq!(r.glyphs, 0, "{r:?}");
     assert_eq!(r.metadata, 1, "{r:?}");
     assert_eq!(r.identification, Identification::default(), "{r:?}");
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     assert_eq!(xmp_of(&doc, page), None, "the page packet goes");
     assert!(xmp_of(&doc, doc.root().unwrap()).is_some_and(|t| t.contains("Quarterly")), "the plain catalog packet stays");
 }

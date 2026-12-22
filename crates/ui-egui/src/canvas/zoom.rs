@@ -1,5 +1,5 @@
-use craft::pages::ui::THUMBNAIL_ZOOM;
-use craft::pages::{Fit, LayoutOptions, PageDisplay, shown_row};
+use waraq::pages::ui::THUMBNAIL_ZOOM;
+use waraq::pages::{Fit, LayoutOptions, PageDisplay, shown_row};
 
 use super::{DocInfo, DocView, PT, SavedDisplay, vec2};
 

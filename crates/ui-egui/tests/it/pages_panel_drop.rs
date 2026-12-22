@@ -4,14 +4,14 @@
 use crate::support;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_render::{PageRenderer, RenderRequest, RequestKind};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_render::{PageRenderer, RenderRequest, RequestKind};
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
-fn scripted_app() -> PdfCraftApp {
-    support::test_app(support::host_with_files(std::sync::Arc::new(craft::host::ScriptedFiles::default())))
+fn scripted_app() -> PdfWaraqApp {
+    support::test_app(support::host_with_files(std::sync::Arc::new(waraq::host::ScriptedFiles::default())))
 }
 
-fn harness(pages: usize, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(pages: usize, setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         support::install_runtime(&cc.egui_ctx);
         let mut app = scripted_app();
@@ -29,7 +29,7 @@ struct TempPdfs(std::path::PathBuf);
 
 impl TempPdfs {
     fn new(test: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("pdfcraft-native-drop-{test}-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("pdfwaraq-native-drop-{test}-{}", std::process::id()));
         std::fs::create_dir_all(&path).unwrap();
         Self(path)
     }
@@ -66,7 +66,7 @@ fn fixture(n: usize) -> Vec<u8> {
     out
 }
 
-fn texts_of(app: &PdfCraftApp, tab: usize) -> Vec<String> {
+fn texts_of(app: &PdfWaraqApp, tab: usize) -> Vec<String> {
     let doc = app.session.get(app.views[tab].id).unwrap();
     let mut r = PageRenderer::new(doc.bytes.clone(), Default::default());
     (0..r.page_count())
@@ -77,11 +77,11 @@ fn texts_of(app: &PdfCraftApp, tab: usize) -> Vec<String> {
         .collect()
 }
 
-fn panel_thumb_rect(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
+fn panel_thumb_rect(h: &Harness<'static, PdfWaraqApp>, label: &str) -> egui::Rect {
     h.get_all_by_label(label).map(|n| n.rect()).max_by(|a, b| a.left().total_cmp(&b.left())).unwrap()
 }
 
-fn picked(h: &Harness<'static, PdfCraftApp>) -> Vec<usize> {
+fn picked(h: &Harness<'static, PdfWaraqApp>) -> Vec<usize> {
     let mut pages = h.state().views[0].selected.items.clone();
     pages.sort_unstable();
     pages
@@ -131,7 +131,7 @@ fn native_pages_panel_drop_waits_for_the_pointer_before_inserting() {
         h.run_steps(3);
         assert_eq!(h.state().views.len(), 1, "a drop with no target position must not open another document");
         assert_eq!(texts_of(h.state(), 0), ["Page 1", "Page 2", "Page 3"], "the drop is deferred, not appended");
-        assert!(craft::ui::runtime::drag::active::<craft::ui::runtime::drag::OsFiles>(&h.ctx).is_some(), "the unpositioned drop remains pending");
+        assert!(waraq::ui::runtime::drag::active::<waraq::ui::runtime::drag::OsFiles>(&h.ctx).is_some(), "the unpositioned drop remains pending");
         h.hover_at(thumb.center() - egui::vec2(0.0, thumb.height() * 0.25));
         support::wait_until(&mut h, "native PDF inserted at the Pages-panel gap", |app| {
             app.views.len() == 1 && app.session.get(app.views[0].id).unwrap().info.pages.len() == 4
@@ -147,7 +147,7 @@ fn native_pages_panel_drop_with_a_known_pointer_inserts_instead_of_opening() {
     let (_dir, file) = native_page_drop("pages-drop-known-pointer");
     let mut h = harness(3, |app| app.set_option(&egui::Context::default(), "panel", "pages").unwrap());
     // The gap between Page 1 and Page 2, reached from the lower half of Page 1. The grid auto-scrolls while files are
-    // held in the half of the panel nearest an edge it can still scroll toward (craft-libs `reorder::edge_step`: the
+    // held in the half of the panel nearest an edge it can still scroll toward (waraq-libs `reorder::edge_step`: the
     // band is a row tall, here half the panel), and each held frame moves the rows. Page 1 sits in the top band with
     // the grid already at its start, so nothing scrolls under the pointer; the upper half of Page 2 is in the bottom
     // band, and the three held frames before the drop resolves moved Page 2 past the pointer.
@@ -170,9 +170,9 @@ fn native_pages_panel_drop_outside_or_over_a_restricted_document_still_opens() {
             if restricted {
                 app.apply_edit(
                     &egui::Context::default(),
-                    pdfcraft_engine::Edit::Protect(pdfcraft_engine::Protection {
+                    pdfwaraq_engine::Edit::Protect(pdfwaraq_engine::Protection {
                         permissions_password: Some("owner".into()),
-                        changes: pdfcraft_engine::Changes::None,
+                        changes: pdfwaraq_engine::Changes::None,
                         ..Default::default()
                     }),
                 );

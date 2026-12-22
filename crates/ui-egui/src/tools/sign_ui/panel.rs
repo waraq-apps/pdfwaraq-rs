@@ -1,14 +1,14 @@
 use std::cell::RefCell;
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Button, Link};
-use craft::ui::contract::{ActivateOn, CollectionEvent, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow, OpenSet, RowInk};
-use craft::ui::notices::Notice;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::Label;
+use waraq::behavior::{DisplayOrder, IconId, ItemSource};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Button, Link};
+use waraq::ui::contract::{ActivateOn, CollectionEvent, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow, OpenSet, RowInk};
+use waraq::ui::notices::Notice;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::Label;
 
 use super::{Certificate, SignatureInfo, SignatureStatus, sign};
 

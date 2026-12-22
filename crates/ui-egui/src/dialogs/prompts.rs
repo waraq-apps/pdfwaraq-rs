@@ -1,9 +1,9 @@
-use craft::behavior::IconId;
-use craft::theme::variant::Tone;
-use craft::ui::dialog::{DialogId, DialogResult, PromptAnswer, PromptChoice, StandardPrompt};
-use pdfcraft_engine::DocId;
+use waraq::behavior::IconId;
+use waraq::theme::variant::Tone;
+use waraq::ui::dialog::{DialogId, DialogResult, PromptAnswer, PromptChoice, StandardPrompt};
+use pdfwaraq_engine::DocId;
 
-use super::PdfCraftApp;
+use super::PdfWaraqApp;
 
 /// The host dialogs of the document prompts that are open, with what each one needs to be answered. A prompt is
 /// opened from its own pending state and taken by its id, so several can be open at once.
@@ -46,7 +46,7 @@ fn proceeded(answer: Option<DialogResult<PromptAnswer>>) -> Option<bool> {
     answer.map(|result| matches!(result, DialogResult::Ok(answer) if answer.choice == PromptChoice::Proceed))
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// A document that asks to open in Full Screen mode (`/PageMode /FullScreen`) is asked about
     /// first, as Acrobat does: full screen hides every control, so it is the person's choice.
     pub(crate) fn ask_full_screen(&mut self, id: DocId) {
@@ -100,7 +100,7 @@ impl PdfCraftApp {
         // The host as the browser will connect to it, in punycode when it is international, so a
         // lookalike such as `pаypal.com` (Cyrillic `а`) reads as `xn--pypal-4ve.com`. Its Unicode
         // form isn't repeated here: a whole-script lookalike would read as the real site.
-        if let Some(host) = pdfcraft_engine::links::display_host(&pending.url) {
+        if let Some(host) = pdfwaraq_engine::links::display_host(&pending.url) {
             prompt = prompt.paragraph(host.ascii.clone());
             if host.mixed_scripts {
                 prompt = prompt
@@ -120,7 +120,7 @@ impl PdfCraftApp {
     pub(crate) fn ask_remote_link(&mut self) {
         let Some(pending) = self.pending_remote_link.as_ref() else { return };
         // A local path reads left to right in every language, so its final component stays last.
-        let path = craft_i18n::ltr(&pending.path.to_string_lossy());
+        let path = waraq_i18n::ltr(&pending.path.to_string_lossy());
         let prompt = StandardPrompt::custom(tl!("This document is trying to open a local file:"))
             .title(tl!("Open this local PDF?"))
             .paragraph(path)

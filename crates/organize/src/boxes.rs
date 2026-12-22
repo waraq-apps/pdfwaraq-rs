@@ -4,7 +4,7 @@
 //! → crop) and are clipped to the media box. Margins are measured inward from the media box in
 //! default user space (unrotated), as Acrobat's dialog does.
 
-use pdfcraft_cos::{Document, Object};
+use pdfwaraq_cos::{Document, Object};
 
 use crate::{OrganizeError, check, walk};
 
@@ -72,7 +72,7 @@ fn intersect(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
 }
 
 /// The effective boxes of every page: media, crop, bleed, trim, art. Each is normalized and
-/// clipped as the renderer reads it ([`pdfcraft_model::Page::crop`]), so the crop box is the
+/// clipped as the renderer reads it ([`pdfwaraq_model::Page::crop`]), so the crop box is the
 /// region a viewer shows, whatever corners, extra entries or overflowing numbers the file has.
 pub fn page_boxes(doc: &Document) -> Result<Vec<[[f64; 4]; 5]>, OrganizeError> {
     const OWN: [&[u8]; 3] = [b"BleedBox", b"TrimBox", b"ArtBox"];
@@ -88,7 +88,7 @@ pub fn page_boxes(doc: &Document) -> Result<Vec<[[f64; 4]; 5]>, OrganizeError> {
                     }
                 }
             }
-            let page = pdfcraft_model::Page { obj, dict };
+            let page = pdfwaraq_model::Page { obj, dict };
             let [bleed, trim, art] = OWN.map(|k| page.boundary_box(doc, k));
             [page.media(doc), page.crop(doc), bleed, trim, art]
         })

@@ -4,13 +4,13 @@
 
 use std::path::PathBuf;
 
-use craft::host::PickRequest;
-use craft::review::{SavedSignature, SignatureImage};
-use pdfcraft_engine::sign::{self, Appearance, AppearanceLabels, Certificate, DigitalId, Name, PrivateKey};
-use pdfcraft_engine::{SignOptions, SignatureInfo, SignatureStatus, StatusCaptions};
+use waraq::host::PickRequest;
+use waraq::review::{SavedSignature, SignatureImage};
+use pdfwaraq_engine::sign::{self, Appearance, AppearanceLabels, Certificate, DigitalId, Name, PrivateKey};
+use pdfwaraq_engine::{SignOptions, SignatureInfo, SignatureStatus, StatusCaptions};
 
 use crate::FilePurpose;
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::canvas::{DocView, Snapshot, SnapshotKind};
 
 pub(crate) mod cert_viewer;
@@ -42,7 +42,7 @@ pub struct DigitalIdEntry {
     pub issuer: String,
     pub email: String,
     pub expires: String,
-    /// Why the ID can't sign (a Windows store certificate whose key PdfCraft can't use): shown
+    /// Why the ID can't sign (a Windows store certificate whose key PDFWaraq can't use): shown
     /// greyed with the reason, and never selectable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unusable: Option<String>,
@@ -199,8 +199,8 @@ pub struct SignView {
     pub field: Option<String>,
 }
 
-/// Where new digital IDs are saved: next to the recovery folder (`…/PdfCraft/Digital IDs`, or
-/// `PdfCraftData/Digital IDs` in portable mode).
+/// Where new digital IDs are saved: next to the recovery folder (`…/PDFWaraq/Digital IDs`, or
+/// `PdfWaraqData/Digital IDs` in portable mode).
 fn id_dir() -> Option<PathBuf> {
     crate::recovery::default_dir().and_then(|d| d.parent().map(|p| p.join("Digital IDs")))
 }
@@ -298,10 +298,10 @@ fn entry_unusable(u: &sign::windows::Unusable) -> DigitalIdEntry {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Export certificate: write `c` as PEM into a chosen folder, named after its subject.
     pub(crate) fn export_certificate(&mut self, c: &Certificate) {
-        let name = format!("{}.cer", craft::docpath::names::safe_file_name(&c.display_name(), "attachment"));
+        let name = format!("{}.cer", waraq::docpath::names::safe_file_name(&c.display_name(), "attachment"));
         self.write_files(&[(name, std::sync::Arc::new(certificate_pem(c).into_bytes()))], "Export certificate");
     }
 
@@ -337,8 +337,8 @@ impl PdfCraftApp {
     }
 
     /// Run signature field `field`'s preSign scripts in document `doc` and keep the step pending.
-    fn run_presign(&mut self, ctx: &egui::Context, doc: pdfcraft_engine::DocId, field: &str) {
-        match self.session.run_sign_event(doc, field, pdfcraft_engine::js::SignEvent::Before) {
+    fn run_presign(&mut self, ctx: &egui::Context, doc: pdfwaraq_engine::DocId, field: &str) {
+        match self.session.run_sign_event(doc, field, pdfwaraq_engine::js::SignEvent::Before) {
             Ok(true) => {
                 self.presign = self.session.get(doc).map(|d| (doc, d.undo_depth()));
                 self.refresh_view_of(ctx, doc);
@@ -368,7 +368,7 @@ impl PdfCraftApp {
     }
 
     /// Show document `doc`'s changed form in its view.
-    fn refresh_view_of(&mut self, ctx: &egui::Context, doc: pdfcraft_engine::DocId) {
+    fn refresh_view_of(&mut self, ctx: &egui::Context, doc: pdfwaraq_engine::DocId) {
         if let Some(i) = self.views.iter().position(|v| v.id == doc)
             && let Some(info) = self.session.get(doc).map(|d| d.info.clone())
         {
@@ -571,7 +571,7 @@ impl PdfCraftApp {
                     return Err(e.to_string());
                 }
             };
-            if let Err(e) = craft::atomic::atomic_write(&path, signed.as_slice()) {
+            if let Err(e) = waraq::atomic::atomic_write(&path, signed.as_slice()) {
                 // Not saved, so not signed: the preSign step stays pending as well.
                 app.presign = pending;
                 return Err(format!("Could not save: {e}"));
@@ -585,7 +585,7 @@ impl PdfCraftApp {
             // Then its postSign scripts; what they change is a change after signing, to save.
             // What they say shows once signing is done, after the notice that it was saved.
             // The file is signed and saved by now: a postSign step that fails is said, not a failure.
-            let after = field.as_deref().and_then(|f| app.session.run_sign_event(doc_id, f, pdfcraft_engine::js::SignEvent::After).err());
+            let after = field.as_deref().and_then(|f| app.session.run_sign_event(doc_id, f, pdfwaraq_engine::js::SignEvent::After).err());
             let said = app.session.take_js_output(doc_id);
             #[cfg(target_os = "macos")]
             crate::macos_association::repair(&path);
@@ -633,12 +633,12 @@ impl PdfCraftApp {
             }
             // Scanned paper becomes transparent, as for Fill & Sign image signatures.
             let image = std::fs::File::open(path)
-                .map_err(pdfcraft_engine::signature_image::SignatureImageError::from)
-                .and_then(pdfcraft_engine::SignatureImage::read)
+                .map_err(pdfwaraq_engine::signature_image::SignatureImageError::from)
+                .and_then(pdfwaraq_engine::SignatureImage::read)
                 .map(|read| {
                     let [w, h] = read.size();
                     SignatureImage::new(w as u32, h as u32, read.rgba().to_vec())
-                        .remove_white_background(craft::review::signature::PAPER_CUTOFF, craft::review::signature::PAPER_FEATHER)
+                        .remove_white_background(waraq::review::signature::PAPER_CUTOFF, waraq::review::signature::PAPER_FEATHER)
                 });
             match (image, app.sign_draft.as_mut()) {
                 (Ok(image), Some(d)) => {
@@ -682,7 +682,7 @@ impl PdfCraftApp {
         self.status_captions_lang = Some(lang);
         // Only a document that draws a signature state shows the words: the others keep their
         // pages, selection and search results.
-        let drawing: Vec<pdfcraft_engine::DocId> = self
+        let drawing: Vec<pdfwaraq_engine::DocId> = self
             .views
             .iter()
             .map(|v| v.id)
@@ -798,7 +798,7 @@ mod tests {
     fn scratch() -> PathBuf {
         static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let d = std::env::temp_dir().join(format!("pdfcraft-sign-ui-{}-{n}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("pdfwaraq-sign-ui-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -807,7 +807,7 @@ mod tests {
     /// Create a digital ID named "Grace Hopper" in `dir`, as Configure New Digital ID ▸ Create
     /// does. Returns where it was saved.
     fn create_in(dir: &std::path::Path) -> Result<PathBuf, String> {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         let mut draft = SignDraft::new(0, None, None, None, &[]);
         // P-256 keeps the test fast.
         let key = KEY_ALGORITHMS.iter().position(|k| k.1 == "p256").unwrap();
@@ -822,19 +822,19 @@ mod tests {
 
     #[test]
     fn an_exported_certificate_is_written_inside_the_chosen_folder() {
-        use craft::host::{AppInfo, Host, Picked, ScriptedFiles, Wake};
-        use craft::platform::clipboard::{Clipboard, EventClipboard};
-        use craft::platform::open::FileIntake;
-        use craft::platform::watch::FileWatch;
+        use waraq::host::{AppInfo, Host, Picked, ScriptedFiles, Wake};
+        use waraq::platform::clipboard::{Clipboard, EventClipboard};
+        use waraq::platform::open::FileIntake;
+        use waraq::platform::watch::FileWatch;
         use std::sync::Arc;
 
         let out = PathBuf::from("/scripted/out");
         let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![out.clone()])]));
-        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files.clone()).build();
+        let host = Host::builder(AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).files(files.clone()).build();
         let (intake, _) = FileIntake::new(Wake::none());
         let clipboard = Clipboard::new(EventClipboard::new(|| 0, |_| Ok(0)));
         let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
-        let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+        let mut app = PdfWaraqApp::with_host(Arc::new(host), services);
         let key = PrivateKey::generate_p256().unwrap();
         let cert = Certificate::self_signed(&Name::build("../x", "", "", "", ""), &key, sign::Time::from_unix(0), 1, &[1]).unwrap();
         app.export_certificate(&cert);
@@ -848,10 +848,10 @@ mod tests {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         let plain = app.session.create_from_text("t", "No signatures here.").unwrap();
         app.open_bytes(&egui::Context::default(), "plain.pdf", None, plain.as_ref().clone()).unwrap();
-        app.views[0].session.texts.insert(0, std::sync::Arc::new(pdfcraft_render::PageText::default()));
+        app.views[0].session.texts.insert(0, std::sync::Arc::new(pdfwaraq_render::PageText::default()));
         app.apply_status_captions(crate::i18n::Lang::from_code("de").unwrap());
         assert!(!app.views[0].session.texts.is_empty(), "its text, selection and search results stay");
     }
@@ -959,7 +959,7 @@ mod tests {
         let dir = scratch();
         let file = dir.join("old.p12");
         std::fs::write(&file, b"not opened").unwrap();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.digital_ids = vec![listed("windows:abc", "Store"), listed(&file.to_string_lossy(), "Old"), listed("/ids/new.p12", "New")];
         let mut draft = SignDraft::new(0, None, None, None, &app.digital_ids);
         draft.selected = Some(2);
@@ -978,7 +978,7 @@ mod tests {
         // leaves only the store ID, which isn't saved.
         assert!(app.remove_digital_id(1));
         assert_eq!(app.sign_draft.as_ref().unwrap().selected, Some(0));
-        let mut fresh = PdfCraftApp::for_unit_tests();
+        let mut fresh = PdfWaraqApp::for_unit_tests();
         fresh.apply_settings(&app.settings_snapshot());
         assert!(fresh.digital_ids.is_empty(), "the removal survives a restart: {:?}", fresh.digital_ids);
         let _ = std::fs::remove_dir_all(&dir);
@@ -1121,9 +1121,9 @@ mod tests {
         use egui_kittest::{Harness, kittest::Queryable};
 
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests();
+                let mut app = PdfWaraqApp::for_unit_tests();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.digital_ids = vec![listed("/ids/grace.p12", "Grace Hopper")];
                 let mut draft = SignDraft::new(0, None, None, None, &app.digital_ids);
@@ -1167,13 +1167,13 @@ mod tests {
         let dir = scratch();
         let saved = create_in(&dir).unwrap();
         let out_pdf = dir.join("signed.pdf");
-        let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![out_pdf.clone()])]));
-        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files).build();
-        let (intake, _) = craft::platform::open::FileIntake::new(craft::host::Wake::none());
-        let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
-        let watch = craft::platform::watch::FileWatch::new(craft::host::Wake::none()).inline();
-        let services = crate::AppServices::new(craft::host::Wake::none(), clipboard, None, None, intake, watch);
-        let mut import_app = PdfCraftApp::with_host(std::sync::Arc::new(host), services);
+        let files = std::sync::Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Paths(vec![out_pdf.clone()])]));
+        let host = waraq::host::Host::builder(waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).files(files).build();
+        let (intake, _) = waraq::platform::open::FileIntake::new(waraq::host::Wake::none());
+        let clipboard = waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
+        let watch = waraq::platform::watch::FileWatch::new(waraq::host::Wake::none()).inline();
+        let services = crate::AppServices::new(waraq::host::Wake::none(), clipboard, None, None, intake, watch);
+        let mut import_app = PdfWaraqApp::with_host(std::sync::Arc::new(host), services);
         let mut import_draft = SignDraft::new(0, None, None, None, &[]);
         import_draft.new_id.create = false;
         import_draft.new_id.file = saved.to_string_lossy().into_owned();
@@ -1182,7 +1182,7 @@ mod tests {
         assert_eq!(import_app.import_digital_id(), Ok(0));
         assert_eq!(import_app.digital_ids[0].name, "Grace Hopper");
 
-        let bytes = pdfcraft_engine::Session::new().create_blank(200.0, 200.0, 1).unwrap();
+        let bytes = pdfwaraq_engine::Session::new().create_blank(200.0, 200.0, 1).unwrap();
         import_app.open_bytes(&egui::Context::default(), "unsigned.pdf", None, bytes.as_ref().clone()).unwrap();
         let mut sign_draft = SignDraft::new(0, None, None, None, &import_app.digital_ids);
         sign_draft.step = SignStep::SignAs;
@@ -1196,10 +1196,10 @@ mod tests {
 
     #[test]
     fn signing_after_apply_redactions_clears_the_redaction_counts() {
-        use craft::host::{AppInfo, Host, Picked, ScriptedFiles, Wake};
-        use craft::platform::clipboard::{Clipboard, EventClipboard};
-        use craft::platform::open::FileIntake;
-        use craft::platform::watch::FileWatch;
+        use waraq::host::{AppInfo, Host, Picked, ScriptedFiles, Wake};
+        use waraq::platform::clipboard::{Clipboard, EventClipboard};
+        use waraq::platform::open::FileIntake;
+        use waraq::platform::watch::FileWatch;
         use std::sync::Arc;
 
         // The signed file holds the applied redactions, so the next Save writes in place (#10309).
@@ -1207,11 +1207,11 @@ mod tests {
         let id_file = create_in(&dir).unwrap();
         let out_pdf = dir.join("signed.pdf");
         let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![out_pdf.clone()])]));
-        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files).build();
+        let host = Host::builder(AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).files(files).build();
         let (intake, _) = FileIntake::new(Wake::none());
         let clipboard = Clipboard::new(EventClipboard::new(|| 0, |_| Ok(0)));
         let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
-        let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+        let mut app = PdfWaraqApp::with_host(Arc::new(host), services);
         let mut import_draft = SignDraft::new(0, None, None, None, &[]);
         import_draft.new_id.create = false;
         import_draft.new_id.file = id_file.to_string_lossy().into_owned();
@@ -1219,7 +1219,7 @@ mod tests {
         app.sign_draft = Some(import_draft);
         assert_eq!(app.import_digital_id(), Ok(0));
 
-        let bytes = pdfcraft_engine::Session::new().create_blank(200.0, 200.0, 1).unwrap();
+        let bytes = pdfwaraq_engine::Session::new().create_blank(200.0, 200.0, 1).unwrap();
         app.open_bytes(&egui::Context::default(), "contract.pdf", None, bytes.as_ref().clone()).unwrap();
         for view in &mut app.views {
             view.redactions_applied = 1;
@@ -1295,8 +1295,8 @@ mod tests {
         let long = display_name_for(&cert, Some(long_friendly.as_str()));
         let rows_cert = cert.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            PdfCraftApp::install_runtime(&cc.egui_ctx);
-            let mut app = PdfCraftApp::for_unit_tests();
+            PdfWaraqApp::install_runtime(&cc.egui_ctx);
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             for friendly in ["Company A", "Company B", long_friendly.as_str()] {
                 let mut entry = entry_for("windows:abc", &rows_cert);
@@ -1354,8 +1354,8 @@ mod tests {
 
         let cert = one_cert("PostSignum", "PostSignum s.r.o.");
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            PdfCraftApp::install_runtime(&cc.egui_ctx);
-            let mut app = PdfCraftApp::for_unit_tests();
+            PdfWaraqApp::install_runtime(&cc.egui_ctx);
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let mut entry = entry_for("windows:abc", &cert);
             entry.name = display_name_for(&cert, Some("Company A"));

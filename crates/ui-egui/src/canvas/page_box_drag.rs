@@ -1,8 +1,8 @@
 //! A rectangle dragged on one placed page: the one gesture of Snapshot, Crop, Prepare's field draw,
 //! Redact and SignArea.
 
-use craft::pages::ui::PlacedPage;
-use craft::ui::canvas::ToolContext;
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::canvas::ToolContext;
 use egui::{Pos2, Rect, pos2};
 
 /// The placed page under `at`, if any.

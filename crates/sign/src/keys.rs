@@ -302,7 +302,7 @@ pub enum PublicKey {
     BrainpoolP512(Vec<u8>),
     /// The 32-byte public key (RFC 8032). Signs the message itself, see [`Scheme::Ed25519`].
     Ed25519(Vec<u8>),
-    /// A key algorithm or curve PdfCraft can't check signatures with. The certificate still
+    /// A key algorithm or curve PDFWaraq can't check signatures with. The certificate still
     /// parses (so its name and dates show); verifying with it gives [`SignError::Unsupported`].
     Unsupported {
         what: String,
@@ -405,7 +405,7 @@ impl PublicKey {
     // rather than only in the Windows-only module (#386 added six and broke the Windows build).
 
     /// The key a platform key store must hold to sign for this public key, or `None` when
-    /// PdfCraft doesn't sign with this kind of key (it only verifies P-521, brainpool and
+    /// PDFWaraq doesn't sign with this kind of key (it only verifies P-521, brainpool and
     /// Ed25519 signatures), so the store's identity is skipped.
     pub fn store_signing_key(&self) -> Option<StoreKey> {
         match self {
@@ -443,7 +443,7 @@ impl PublicKey {
     }
 
     /// Check `sig` over a message whose digest (with `alg`) is `digest`. Encodings are read
-    /// leniently by the existing shared `craft-pkcs7` verifier; the cryptographic check never is.
+    /// leniently by the existing shared `waraq-pkcs7` verifier; the cryptographic check never is.
     /// `Err(Unsupported)` means "can't tell", as opposed to `Ok(false)`: "doesn't match".
     pub fn verify(&self, scheme: Scheme, alg: DigestAlg, digest: &[u8], sig: &[u8]) -> Result<bool, SignError> {
         self.verify_noting(scheme, alg, digest, sig, &mut Vec::new())
@@ -467,9 +467,9 @@ impl PublicKey {
         }
     }
 
-    /// Translate representation only; trust decisions and platform signing stay in PdfCraft.
-    fn shared_key(&self) -> craft_pkcs7::PublicKey {
-        use craft_pkcs7::PublicKey as Shared;
+    /// Translate representation only; trust decisions and platform signing stay in PDFWaraq.
+    fn shared_key(&self) -> waraq_pkcs7::PublicKey {
+        use waraq_pkcs7::PublicKey as Shared;
         match self {
             Self::Rsa { n, e } => Shared::Rsa { n: n.clone(), e: e.clone() },
             Self::P256(p) => Shared::P256(p.clone()),
@@ -490,8 +490,8 @@ impl PublicKey {
     }
 }
 
-pub(crate) fn shared_digest(alg: DigestAlg) -> craft_pkcs7::DigestAlg {
-    use craft_pkcs7::DigestAlg as Shared;
+pub(crate) fn shared_digest(alg: DigestAlg) -> waraq_pkcs7::DigestAlg {
+    use waraq_pkcs7::DigestAlg as Shared;
     match alg {
         DigestAlg::Sha1 => Shared::Sha1,
         DigestAlg::Sha224 => Shared::Sha224,
@@ -508,8 +508,8 @@ pub(crate) fn shared_digest(alg: DigestAlg) -> craft_pkcs7::DigestAlg {
     }
 }
 
-fn shared_scheme(scheme: Scheme) -> craft_pkcs7::keys::Scheme {
-    use craft_pkcs7::keys::{PssParams as Params, Scheme as Shared};
+fn shared_scheme(scheme: Scheme) -> waraq_pkcs7::keys::Scheme {
+    use waraq_pkcs7::keys::{PssParams as Params, Scheme as Shared};
     match scheme {
         Scheme::RsaPkcs1 => Shared::RsaPkcs1,
         Scheme::RsaPss(params) => Shared::RsaPss(Params { mgf: shared_digest(params.mgf), salt_len: params.salt_len }),
@@ -529,7 +529,7 @@ enum Inner {
     External(std::sync::Arc<dyn ExternalKey>),
 }
 
-/// A private key PdfCraft can't read, only ask to sign (OS key stores, tokens).
+/// A private key PDFWaraq can't read, only ask to sign (OS key stores, tokens).
 pub trait ExternalKey: Send + Sync {
     /// Sign `msg`, hashing it with `alg` (PKCS #1 v1.5 for RSA, DER-encoded ECDSA).
     fn sign(&self, alg: DigestAlg, msg: &[u8]) -> Result<Vec<u8>, SignError>;
@@ -550,7 +550,7 @@ impl std::fmt::Debug for PrivateKey {
 }
 
 impl PrivateKey {
-    /// A key held outside PdfCraft's memory (its public half is `public`). It can't be
+    /// A key held outside PDFWaraq's memory (its public half is `public`). It can't be
     /// exported to a PKCS #12 file.
     pub fn external(public: PublicKey, key: std::sync::Arc<dyn ExternalKey>) -> PrivateKey {
         PrivateKey { inner: Inner::External(key), public, pkcs8: Zeroizing::new(Vec::new()) }
@@ -729,7 +729,7 @@ mod shared_verification_tests {
             for salt_len in [None, Some(0), Some(20), Some(usize::MAX)] {
                 assert_eq!(
                     shared_scheme(Scheme::RsaPss(PssParams { mgf: alg, salt_len })),
-                    craft_pkcs7::keys::Scheme::RsaPss(craft_pkcs7::keys::PssParams { mgf: shared_digest(alg), salt_len }),
+                    waraq_pkcs7::keys::Scheme::RsaPss(waraq_pkcs7::keys::PssParams { mgf: shared_digest(alg), salt_len }),
                 );
             }
         }

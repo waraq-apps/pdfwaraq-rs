@@ -1,7 +1,7 @@
-# pdfcraft-content
+# pdfwaraq-content
 
-Layer L2: content streams (ISO 32000-2 §7.8.2, §8, §9). The code lives in craft-libs as
-`craft_pdf::cos::content` (feature `content`); this crate re-exports it, as `pdfcraft-cos` does for
+Layer L2: content streams (ISO 32000-2 §7.8.2, §8, §9). The code lives in waraq-libs as
+`waraq_pdf::cos::content` (feature `content`); this crate re-exports it, as `pdfwaraq-cos` does for
 the object layer.
 
 ```rust

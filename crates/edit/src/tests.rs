@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use pdfcraft_cos::{Document, SaveOptions, write_full, write_incremental};
+use pdfwaraq_cos::{Document, SaveOptions, write_full, write_incremental};
 
 use super::*;
 
@@ -51,7 +51,7 @@ fn reopen(doc: &Document) -> Document {
 
 /// The decoded content streams of a page, in order.
 fn streams(doc: &Document, page: usize) -> Vec<String> {
-    let p = &pdfcraft_model::pages(doc)[page];
+    let p = &pdfwaraq_model::pages(doc)[page];
     let c = p.dict.get(b"Contents").cloned();
     let list = match c.map(|c| doc.resolve(&c)).as_deref() {
         Some(Object::Array(a)) => a.clone(),
@@ -137,7 +137,7 @@ fn header_and_footer_are_drawn_in_display_space_and_wrap_the_original_content() 
     // q-wrapper, original, Q-wrapper, header/footer.
     assert_eq!(s0.len(), 4, "{s0:?}");
     // The close starts on a new line, so a comment the original ends in can't swallow it.
-    assert_eq!((s0[0].as_str(), s0[2].as_str()), ("q %PdfCraft\n", "\nQ %PdfCraft\n"));
+    assert_eq!((s0[0].as_str(), s0[2].as_str()), ("q %PDFWaraq\n", "\nQ %PDFWaraq\n"));
     let mark = &s0[3];
     assert!(mark.contains("/PCMark /HeaderFooter") && mark.contains("(Page 1 of 3) Tj") && mark.contains("(Confidential \\(draft\\)) Tj"), "{mark}");
     assert!(mark.contains("1 0 0 1 0 0 cm"), "upright page: identity");
@@ -146,11 +146,11 @@ fn header_and_footer_are_drawn_in_display_space_and_wrap_the_original_content() 
     assert!(s1.last().unwrap().contains("0 1 -1 0 600 0 cm") && s1.last().unwrap().contains("(Page 2 of 3)"), "{s1:?}");
     // A page without content gets just the mark; its inherited resources are copied, not changed.
     assert_eq!(streams(&doc, 2).len(), 1);
-    let p2 = &pdfcraft_model::pages(&doc)[2];
+    let p2 = &pdfwaraq_model::pages(&doc)[2];
     let res = doc.resolve(p2.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
     assert!(fonts.as_dict().unwrap().contains(b"PCHelv") && fonts.as_dict().unwrap().contains(b"F1"));
-    let shared = doc.get(pdfcraft_cos::ObjRef::new(6, 0));
+    let shared = doc.get(pdfwaraq_cos::ObjRef::new(6, 0));
     let shared_fonts = doc.resolve(shared.as_dict().unwrap().get(b"Font").unwrap());
     assert!(!shared_fonts.as_dict().unwrap().contains(b"PCHelv"), "the shared dictionary is untouched");
     assert_eq!(marks_present(&doc), [MarkKind::HeaderFooter]);
@@ -173,9 +173,9 @@ fn header_and_footer_are_drawn_in_the_chosen_standard_face() {
         let mark = streams(&doc, 0).last().cloned().unwrap();
         assert!(mark.contains(&format!("/{resource} 8 Tf")), "{base}: {mark}");
         let x = 600.0 - 72.0 - font.width(text, 8.0, false, false);
-        assert!((x - (600.0 - 72.0 - pdfcraft_fonts::helvetica_width(text, 8.0))).abs() > 1.0, "{base}: the faces differ in width");
+        assert!((x - (600.0 - 72.0 - pdfwaraq_fonts::helvetica_width(text, 8.0))).abs() > 1.0, "{base}: the faces differ in width");
         assert!(mark.contains(&format!("1 0 0 1 {} ", n(x))), "{base}: right-aligned by its own widths: {mark}");
-        let page = &pdfcraft_model::pages(&doc)[0];
+        let page = &pdfwaraq_model::pages(&doc)[0];
         let res = doc.resolve(page.dict.get(b"Resources").unwrap());
         let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().cloned().unwrap();
         let face = doc.resolve(fonts.get(resource.as_bytes()).unwrap()).as_dict().cloned().unwrap();
@@ -195,7 +195,7 @@ fn a_header_never_takes_over_a_font_name_the_page_already_draws_with() {
     // From review of #3756: a page that already draws a different font as /PCTimes keeps it; the
     // header's Times goes under a free name, and an update reuses that name, not a third one.
     let mut doc = fixture();
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     let mut fonts = Dict::new();
     let mut theirs = Dict::new();
     theirs.set(b"Type".to_vec(), Object::name("Font"));
@@ -211,7 +211,7 @@ fn a_header_never_takes_over_a_font_name_the_page_already_draws_with() {
         ..HeaderFooter::default()
     };
     let base_of = |doc: &Document, name: &[u8]| {
-        let fonts = page_fonts(doc, &pdfcraft_model::pages(doc)[0]);
+        let fonts = page_fonts(doc, &pdfwaraq_model::pages(doc)[0]);
         fonts.get(name).map(|f| doc.resolve(f)).and_then(|f| f.as_dict().and_then(|d| d.name(b"BaseFont")).map(<[u8]>::to_vec))
     };
     add_header_footer(&mut doc, &[0], &hf, false, &cx()).unwrap();
@@ -229,8 +229,8 @@ fn a_header_never_takes_over_a_font_name_the_page_already_draws_with() {
     assert_eq!(base_of(&doc, b"PCTimes").as_deref(), Some(&b"Helvetica-Bold"[..]));
     // The same face with more to it (here a /ToUnicode map) is the page's own too: kept whole.
     let mut doc = fixture();
-    let page = pdfcraft_model::pages(&doc)[0].obj;
-    let map = doc.add(Object::Stream(pdfcraft_cos::Stream::flate(Dict::new(), b"/CIDInit /ProcSet findresource begin")));
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
+    let map = doc.add(Object::Stream(pdfwaraq_cos::Stream::flate(Dict::new(), b"/CIDInit /ProcSet findresource begin")));
     let mut theirs = Dict::new();
     for (k, v) in [("Type", "Font"), ("Subtype", "Type1"), ("BaseFont", "Times-Roman"), ("Encoding", "WinAnsiEncoding")] {
         theirs.set(k.as_bytes().to_vec(), Object::name(v));
@@ -243,7 +243,7 @@ fn a_header_never_takes_over_a_font_name_the_page_already_draws_with() {
     doc.update_dict(page, |d| d.set(b"Resources".to_vec(), Object::Dict(res))).unwrap();
     add_header_footer(&mut doc, &[0], &hf, false, &cx()).unwrap();
     let doc = reopen(&doc);
-    let fonts = page_fonts(&doc, &pdfcraft_model::pages(&doc)[0]);
+    let fonts = page_fonts(&doc, &pdfwaraq_model::pages(&doc)[0]);
     let kept = doc.resolve(fonts.get(b"PCTimes").unwrap()).as_dict().cloned().unwrap();
     assert!(kept.contains(b"ToUnicode"), "the page's map is kept");
     assert!(streams(&doc, 0).last().unwrap().contains("/PCTimes_1 8 Tf"));
@@ -335,12 +335,12 @@ fn a_header_and_bates_numbers_with_shrink_on_a_page_with_an_unclosed_text_object
     add_header_footer(&mut doc, &[0], &shrinking("CONFIDENTIAL", "<<Bates Number#6#1#X-#>>"), false, &cx()).unwrap();
     let s = streams(&reopen(&doc), 0);
     let at = |needle: &str| s.iter().position(|x| x.contains(needle)).unwrap_or_else(|| panic!("{needle} missing: {s:?}"));
-    let wrapper = |open: bool| s.iter().position(|x| x.trim() == if open { "q %PdfCraft" } else { "Q %PdfCraft" });
+    let wrapper = |open: bool| s.iter().position(|x| x.trim() == if open { "q %PDFWaraq" } else { "Q %PDFWaraq" });
     let (open, close) = (wrapper(true).expect("a wrapper opens"), wrapper(false).expect("a wrapper closes"));
     let shrink = s.iter().position(|x| x.contains(" cm") && !x.contains("/PCMark")).expect("a shrink");
     assert!(open < shrink && shrink < close, "the shrink is inside the wrapper: {s:?}");
     assert!(close < at("(CONFIDENTIAL)") && close < at("X-000001"), "the header and the numbers draw after it: {s:?}");
-    assert_eq!(s.iter().filter(|x| x.trim() == "q %PdfCraft").count(), 1, "the page is wrapped once: {s:?}");
+    assert_eq!(s.iter().filter(|x| x.trim() == "q %PDFWaraq").count(), 1, "the page is wrapped once: {s:?}");
 }
 
 #[test]
@@ -433,7 +433,7 @@ fn removing_one_headers_bates_leaves_a_shared_stream_of_another_header_alone() {
 #[test]
 fn headers_without_the_bates_key_survive_remove_bates() {
     let mut doc = fixture();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let mut list = contents(&mut doc, &page).unwrap();
     let label = b"q
 BT /PCHelv 10 Tf 500 30 Td (X-000001) Tj ET
@@ -572,7 +572,7 @@ fn updating_a_shrinking_header_takes_its_shrink_away_too() {
 }
 
 /// A document with one header "Real" on page 1, and that header's stream.
-fn one_recorded_header() -> (Document, pdfcraft_cos::ObjRef) {
+fn one_recorded_header() -> (Document, pdfwaraq_cos::ObjRef) {
     let mut doc = fixture();
     add_header_footer(&mut doc, &[0], &with_text("Real"), false, &cx()).unwrap();
     let page = crate::page_list(&doc).swap_remove(0);
@@ -598,7 +598,7 @@ fn real_settings_with(doc: &mut Document, change: impl FnOnce(&mut Document, &mu
 
 #[test]
 fn settings_a_file_makes_up_are_not_listed() {
-    let texts = |entries: Vec<&[u8]>| Object::Array(entries.into_iter().map(|t| Object::String(pdfcraft_cos::PdfString::literal(t))).collect());
+    let texts = |entries: Vec<&[u8]>| Object::Array(entries.into_iter().map(|t| Object::String(pdfwaraq_cos::PdfString::literal(t))).collect());
     let long = vec![b'x'; 16 * 1024 + 1];
     let cases: Vec<(&str, Change)> = vec![
         ("not text", Box::new(|_, d| d.set(b"Text".to_vec(), Object::Array(vec![Object::Int(1); 6])))),
@@ -606,7 +606,7 @@ fn settings_a_file_makes_up_are_not_listed() {
         ("a million boxes", Box::new(|_, d| d.set(b"Text".to_vec(), Object::Array(vec![Object::Null; 1_000_000])))),
         ("a box too long", Box::new(move |_, d| d.set(b"Text".to_vec(), texts(vec![&b""[..], &long[..], &b""[..], &b""[..], &b""[..], &b""[..]])))),
         ("no text", Box::new(move |_, d| d.set(b"Text".to_vec(), texts(vec![&b""[..]; 6])))),
-        ("undrawable", Box::new(|_, d| d.set(b"Text".to_vec(), Object::Array(vec![Object::String(pdfcraft_cos::PdfString::text("中")); 6])))),
+        ("undrawable", Box::new(|_, d| d.set(b"Text".to_vec(), Object::Array(vec![Object::String(pdfwaraq_cos::PdfString::text("中")); 6])))),
         ("size not a number", Box::new(|_, d| d.set(b"Size".to_vec(), Object::Real(f64::NAN)))),
         ("size too big", Box::new(|_, d| d.set(b"Size".to_vec(), Object::Real(300.0)))),
         ("a negative margin", Box::new(|_, d| d.set(b"Margins".to_vec(), Object::Array(vec![Object::Real(-1.0); 4])))),
@@ -638,12 +638,12 @@ fn settings_shared_by_many_streams_are_read_once_in_a_scan() {
     let Object::Stream(copy) = (*doc.get(mark)).clone() else { panic!("a stream") };
     // Page 0 draws the header's own stream 500 times; page 1 has 200 streams of its own, each
     // recording the same settings by reference.
-    let mut first = vec![Object::Ref(pdfcraft_cos::ObjRef::new(7, 0))];
+    let mut first = vec![Object::Ref(pdfwaraq_cos::ObjRef::new(7, 0))];
     first.extend(std::iter::repeat_n(Object::Ref(mark), 500));
-    let mut second = vec![Object::Ref(pdfcraft_cos::ObjRef::new(7, 0))];
+    let mut second = vec![Object::Ref(pdfwaraq_cos::ObjRef::new(7, 0))];
     second.extend((0..200).map(|_| Object::Ref(doc.add(Object::Stream(copy.clone())))));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |d| d.set(b"Contents".to_vec(), Object::Array(first))).unwrap();
-    doc.update_dict(pdfcraft_cos::ObjRef::new(4, 0), |d| d.set(b"Contents".to_vec(), Object::Array(second))).unwrap();
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |d| d.set(b"Contents".to_vec(), Object::Array(first))).unwrap();
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(4, 0), |d| d.set(b"Contents".to_vec(), Object::Array(second))).unwrap();
     crate::marks::DECODED.with(|n| n.set(0));
     let found = header_footers(&doc);
     assert_eq!(crate::marks::DECODED.with(std::cell::Cell::get), 1, "the shared entry is read once");
@@ -773,7 +773,7 @@ fn shrink_scales_the_original_content_into_the_band_between_header_and_footer() 
     let s = streams(&doc, 0);
     // q-wrapper, shrink, original, Q-wrapper, header, Bates footer.
     assert_eq!(s.len(), 6, "{s:?}");
-    assert_eq!((s[0].as_str(), s[3].as_str()), ("q %PdfCraft\n", "\nQ %PdfCraft\n"));
+    assert_eq!((s[0].as_str(), s[3].as_str()), ("q %PDFWaraq\n", "\nQ %PDFWaraq\n"));
     assert!(s[2].contains("(Hi) Tj"), "the original content follows the shrink: {s:?}");
     let m = first_cm(&s[1]);
     let k = (800.0 - 48.0 - 46.4) / 800.0;
@@ -792,7 +792,7 @@ fn shrink_follows_the_display_space_of_a_rotated_page() {
     add_header_footer(&mut doc, &[1], &shrinking("", "<<1>>"), false, &cx()).unwrap();
     let s = streams(&doc, 1);
     let m = first_cm(&s[1]);
-    let page = &pdfcraft_model::pages(&doc)[1];
+    let page = &pdfwaraq_model::pages(&doc)[1];
     let v = page.view_matrix(&doc);
     let k = (600.0 - 46.4) / 600.0;
     // Display (x, y) is user v·(x, y): the shrunk content's display corners.
@@ -867,7 +867,7 @@ fn a_background_drawn_inside_earlier_content_is_not_buried_under_a_new_one() {
     // longer among the leading streams; a new background would go under it and not show.
     let mut doc = fixture();
     add_background(&mut doc, &[0], &Background { color: [0.0, 0.0, 1.0], opacity: 1.0, ..Background::default() }, false).unwrap();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let mut list = doc.resolve(page.dict.get(b"Contents").unwrap()).as_array().unwrap().clone();
     list.rotate_left(1);
     let mut dict = page.dict.clone();
@@ -887,7 +887,7 @@ fn a_watermark_behind_is_not_buried_under_a_background_drawn_inside_earlier_cont
     // background and not show, so it is refused rather than added.
     let mut doc = fixture();
     add_background(&mut doc, &[0], &Background { color: [0.0, 0.0, 1.0], opacity: 1.0, ..Background::default() }, false).unwrap();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let mut list = doc.resolve(page.dict.get(b"Contents").unwrap()).as_array().unwrap().clone();
     list.rotate_left(1);
     let mut dict = page.dict.clone();
@@ -960,7 +960,7 @@ fn invalid_requests_change_nothing() {
 
 #[test]
 fn flattening_draws_appearances_into_the_page_and_removes_the_comments() {
-    use pdfcraft_annot::{Meta, NewAnnotation, NoteIcon, Shape, Style, add_annotation, add_reply};
+    use pdfwaraq_annot::{Meta, NewAnnotation, NoteIcon, Shape, Style, add_annotation, add_reply};
     let mut doc = fixture();
     let meta = Meta { date: None, id: "x".into() };
     let add = |doc: &mut Document, shape: Shape| {
@@ -974,7 +974,7 @@ fn flattening_draws_appearances_into_the_page_and_removes_the_comments() {
     let n = flatten(&mut doc, &[0], true, false).unwrap();
     assert_eq!(n, 2, "the rectangle and the note icon are drawn; the reply has nothing to draw");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert!(!p.dict.contains(b"Annots"), "comments, pop-up and reply are gone");
     let s = streams(&doc, 0);
     assert_eq!(s.len(), before.len() + 3, "wrapped original + flattened content: {s:?}");
@@ -1045,7 +1045,7 @@ fn flattening_draws_cloudy_squares_and_keeps_one_it_cannot_draw() {
         let before = streams(&doc, 0);
         assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), drawn);
         let doc = reopen(&doc);
-        let p = &pdfcraft_model::pages(&doc)[0];
+        let p = &pdfwaraq_model::pages(&doc)[0];
         assert_eq!(p.dict.contains(b"Annots"), left);
         if drawn == 0 {
             assert_eq!(streams(&doc, 0), before, "nothing was drawn in place of the comment");
@@ -1092,10 +1092,10 @@ fn flattening_transfers_annotation_optional_content_to_marked_content() {
             "[ /Or 8 0 R 8 0 R 8 0 R 8 0 R ]",
         ]);
         let before = streams(&doc, 0);
-        let expected_oc = doc.get(pdfcraft_cos::ObjRef::new(4, 0)).as_dict().and_then(|d| d.get(b"OC").cloned());
+        let expected_oc = doc.get(pdfwaraq_cos::ObjRef::new(4, 0)).as_dict().and_then(|d| d.get(b"OC").cloned());
         assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), drawn, "{extra}");
         let doc = reopen(&doc);
-        let p = &pdfcraft_model::pages(&doc)[0];
+        let p = &pdfwaraq_model::pages(&doc)[0];
         assert_eq!(p.dict.contains(b"Annots"), left, "{extra}");
         if drawn == 0 {
             assert_eq!(streams(&doc, 0), before, "nothing was drawn in place of the retained comment: {extra}");
@@ -1151,7 +1151,7 @@ fn flattening_keeps_a_note_whose_appearance_is_missing() {
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), 1, "the note icon is drawn");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert!(!p.dict.contains(b"Annots"), "the note is gone once its icon is baked in");
     let flat = streams(&doc, 0).pop().unwrap();
     assert!(flat.contains("q 1 0 0 1 10 10 cm /PCFl0 Do Q"), "{flat}");
@@ -1202,8 +1202,8 @@ fn flattening_fields_drops_the_ones_on_no_page() {
     let root = doc.root().unwrap();
     let af = doc.resolve(doc.get(root).as_dict().unwrap().get(b"AcroForm").unwrap());
     let fields = doc.resolve(af.as_dict().unwrap().get(b"Fields").unwrap());
-    let left: Vec<pdfcraft_cos::ObjRef> = fields.as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect();
-    assert_eq!(left, [pdfcraft_cos::ObjRef::new(7, 0)], "only the hidden field on the page stays");
+    let left: Vec<pdfwaraq_cos::ObjRef> = fields.as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect();
+    assert_eq!(left, [pdfwaraq_cos::ObjRef::new(7, 0)], "only the hidden field on the page stays");
 }
 
 /// A form whose `/AcroForm` is null, its fields known only from the widgets on the page (viewers
@@ -1236,10 +1236,10 @@ fn flattening_lists_the_field_of_a_widget_it_leaves_and_prunes_its_tree() {
     assert_eq!(flatten(&mut doc, &[0], false, true).unwrap(), 1, "only the shown widget is drawn");
     let doc = reopen(&doc);
     let af = form(&doc).expect("a form, to list the field left on the page");
-    let listed: Vec<pdfcraft_cos::ObjRef> = doc.resolve(af.get(b"Fields").unwrap()).as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect();
-    assert_eq!(listed, [pdfcraft_cos::ObjRef::new(5, 0)], "the left widget's tree is in the form");
-    let kids = doc.get(pdfcraft_cos::ObjRef::new(5, 0)).as_dict().unwrap().get(b"Kids").cloned();
-    assert_eq!(kids, Some(Object::Array(vec![Object::Ref(pdfcraft_cos::ObjRef::new(7, 0))])), "the flattened widget is out of its tree");
+    let listed: Vec<pdfwaraq_cos::ObjRef> = doc.resolve(af.get(b"Fields").unwrap()).as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect();
+    assert_eq!(listed, [pdfwaraq_cos::ObjRef::new(5, 0)], "the left widget's tree is in the form");
+    let kids = doc.get(pdfwaraq_cos::ObjRef::new(5, 0)).as_dict().unwrap().get(b"Kids").cloned();
+    assert_eq!(kids, Some(Object::Array(vec![Object::Ref(pdfwaraq_cos::ObjRef::new(7, 0))])), "the flattened widget is out of its tree");
     // Both widgets shown and flattened: no field is left, and no form is made for none.
     let o = objs(4);
     let mut doc = build(&o.iter().map(String::as_str).collect::<Vec<_>>());
@@ -1276,12 +1276,12 @@ endstream"
         o.extend(extra.iter().map(|e| e.to_string()));
         build(&o.iter().map(String::as_str).collect::<Vec<_>>())
     };
-    let listed = |doc: &Document| -> Vec<pdfcraft_cos::ObjRef> {
+    let listed = |doc: &Document| -> Vec<pdfwaraq_cos::ObjRef> {
         let root = doc.root().unwrap();
         let af = doc.get(root).as_dict().unwrap().get(b"AcroForm").map(|a| doc.resolve(a)).and_then(|a| a.as_dict().cloned()).unwrap();
         doc.resolve(af.get(b"Fields").unwrap()).as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect()
     };
-    let kids = |doc: &Document, n: u32| doc.get(pdfcraft_cos::ObjRef::new(n, 0)).as_dict().unwrap().get(b"Kids").cloned();
+    let kids = |doc: &Document, n: u32| doc.get(pdfwaraq_cos::ObjRef::new(n, 0)).as_dict().unwrap().get(b"Kids").cloned();
 
     // The drawn widget's tree: pruned, not listed. Object 10 is a plain field the hidden widget
     // is not on the page for.
@@ -1325,8 +1325,8 @@ endstream"
     let all: Vec<usize> = (0..count).collect();
     let _ = flatten(&mut doc, &all, false, true);
     let doc = reopen(&doc);
-    let kids = doc.get(pdfcraft_cos::ObjRef::new(2, 0)).as_dict().unwrap().get(b"Kids").cloned().unwrap();
-    assert!(kids.as_array().unwrap().contains(&Object::Ref(pdfcraft_cos::ObjRef::new(3, 0))), "the page stays in /Kids: {kids:?}");
+    let kids = doc.get(pdfwaraq_cos::ObjRef::new(2, 0)).as_dict().unwrap().get(b"Kids").cloned().unwrap();
+    assert!(kids.as_array().unwrap().contains(&Object::Ref(pdfwaraq_cos::ObjRef::new(3, 0))), "the page stays in /Kids: {kids:?}");
     assert!(!page_list(&doc).is_empty());
 }
 
@@ -1352,8 +1352,8 @@ endstream"
     let mut doc = build(&o.iter().map(String::as_str).collect::<Vec<_>>());
     assert_eq!(flatten(&mut doc, &[0], false, true).unwrap(), 0, "the hidden widget is not drawn");
     let doc = reopen(&doc);
-    let kids = doc.get(pdfcraft_cos::ObjRef::new(2, 0)).as_dict().unwrap().get(b"Kids").cloned().unwrap();
-    assert_eq!(kids, Object::Array(vec![Object::Ref(pdfcraft_cos::ObjRef::new(3, 0))]), "the page left the page tree");
+    let kids = doc.get(pdfwaraq_cos::ObjRef::new(2, 0)).as_dict().unwrap().get(b"Kids").cloned().unwrap();
+    assert_eq!(kids, Object::Array(vec![Object::Ref(pdfwaraq_cos::ObjRef::new(3, 0))]), "the page left the page tree");
     assert_eq!(page_list(&doc).len(), 1);
 }
 
@@ -1399,8 +1399,8 @@ fn flattening_fields_cleans_calculation_order_and_sigflags() {
     let af2 = doc2.resolve(doc2.get(root2).as_dict().unwrap().get(b"AcroForm").unwrap());
     let af_dict2 = af2.as_dict().unwrap();
     let co2 = doc2.resolve(af_dict2.get(b"CO").unwrap());
-    let co_refs: Vec<pdfcraft_cos::ObjRef> = co2.as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect();
-    assert_eq!(co_refs, [pdfcraft_cos::ObjRef::new(6, 0)], "only surviving field remains in /CO");
+    let co_refs: Vec<pdfwaraq_cos::ObjRef> = co2.as_array().unwrap().iter().filter_map(|f| f.as_ref()).collect();
+    assert_eq!(co_refs, [pdfwaraq_cos::ObjRef::new(6, 0)], "only surviving field remains in /CO");
     assert!(af_dict2.contains(b"SigFlags"), "SigFlags kept because signature field survived");
 }
 
@@ -1430,7 +1430,7 @@ endstream",
     let af_dict = af.as_dict().unwrap();
     assert!(!af_dict.contains(b"CO"), "the emptied calculation order was removed");
     assert!(!af_dict.contains(b"SigFlags"), "SigFlags was removed with no signature field left");
-    let kept = doc.get(pdfcraft_cos::ObjRef::new(6, 0));
+    let kept = doc.get(pdfwaraq_cos::ObjRef::new(6, 0));
     let kept = kept.as_dict().unwrap();
     assert_eq!(doc.resolve(kept.get(b"Ff").unwrap()).as_int(), Some(3), "the shared /SigFlags object still resolves");
     assert!(doc.resolve(kept.get(b"Order").unwrap()).as_array().is_some(), "the shared /CO array still resolves");
@@ -1460,8 +1460,8 @@ endstream",
     let af = doc.resolve(doc.get(root).as_dict().unwrap().get(b"AcroForm").unwrap());
     let co = doc.resolve(af.as_dict().unwrap().get(b"CO").expect("one field is left in the calculation order"));
     let co: Vec<_> = co.as_array().unwrap().iter().map(|o| o.as_ref()).collect();
-    assert_eq!(co, [Some(pdfcraft_cos::ObjRef::new(6, 0))], "the form's order keeps only the field that is left");
-    let kept = doc.get(pdfcraft_cos::ObjRef::new(6, 0));
+    assert_eq!(co, [Some(pdfwaraq_cos::ObjRef::new(6, 0))], "the form's order keeps only the field that is left");
+    let kept = doc.get(pdfwaraq_cos::ObjRef::new(6, 0));
     let order = doc.resolve(kept.as_dict().unwrap().get(b"Order").unwrap());
     assert_eq!(order.as_array().map(|a| a.len()), Some(2), "the shared array still lists both fields");
 }
@@ -1495,7 +1495,7 @@ fn flattening_keeps_a_deep_signature_field_in_the_calculation_order_and_sigflags
     let af_dict = af.as_dict().unwrap();
     let co = doc.resolve(af_dict.get(b"CO").expect("the deep field stays in the calculation order"));
     let co: Vec<_> = co.as_array().unwrap().iter().filter_map(|o| o.as_ref()).collect();
-    assert_eq!(co, [pdfcraft_cos::ObjRef::new(leaf as u32, 0)]);
+    assert_eq!(co, [pdfwaraq_cos::ObjRef::new(leaf as u32, 0)]);
     assert!(af_dict.contains(b"SigFlags"), "the deep signature field is still there");
 }
 
@@ -1520,7 +1520,7 @@ fn flattening_cleans_the_calculation_order_and_sigflags_of_an_orphan_under_a_kep
     let af_dict = af.as_dict().unwrap();
     let co = doc.resolve(af_dict.get(b"CO").expect("the kept widget stays in the calculation order"));
     let co: Vec<_> = co.as_array().unwrap().iter().filter_map(|o| o.as_ref()).collect();
-    assert_eq!(co, [pdfcraft_cos::ObjRef::new(6, 0)], "the orphan left the calculation order");
+    assert_eq!(co, [pdfwaraq_cos::ObjRef::new(6, 0)], "the orphan left the calculation order");
     assert!(!af_dict.contains(b"SigFlags"), "no signature field is left");
 }
 
@@ -1544,13 +1544,13 @@ fn flattening_keeps_a_valued_widget_it_cannot_draw() {
     assert_eq!(flatten(&mut doc, &[0], false, true).unwrap(), 1, "only the field with an appearance is drawn");
     let doc = reopen(&doc);
     let refs = |o: &Object| -> Vec<u32> { doc.resolve(o).as_array().unwrap().iter().filter_map(|f| f.as_ref()).map(|r| r.num).collect() };
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert_eq!(refs(p.dict.get(b"Annots").unwrap()), [5, 6], "the undrawable widgets stay on the page");
     let root = doc.root().unwrap();
     let af = doc.resolve(doc.get(root).as_dict().unwrap().get(b"AcroForm").unwrap());
     assert_eq!(refs(af.as_dict().unwrap().get(b"Fields").unwrap()), [5, 6], "and in the form");
-    let value = |n: u32| doc.get(pdfcraft_cos::ObjRef::new(n, 0)).as_dict().unwrap().get(b"V").cloned();
-    assert_eq!(value(5), Some(Object::String(pdfcraft_cos::PdfString::literal(b"Ada".to_vec()))));
+    let value = |n: u32| doc.get(pdfwaraq_cos::ObjRef::new(n, 0)).as_dict().unwrap().get(b"V").cloned();
+    assert_eq!(value(5), Some(Object::String(pdfwaraq_cos::PdfString::literal(b"Ada".to_vec()))));
     assert_eq!(value(6), Some(Object::name("Yes")));
 }
 
@@ -1575,7 +1575,7 @@ fn flattening_removes_an_empty_widget_it_cannot_draw() {
     assert_eq!(flatten(&mut doc, &[0], false, true).unwrap(), 1, "only the field with an appearance is drawn");
     let doc = reopen(&doc);
     let refs = |o: &Object| -> Vec<u32> { doc.resolve(o).as_array().unwrap().iter().filter_map(|f| f.as_ref()).map(|r| r.num).collect() };
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert_eq!(refs(p.dict.get(b"Annots").unwrap()), [9], "only the widget with an inherited value stays on the page");
     let root = doc.root().unwrap();
     let af = doc.resolve(doc.get(root).as_dict().unwrap().get(b"AcroForm").unwrap());
@@ -1599,7 +1599,7 @@ fn flattening_keeps_a_widget_whose_value_is_past_the_parent_limit() {
     let mut doc = build(&objs.iter().map(String::as_str).collect::<Vec<_>>());
     flatten(&mut doc, &[0], false, true).unwrap();
     let doc = reopen(&doc);
-    let annots = pdfcraft_model::pages(&doc)[0].dict.get(b"Annots").map(|a| doc.resolve(a).as_array().map_or(0, Vec::len));
+    let annots = pdfwaraq_model::pages(&doc)[0].dict.get(b"Annots").map(|a| doc.resolve(a).as_array().map_or(0, Vec::len));
     assert_eq!(annots, Some(1), "the widget stays");
 }
 
@@ -1622,7 +1622,7 @@ fn flattening_takes_an_undrawable_reply_with_its_comment() {
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), 1, "the comment is drawn; the reply is not");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert!(!p.dict.contains(b"Annots"), "the comment, its reply and its pop-up are gone");
 }
 
@@ -1655,7 +1655,7 @@ fn flattening_draws_no_reply_and_takes_the_thread_with_its_comment() {
     let n = flatten(&mut doc, &[0], true, false).unwrap();
     assert_eq!(n, 2, "the comment and the group member are drawn; the replies are not");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert!(!p.dict.contains(b"Annots"), "the whole thread, its pop-up and the group member are gone");
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let xo = doc.resolve(res.as_dict().unwrap().get(b"XObject").unwrap());
@@ -1684,7 +1684,7 @@ fn flattening_skips_replies_in_the_question_mark_check_and_keeps_skipped_group_m
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), 1, "flattened, the square drawn");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let left: Vec<u32> = doc.resolve(p.dict.get(b"Annots").unwrap()).as_array().unwrap().iter().filter_map(|f| f.as_ref()).map(|r| r.num).collect();
     assert_eq!(left, [7], "the reply went with the square; the hidden group member stays");
 }
@@ -1716,7 +1716,7 @@ fn flattening_takes_a_thread_three_deep_in_reverse_order_and_a_group_members_rep
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), 2, "the comment and the group member are drawn; no reply is");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert!(!p.dict.contains(b"Annots"), "the three replies and the member's reply go with what they answer");
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let xo = doc.resolve(res.as_dict().unwrap().get(b"XObject").unwrap());
@@ -1747,7 +1747,7 @@ fn flattening_takes_inline_replies_and_popups_with_their_comment() {
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), 1, "only the comment is drawn");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let annots = doc.resolve(p.dict.get(b"Annots").unwrap());
     let left: Vec<String> = annots
         .as_array()
@@ -1786,7 +1786,7 @@ fn flattening_ends_on_replies_whose_irt_loops() {
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, false).unwrap(), 1, "only the comment is drawn");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let left: Vec<u32> = doc.resolve(p.dict.get(b"Annots").unwrap()).as_array().unwrap().iter().filter_map(|f| f.as_ref()).map(|r| r.num).collect();
     assert_eq!(left, [7, 8, 9, 10, 11], "the comment's reply went with it; the looping replies stay");
 }
@@ -1815,7 +1815,7 @@ fn flattening_reads_an_unknown_or_malformed_rt_as_a_reply_and_a_widget_with_irt_
     ]);
     assert_eq!(flatten(&mut doc, &[0], true, true).unwrap(), 2, "the comment and the field are drawn; neither reply is");
     let doc = reopen(&doc);
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     assert!(!p.dict.contains(b"Annots"), "both replies went with the comment, and the field was flattened");
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let xo = doc.resolve(res.as_dict().unwrap().get(b"XObject").unwrap());
@@ -1826,7 +1826,7 @@ fn flattening_reads_an_unknown_or_malformed_rt_as_a_reply_and_a_widget_with_irt_
 
 /// Flattening never makes a `?` permanent: it refuses, changing nothing, a text box without an
 /// appearance whose text Helvetica can't draw (another program's), and a comment or form field
-/// whose appearance PdfCraft drew with `?` (marked `PCUndrawn`). A comment another program drew
+/// whose appearance PDFWaraq drew with `?` (marked `PCUndrawn`). A comment another program drew
 /// with a font that has those characters (an appearance, no mark) flattens as before.
 #[test]
 fn flattening_refuses_what_would_bake_in_question_marks() {
@@ -1844,7 +1844,7 @@ fn flattening_refuses_what_would_bake_in_question_marks() {
         let err = flatten(&mut doc, &[0], comments, fields).unwrap_err().to_string();
         assert!(err.contains(what) && err.contains("page 1") && err.contains("\"欢\" (U+6B22)") && err.contains("nothing was flattened"), "{err}");
         assert_eq!(write_incremental(&doc, &SaveOptions::default()).unwrap(), before, "a refused flatten changes nothing");
-        assert!(pdfcraft_model::pages(&doc)[0].dict.contains(b"Annots"), "the annotation is still there");
+        assert!(pdfwaraq_model::pages(&doc)[0].dict.contains(b"Annots"), "the annotation is still there");
     };
     refused(
         "<< /Type /Annot /Subtype /FreeText /Rect [10 10 150 40] /DA (0 g /Helv 12 Tf) /Contents <FEFF6B228FCE> /F 4 >>",
@@ -1882,7 +1882,7 @@ fn flattening_refuses_what_would_bake_in_question_marks() {
 #[test]
 fn added_items_follow_the_page_user_unit() {
     let mut doc = fixture();
-    let page = pdfcraft_model::pages(&doc)[2].obj;
+    let page = pdfwaraq_model::pages(&doc)[2].obj;
     doc.update_dict(page, |d| d.set(b"UserUnit".to_vec(), Object::Int(2))).unwrap();
     let text = AddedText { rect: [72.0, 600.0, 300.0, 700.0], text: "Scaled".into(), size: 14.0, ..AddedText::default() };
     add_content(&mut doc, 2, &Content::Text(text.clone())).unwrap();
@@ -1912,8 +1912,8 @@ fn added_items_follow_the_page_user_unit() {
 #[test]
 fn added_text_preserves_an_occupied_font_name() {
     let mut doc = fixture();
-    let page = pdfcraft_model::pages(&doc)[2].obj;
-    let original = Object::Ref(pdfcraft_cos::ObjRef::new(8, 0));
+    let page = pdfwaraq_model::pages(&doc)[2].obj;
+    let original = Object::Ref(pdfwaraq_cos::ObjRef::new(8, 0));
     let mut fonts = Dict::new();
     fonts.set(b"PCFHelvetica".to_vec(), original.clone());
     fonts.set(b"PCFHelvetica1".to_vec(), original.clone());
@@ -1927,8 +1927,8 @@ fn added_text_preserves_an_occupied_font_name() {
     .unwrap();
     let original_pixels = |doc: &Document| {
         let bytes = write_incremental(doc, &SaveOptions::default()).unwrap();
-        let mut renderer = pdfcraft_render::PageRenderer::new(Arc::new(bytes), pdfcraft_render::RenderConfig::default());
-        let page = renderer.render(pdfcraft_render::RenderRequest { page: 2, scale: 1.0, ..Default::default() });
+        let mut renderer = pdfwaraq_render::PageRenderer::new(Arc::new(bytes), pdfwaraq_render::RenderConfig::default());
+        let page = renderer.render(pdfwaraq_render::RenderRequest { page: 2, scale: 1.0, ..Default::default() });
         page.rgba[..page.width as usize * 200 * 4].to_vec()
     };
     let before = original_pixels(&doc);
@@ -1939,7 +1939,7 @@ fn added_text_preserves_an_occupied_font_name() {
         text.text = replacement.into();
         update_content(&mut doc, 2, 0, &Content::Text(text.clone())).unwrap();
         doc = reopen(&doc);
-        let p = &pdfcraft_model::pages(&doc)[2];
+        let p = &pdfwaraq_model::pages(&doc)[2];
         let res = doc.resolve(p.dict.get(b"Resources").unwrap());
         let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
         let fonts = fonts.as_dict().unwrap();
@@ -1959,7 +1959,7 @@ fn added_text_preserves_an_occupied_font_name() {
 fn added_text_does_not_reuse_a_helvetica_that_differs() {
     for (key, value) in [("Encoding", Some("MacRomanEncoding")), ("Encoding", None), ("Name", Some("F1"))] {
         let mut doc = fixture();
-        let page = pdfcraft_model::pages(&doc)[2].obj;
+        let page = pdfwaraq_model::pages(&doc)[2].obj;
         let mut other = Dict::new();
         for (key, value) in [("Type", "Font"), ("Subtype", "Type1"), ("BaseFont", "Helvetica"), ("Encoding", "WinAnsiEncoding")] {
             other.set(key.as_bytes().to_vec(), Object::name(value));
@@ -1977,7 +1977,7 @@ fn added_text_does_not_reuse_a_helvetica_that_differs() {
         let text = AddedText { text: "Added".into(), rect: [72.0, 500.0, 300.0, 550.0], ..Default::default() };
         add_content(&mut doc, 2, &Content::Text(text)).unwrap();
         doc = reopen(&doc);
-        let p = &pdfcraft_model::pages(&doc)[2];
+        let p = &pdfwaraq_model::pages(&doc)[2];
         let resources = doc.resolve(p.dict.get(b"Resources").unwrap());
         let fonts = doc.resolve(resources.as_dict().unwrap().get(b"Font").unwrap());
         assert_eq!(fonts.as_dict().unwrap().get(b"PCFHelvetica"), Some(&other), "{key} {value:?}: the page's font stays");
@@ -2001,14 +2001,14 @@ fn added_text_reuses_a_matching_font_whatever_its_key_order() {
 
 fn reuses_indirect_font(entries: [(&str, &str); 4]) {
     let mut doc = fixture();
-    let page = pdfcraft_model::pages(&doc)[2].obj;
+    let page = pdfwaraq_model::pages(&doc)[2].obj;
     let mut matching = Dict::new();
     for (key, value) in entries {
         matching.set(key.as_bytes().to_vec(), Object::name(value));
     }
     let matching = Object::Ref(doc.add(Object::Dict(matching)));
     let mut fonts = Dict::new();
-    fonts.set(b"PCFHelvetica".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(8, 0)));
+    fonts.set(b"PCFHelvetica".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(8, 0)));
     fonts.set(b"PCFHelvetica1".to_vec(), matching.clone());
     let mut resources = Dict::new();
     resources.set(b"Font".to_vec(), Object::Dict(fonts));
@@ -2019,7 +2019,7 @@ fn reuses_indirect_font(entries: [(&str, &str); 4]) {
         text.text = value.into();
         update_content(&mut doc, 2, 0, &Content::Text(text.clone())).unwrap();
         doc = reopen(&doc);
-        let p = &pdfcraft_model::pages(&doc)[2];
+        let p = &pdfwaraq_model::pages(&doc)[2];
         let resources = doc.resolve(p.dict.get(b"Resources").unwrap());
         let fonts = doc.resolve(resources.as_dict().unwrap().get(b"Font").unwrap());
         assert_eq!(fonts.as_dict().unwrap().get(b"PCFHelvetica1"), Some(&matching));
@@ -2045,12 +2045,12 @@ fn added_text_params() -> Dict {
     let mut params = Dict::new();
     params.set(b"Rect".to_vec(), Object::Array([10, 20, 110, 40].into_iter().map(Object::Int).collect()));
     params.set(b"Kind".to_vec(), Object::name("Text"));
-    params.set(b"Text".to_vec(), Object::String(pdfcraft_cos::PdfString::text("Added text")));
+    params.set(b"Text".to_vec(), Object::String(pdfwaraq_cos::PdfString::text("Added text")));
     params.set(b"Size".to_vec(), Object::Int(12));
     params
 }
 
-fn added_image_params(image: pdfcraft_cos::ObjRef) -> Dict {
+fn added_image_params(image: pdfwaraq_cos::ObjRef) -> Dict {
     let mut params = Dict::new();
     params.set(b"Rect".to_vec(), Object::Array([10, 20, 110, 70].into_iter().map(Object::Int).collect()));
     params.set(b"Kind".to_vec(), Object::name("Image"));
@@ -2059,7 +2059,7 @@ fn added_image_params(image: pdfcraft_cos::ObjRef) -> Dict {
 }
 
 fn set_page_contents(doc: &mut Document, contents: Object, user_unit: Option<Object>) {
-    let page = pdfcraft_model::pages(doc)[0].obj;
+    let page = pdfwaraq_model::pages(doc)[0].obj;
     doc.update_dict(page, |dict| {
         dict.set(b"Contents".to_vec(), contents);
         if let Some(user_unit) = user_unit {
@@ -2150,7 +2150,7 @@ fn combined_marker_scan_matches_the_independent_scans() {
     let mut malformed = fixture();
     let indirect_mark = malformed.add(Object::Dict(tagged_dictionary("HeaderFooter", None)));
     let missing_added = tagged_stream(&mut malformed, "Added", None);
-    let invalid_added = tagged_stream(&mut malformed, "Added", Some(Object::String(pdfcraft_cos::PdfString::text("bad params"))));
+    let invalid_added = tagged_stream(&mut malformed, "Added", Some(Object::String(pdfwaraq_cos::PdfString::text("bad params"))));
     let unknown = tagged_stream(&mut malformed, "FutureKind", None);
     let direct_watermark = Object::Dict(tagged_dictionary("Watermark", None));
     let direct_added = Object::Dict(tagged_dictionary("Added", Some(Object::Dict(added_text_params()))));
@@ -2333,7 +2333,7 @@ fn a_hand_edited_ink_reads_back_only_when_it_is_the_stored_colours_look() {
         t
     };
     let read = |entries: &[(&[u8], Object)]| read_text(entries).ink;
-    // As PDFCraft writes it: the ink stands.
+    // As PDFWaraq writes it: the ink stands.
     assert_eq!(read(&[(b"Color", real(&[0.5; 3])), (b"Gray", Object::Real(0.5))]), Some(Ink::Gray(0.5)));
     assert_eq!(read(&[(b"Color", real(&[0.0; 3])), (b"CMYK", real(&[0.0, 0.0, 0.0, 1.0]))]), Some(Ink::Cmyk([0.0, 0.0, 0.0, 1.0])));
     assert_eq!(read(&[(b"Color", real(&[0.0; 3])), (b"CMYK", ink_ref)]), Some(Ink::Cmyk([0.0, 0.0, 0.0, 1.0])), "by reference");
@@ -2414,12 +2414,12 @@ fn an_isolated_item_is_all_that_is_left_on_its_page() {
     assert!(before.contains("(First) Tj") && before.contains("(Second) Tj"), "{before}");
     assert!(isolate_content(&mut doc, 0, 2).is_err(), "no third item");
     assert!(isolate_content(&mut doc, 9, 0).is_err(), "no such page");
-    let page = pdfcraft_model::pages(&doc).swap_remove(0);
+    let page = pdfwaraq_model::pages(&doc).swap_remove(0);
     doc.update_dict(page.obj, |d| d.set(b"Annots".to_vec(), Object::Array(Vec::new()))).unwrap();
     isolate_content(&mut doc, 0, 1).unwrap();
     let after = streams(&doc, 0).join("\n");
     assert!(after.contains("(Second) Tj") && !after.contains("(First) Tj"), "{after}");
-    let page = pdfcraft_model::pages(&doc).swap_remove(0);
+    let page = pdfwaraq_model::pages(&doc).swap_remove(0);
     assert!(page.dict.get(b"Annots").is_none(), "no annotations are drawn over it");
     assert_eq!(list_added(&doc).len(), 1);
 }
@@ -2463,10 +2463,10 @@ fn a_paste_steps_past_copies_of_itself_only() {
     assert_eq!(stuck, [200.0, 0.0, 300.0, 14.4]);
     // An image pasted into another document draws its picture from an object of that document:
     // still a copy, so the next paste steps past it.
-    let image = Content::Image(AddedImage { crop: [0.1, 0.0, 0.0, 0.0], ..AddedImage::new(step(0.0), pdfcraft_cos::ObjRef::new(7, 0)) });
-    let pasted = Content::Image(AddedImage { crop: [0.1, 0.0, 0.0, 0.0], ..AddedImage::new(step(0.0), pdfcraft_cos::ObjRef::new(42, 0)) });
+    let image = Content::Image(AddedImage { crop: [0.1, 0.0, 0.0, 0.0], ..AddedImage::new(step(0.0), pdfwaraq_cos::ObjRef::new(7, 0)) });
+    let pasted = Content::Image(AddedImage { crop: [0.1, 0.0, 0.0, 0.0], ..AddedImage::new(step(0.0), pdfwaraq_cos::ObjRef::new(42, 0)) });
     assert_eq!(paste_place([&pasted], &image, page), step(1.0), "a copy whose picture is stored anew");
-    let turned = Content::Image(AddedImage { rotation: 1, ..AddedImage::new(step(0.0), pdfcraft_cos::ObjRef::new(7, 0)) });
+    let turned = Content::Image(AddedImage { rotation: 1, ..AddedImage::new(step(0.0), pdfwaraq_cos::ObjRef::new(7, 0)) });
     assert_eq!(paste_place([&turned], &image, page), step(0.0), "the same picture turned or cropped otherwise isn't a copy");
 }
 
@@ -2475,10 +2475,10 @@ fn added_arabic_text_is_shaped_in_display_order_and_stays_searchable() {
     let mut doc = fixture();
     let text =
         AddedText { rect: [72.0, 600.0, 400.0, 700.0], text: "مرحبا World".into(), size: 14.0, align: Align::Right, ..AddedText::default() };
-    if pdfcraft_fonts::document_arabic_font().is_none() {
-        eprintln!("skipping the Arabic drawing checks: built without a craft-fonts Arab face (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_arabic_font().is_none() {
+        eprintln!("skipping the Arabic drawing checks: built without a waraq-fonts Arab face (set WARAQ_FONTS_DIR)");
         let err = add_content(&mut doc, 0, &Content::Text(text)).unwrap_err();
-        assert!(matches!(&err, EditError::Invalid(m) if m.contains("CRAFT_FONTS_DIR")), "{err:?}");
+        assert!(matches!(&err, EditError::Invalid(m) if m.contains("WARAQ_FONTS_DIR")), "{err:?}");
         assert!(!doc.is_modified(), "nothing is written when the font is missing");
         return;
     }
@@ -2501,7 +2501,7 @@ fn added_arabic_text_is_shaped_in_display_order_and_stays_searchable() {
     let arabic_x = x_before(item, item[arabic_at..].find(" Tj").unwrap() + arabic_at);
     assert!(latin_x < arabic_x, "{item}");
     // The Arabic glyphs come from Type 3 fonts whose ToUnicode maps give back each letter.
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().unwrap().clone();
     let arabic: Vec<_> = fonts.iter().filter(|(k, _)| k.starts_with(b"PCAr")).map(|(_, v)| doc.resolve(v).as_dict().unwrap().clone()).collect();
@@ -2526,8 +2526,8 @@ fn added_hebrew_text_is_drawn_right_to_left_and_stays_searchable() {
         align: Align::Right,
         ..AddedText::default()
     };
-    if pdfcraft_fonts::document_hebrew_font(false).is_none() {
-        eprintln!("skipping the Hebrew drawing checks: built without a craft-fonts Hebr face (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_hebrew_font(false).is_none() {
+        eprintln!("skipping the Hebrew drawing checks: built without a waraq-fonts Hebr face (set WARAQ_FONTS_DIR)");
         assert_eq!(first_undrawable(&text), Some('ש'));
         let err = add_content(&mut doc, 0, &Content::Text(text)).unwrap_err();
         assert!(matches!(&err, EditError::Invalid(m) if m.contains("U+05E9")), "{err:?}");
@@ -2539,7 +2539,7 @@ fn added_hebrew_text_is_drawn_right_to_left_and_stays_searchable() {
     // Points stay on their letters; a Hebrew line in an Arabic item and Arabic in a Hebrew one.
     for other in ["שָׁלוֹם", "שלום مرحبا"] {
         let other = AddedText { text: other.into(), rect: [72.0, 500.0, 400.0, 520.0], ..text.clone() };
-        if other.text.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) && pdfcraft_fonts::document_arabic_font().is_none() {
+        if other.text.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) && pdfwaraq_fonts::document_arabic_font().is_none() {
             continue;
         }
         add_content(&mut doc, 0, &Content::Text(other)).unwrap();
@@ -2564,7 +2564,7 @@ fn added_hebrew_text_is_drawn_right_to_left_and_stays_searchable() {
     assert!(item.contains(&format!("/ActualText <FEFF{logical}>")), "{item}");
     // The Hebrew glyphs come from a Type 3 font named after the face, whose ToUnicode map gives
     // back each letter.
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().unwrap().clone();
     let shaped: Vec<_> = fonts.iter().filter(|(k, _)| k.starts_with(b"PCAr")).map(|(_, v)| doc.resolve(v).as_dict().unwrap().clone()).collect();
@@ -2588,8 +2588,8 @@ fn added_hebrew_text_is_drawn_right_to_left_and_stays_searchable() {
 fn added_greek_text_is_drawn_with_the_embedded_face() {
     let mut doc = fixture();
     let text = AddedText { rect: [72.0, 600.0, 400.0, 700.0], text: "Καλημέρα".into(), size: 14.0, ..AddedText::default() };
-    if pdfcraft_fonts::document_latin_fonts(false).is_empty() {
-        eprintln!("skipping the Greek drawing checks: built without a craft-fonts Latin face (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_latin_fonts(false).is_empty() {
+        eprintln!("skipping the Greek drawing checks: built without a waraq-fonts Latin face (set WARAQ_FONTS_DIR)");
         let err = add_content(&mut doc, 0, &Content::Text(text)).unwrap_err();
         assert!(err.to_string().contains("U+039A"), "{err}");
         assert!(!doc.is_modified(), "nothing is written when the font is missing");
@@ -2609,7 +2609,7 @@ fn added_greek_text_is_drawn_with_the_embedded_face() {
     assert!(item.contains("Tf"), "the embedded face is set: {item}");
     // The embedded face is a real embedded font (a FontFile in its descriptor) that maps its
     // codes to Greek — not the WinAnsi standard font (Type 1).
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().unwrap().clone();
     let font = fonts
@@ -2630,8 +2630,8 @@ fn added_greek_text_is_drawn_with_the_embedded_face() {
 fn added_mixed_hebrew_greek_text_draws_greek_with_the_embedded_face() {
     let mut doc = fixture();
     let text = AddedText { rect: [72.0, 600.0, 400.0, 700.0], text: "שלום Καλημέρα".into(), size: 14.0, ..AddedText::default() };
-    let hebrew = pdfcraft_fonts::document_hebrew_font(false).is_some();
-    let latin = !pdfcraft_fonts::document_latin_fonts(false).is_empty();
+    let hebrew = pdfwaraq_fonts::document_hebrew_font(false).is_some();
+    let latin = !pdfwaraq_fonts::document_latin_fonts(false).is_empty();
     if !hebrew || !latin {
         eprintln!("skipping the mixed Hebrew+Greek drawing checks: built without a Hebrew ({hebrew}) or Inter ({latin}) face");
         return;
@@ -2649,7 +2649,7 @@ fn added_mixed_hebrew_greek_text_draws_greek_with_the_embedded_face() {
     assert!(item.contains("PCAr"), "the Hebrew is drawn with the shaped face: {item}");
     assert!(!item.contains("(??????"), "the Greek is not WinAnsi placeholders: {item}");
     // The embedded face maps its codes to Greek.
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().unwrap().clone();
     let font = fonts
@@ -2665,7 +2665,7 @@ fn added_mixed_hebrew_greek_text_draws_greek_with_the_embedded_face() {
 
 /// The base font of each `PCFull*` resource on page 0, by resource name.
 fn embedded_faces_by_resource(doc: &Document) -> std::collections::BTreeMap<String, String> {
-    let p = &pdfcraft_model::pages(doc)[0];
+    let p = &pdfwaraq_model::pages(doc)[0];
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().unwrap().clone();
     fonts
@@ -2683,8 +2683,8 @@ fn embedded_faces_by_resource(doc: &Document) -> std::collections::BTreeMap<Stri
 #[test]
 fn a_second_greek_item_does_not_repoint_the_first_items_embedded_face() {
     let mut doc = fixture();
-    if pdfcraft_fonts::document_latin_fonts(false).is_empty() {
-        eprintln!("skipping: built without a craft-fonts Latin face (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_latin_fonts(false).is_empty() {
+        eprintln!("skipping: built without a waraq-fonts Latin face (set WARAQ_FONTS_DIR)");
         return;
     }
     let first = AddedText { rect: [72.0, 600.0, 400.0, 700.0], text: "Καλημέρα".into(), size: 14.0, ..AddedText::default() };
@@ -2697,8 +2697,8 @@ fn a_second_greek_item_does_not_repoint_the_first_items_embedded_face() {
     for (name, base) in &before {
         assert_eq!(after.get(name), Some(base), "the first item's /{name} still resolves to its own face: {before:?} -> {after:?}");
     }
-    let regular = pdfcraft_fonts::document_latin_fonts(false).into_iter().next().map(|f| f.bytes);
-    let bold = pdfcraft_fonts::document_latin_fonts(true).into_iter().next().map(|f| f.bytes);
+    let regular = pdfwaraq_fonts::document_latin_fonts(false).into_iter().next().map(|f| f.bytes);
+    let bold = pdfwaraq_fonts::document_latin_fonts(true).into_iter().next().map(|f| f.bytes);
     if regular != bold {
         assert_eq!(after.len(), before.len() + 1, "a different face gets its own resource: {before:?} -> {after:?}");
     }
@@ -2710,13 +2710,13 @@ fn odd_hebrew_text_never_panics() {
     let long = "שלום עולם ".repeat(2_000);
     for s in ["\u{202E}ש\u{05B8}\u{05B8} (]", "\u{05B8}", "א\u{200F}\u{2067}b\u{2069}", "א\n\nב\tc", "׳״ 456", long.as_str()] {
         let r = add_content(&mut doc, 0, &Content::Text(AddedText { rect: [0.0, 800.0, 300.0, 780.0], text: s.into(), ..AddedText::default() }));
-        assert_eq!(r.is_ok(), pdfcraft_fonts::document_hebrew_font(false).is_some(), "{:?}: {r:?}", s.chars().take(12).collect::<String>());
+        assert_eq!(r.is_ok(), pdfwaraq_fonts::document_hebrew_font(false).is_some(), "{:?}: {r:?}", s.chars().take(12).collect::<String>());
     }
 }
 
 /// The `PCAr` font names in page `page`'s resources.
 fn arabic_font_names(doc: &Document, page: usize) -> Vec<String> {
-    let p = &pdfcraft_model::pages(doc)[page];
+    let p = &pdfwaraq_model::pages(doc)[page];
     let Some(res) = p.dict.get(b"Resources").map(|r| doc.resolve(r)) else { return vec![] };
     let Some(fonts) = res.as_dict().and_then(|r| r.get(b"Font")).map(|f| doc.resolve(f)) else { return vec![] };
     fonts.as_dict().unwrap().iter().map(|(k, _)| String::from_utf8_lossy(k).into_owned()).filter(|k| k.starts_with("PCAr")).collect()
@@ -2726,7 +2726,7 @@ fn arabic_font_names(doc: &Document, page: usize) -> Vec<String> {
 /// The page's own content stream also has a `Tj`, so the added stream is found by tag, not by
 /// searching for `Tj`.
 fn added_stream(doc: &Document, page: usize) -> Option<String> {
-    let p = &pdfcraft_model::pages(doc)[page];
+    let p = &pdfwaraq_model::pages(doc)[page];
     let c = p.dict.get(b"Contents").cloned()?;
     let resolved = doc.resolve(&c);
     let list = match resolved.as_ref() {
@@ -2751,7 +2751,7 @@ fn font_has_font_file(doc: &Document, font: &Dict) -> bool {
 fn arabic_items_keep_their_own_fonts_through_saves_updates_and_deletes() {
     let mut doc = fixture();
     let text = AddedText { rect: [72.0, 600.0, 400.0, 700.0], text: "مرحبا".into(), size: 14.0, ..AddedText::default() };
-    if pdfcraft_fonts::document_arabic_font().is_none() {
+    if pdfwaraq_fonts::document_arabic_font().is_none() {
         // An item that already holds Arabic (stored by an older version, drawn as "?") can still
         // be moved and retyped without the face.
         add_content(&mut doc, 0, &Content::Text(AddedText { text: "x".into(), ..text.clone() })).unwrap();
@@ -2767,13 +2767,13 @@ fn arabic_items_keep_their_own_fonts_through_saves_updates_and_deletes() {
     }
     let mut res = Dict::new();
     res.set(b"Font".to_vec(), Object::Dict(taken));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| d.set(b"Resources".to_vec(), Object::Dict(res))).unwrap();
     add_content(&mut doc, 0, &Content::Text(text.clone())).unwrap();
     add_content(&mut doc, 0, &Content::Text(AddedText { text: "شكرا".into(), rect: [72.0, 500.0, 400.0, 520.0], ..text.clone() })).unwrap();
     let names = arabic_font_names(&doc, 0);
     assert_eq!(names.len(), 1_999 + 2, "nothing replaced");
-    let p = &pdfcraft_model::pages(&doc)[0];
+    let p = &pdfwaraq_model::pages(&doc)[0];
     let fonts = doc.resolve(p.dict.get(b"Resources").unwrap()).as_dict().unwrap().get(b"Font").cloned().unwrap();
     let fonts = doc.resolve(&fonts).as_dict().unwrap().clone();
     assert_eq!(fonts.iter().filter(|(_, v)| v.as_name() == Some(&b"Taken"[..])).count(), 1_999);
@@ -2804,7 +2804,7 @@ fn odd_arabic_text_never_panics() {
     let long = "بسم الله ".repeat(2_000);
     for s in ["\u{202E}ب\u{064B}\u{064B} (]", "\u{064B}", "ا\u{200F}\u{2067}b\u{2069}", "ا\n\nب\tc", "ﷺ ١٢٣ 456", long.as_str()] {
         let r = add_content(&mut doc, 0, &Content::Text(AddedText { rect: [0.0, 800.0, 300.0, 780.0], text: s.into(), ..AddedText::default() }));
-        assert_eq!(r.is_ok(), pdfcraft_fonts::document_arabic_font().is_some(), "{:?}: {r:?}", s.chars().take(12).collect::<String>());
+        assert_eq!(r.is_ok(), pdfwaraq_fonts::document_arabic_font().is_some(), "{:?}: {r:?}", s.chars().take(12).collect::<String>());
     }
     // U+2029 and U+0085 (paragraph and line separators) have no WinAnsi code, so the standard font
     // would draw them as `?`: refused, by name, rather than written (#125). Laying it out still
@@ -2815,11 +2815,11 @@ fn odd_arabic_text_never_panics() {
         &Content::Text(AddedText { rect: [0.0, 800.0, 300.0, 780.0], text: "ا\u{2029}ب\rc\u{85}د\n".into(), ..AddedText::default() }),
     );
     assert!(r.is_err(), "{r:?}");
-    if pdfcraft_fonts::document_arabic_font().is_some() {
+    if pdfwaraq_fonts::document_arabic_font().is_some() {
         assert!(matches!(&r, Err(EditError::Invalid(m)) if m.contains("U+2029") || m.contains("U+0085")), "{r:?}");
     }
     // A character the face lacks is an error that names it, not a box or a crash.
-    if pdfcraft_fonts::document_arabic_font().is_some() && !pdfcraft_fonts::arabic_has('\u{FDFD}') {
+    if pdfwaraq_fonts::document_arabic_font().is_some() && !pdfwaraq_fonts::arabic_has('\u{FDFD}') {
         let r = add_content(
             &mut doc,
             0,
@@ -2876,7 +2876,7 @@ fn edit_lines_in_a_type3_font_are_as_high_as_their_glyphs() {
             let mut doc = text_page(&format!("BT /T3 0.1 Tf 1 0 0 {flip} 72 700 Tm (aa) Tj 1 0 0 {flip} 72 692 Tm (aa) Tj ET"));
             let glyph = doc.add(Object::Stream(Stream::from_raw(Dict::new(), b"60 0 0 -20 60 50 d1 0 -20 60 70 re f".to_vec())));
             let font = doc.add(
-                pdfcraft_cos::parse_indirect(
+                pdfwaraq_cos::parse_indirect(
                     format!(
                         "1 0 obj << /Type /Font /Subtype /Type3 /FontMatrix [{matrix}] /FontBBox {bbox} /FirstChar 97 /LastChar 97 /Widths [60] /Encoding << /Differences [97 /a] >> /CharProcs << /a {} 0 R >> >> endobj",
                         glyph.num
@@ -2888,7 +2888,7 @@ fn edit_lines_in_a_type3_font_are_as_high_as_their_glyphs() {
                 .unwrap()
                 .1,
             );
-            let p = pdfcraft_model::pages(&doc)[0].obj;
+            let p = pdfwaraq_model::pages(&doc)[0].obj;
             doc.update_dict(p, |d| {
                 d.set(
                     b"Resources".to_vec(),
@@ -3003,7 +3003,7 @@ fn tracked_text_positions_do_not_count_character_spacing_twice() {
             let mut x = 72.0;
             for c in expected.chars() {
                 content.push_str(&format!("1 0 0 1 {x:.4} 700 Tm ({c}) Tj "));
-                x += pdfcraft_fonts::helvetica_width(&c.to_string(), 10.0) + 2.0001;
+                x += pdfwaraq_fonts::helvetica_width(&c.to_string(), 10.0) + 2.0001;
             }
             content.push_str("ET Q");
             let doc = text_page(&content);
@@ -3091,18 +3091,18 @@ fn descriptor_text_page() -> Document {
     Document::open(Arc::new(out)).unwrap()
 }
 
-/// The Japanese fallback face comes from craft-fonts, an optional build input.
-fn without_craft_fonts(test: &str) -> bool {
-    if pdfcraft_fonts::document_japanese_font().is_some() {
+/// The Japanese fallback face comes from waraq-fonts, an optional build input.
+fn without_waraq_fonts(test: &str) -> bool {
+    if pdfwaraq_fonts::document_japanese_font().is_some() {
         return false;
     }
-    eprintln!("skipping {test}: built without craft-fonts (set CRAFT_FONTS_DIR to run it)");
+    eprintln!("skipping {test}: built without waraq-fonts (set WARAQ_FONTS_DIR to run it)");
     true
 }
 
 #[test]
 fn japanese_line_uses_unicode_type3_fallback() {
-    if without_craft_fonts("japanese_line_uses_unicode_type3_fallback") {
+    if without_waraq_fonts("japanese_line_uses_unicode_type3_fallback") {
         return;
     }
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
@@ -3118,15 +3118,15 @@ fn japanese_line_uses_unicode_type3_fallback() {
 
 fn styled_text_page(base: &str) -> Document {
     let mut doc = text_page("BT /F1 12 Tf 72 700 Td (Original) Tj ET");
-    let r = pdfcraft_cos::ObjRef::new(5, 0);
+    let r = pdfwaraq_cos::ObjRef::new(5, 0);
     let mut font = doc.get(r).as_dict().unwrap().clone();
-    font.set(b"BaseFont".to_vec(), pdfcraft_cos::Object::name(base));
-    doc.set(r, pdfcraft_cos::Object::Dict(font));
+    font.set(b"BaseFont".to_vec(), pdfwaraq_cos::Object::name(base));
+    doc.set(r, pdfwaraq_cos::Object::Dict(font));
     doc
 }
 
 fn fallback_paths(doc: &Document) -> Vec<Vec<u8>> {
-    let p = pdfcraft_model::pages(doc).swap_remove(0);
+    let p = pdfwaraq_model::pages(doc).swap_remove(0);
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
     let font = doc.resolve(fonts.as_dict().unwrap().get(b"PCJp").unwrap());
@@ -3136,7 +3136,7 @@ fn fallback_paths(doc: &Document) -> Vec<Vec<u8>> {
         .unwrap()
         .iter()
         .map(|(_, object)| match &*doc.resolve(object) {
-            pdfcraft_cos::Object::Stream(s) => s.decoded().unwrap(),
+            pdfwaraq_cos::Object::Stream(s) => s.decoded().unwrap(),
             other => panic!("expected a glyph stream, got {other:?}"),
         })
         .collect()
@@ -3144,7 +3144,7 @@ fn fallback_paths(doc: &Document) -> Vec<Vec<u8>> {
 
 #[test]
 fn japanese_line_fallback_uses_real_source_family_and_weight() {
-    if without_craft_fonts("japanese_line_fallback_uses_real_source_family_and_weight") {
+    if without_waraq_fonts("japanese_line_fallback_uses_real_source_family_and_weight") {
         return;
     }
     let mut sans = styled_text_page("Helvetica");
@@ -3155,7 +3155,7 @@ fn japanese_line_fallback_uses_real_source_family_and_weight() {
     text::replace_line(&mut bold, 0, 0, replacement).unwrap();
     text::replace_line(&mut serif, 0, 0, replacement).unwrap();
     assert_ne!(fallback_paths(&sans), fallback_paths(&serif), "sans source must not use Mincho outlines");
-    if pdfcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
+    if pdfwaraq_fonts::WARAQ_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
         assert_ne!(fallback_paths(&sans), fallback_paths(&bold), "bold must change the actual glyph paths");
     }
     for doc in [&sans, &bold, &serif] {
@@ -3165,7 +3165,7 @@ fn japanese_line_fallback_uses_real_source_family_and_weight() {
 
 #[test]
 fn japanese_paragraph_fallback_honors_requested_family_and_weight() {
-    if without_craft_fonts("japanese_paragraph_fallback_honors_requested_family_and_weight") {
+    if without_waraq_fonts("japanese_paragraph_fallback_honors_requested_family_and_weight") {
         return;
     }
     let replacement = "見本商会　御中";
@@ -3190,7 +3190,7 @@ fn japanese_paragraph_fallback_honors_requested_family_and_weight() {
     )
     .unwrap();
     assert_ne!(fallback_paths(&regular), fallback_paths(&serif), "requested serif must change actual outlines");
-    if pdfcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
+    if pdfwaraq_fonts::WARAQ_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
         assert_ne!(fallback_paths(&regular), fallback_paths(&bold), "requested bold must change actual outlines");
         let mut source_bold = styled_text_page("Helvetica-Bold");
         text::replace_block(&mut source_bold, 0, 0, replacement).unwrap();
@@ -3203,11 +3203,11 @@ fn japanese_paragraph_fallback_honors_requested_family_and_weight() {
 
 #[test]
 fn japanese_fallback_reports_the_face_after_save_and_reopen() {
-    if without_craft_fonts("japanese_fallback_reports_the_face_after_save_and_reopen") {
+    if without_waraq_fonts("japanese_fallback_reports_the_face_after_save_and_reopen") {
         return;
     }
     // F2 is (a subset of) Arial: a regular sans face, so the fallback is the regular Gothic.
-    let face = pdfcraft_fonts::document_japanese_font_for_style(false, false).unwrap();
+    let face = pdfwaraq_fonts::document_japanese_font_for_style(false, false).unwrap();
     let expected = format!("{}-{}", face.family, face.style).replace(' ', "");
     for paragraph in [false, true] {
         let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
@@ -3229,7 +3229,7 @@ fn japanese_fallback_reports_the_face_after_save_and_reopen() {
 #[test]
 #[ignore = "manual mixed-script rewrite timing probe; run with --ignored --nocapture"]
 fn mixed_script_paragraph_rewrite_timing_probe() {
-    assert!(pdfcraft_fonts::document_japanese_font().is_some(), "the timing probe requires the release-pinned craft-fonts input");
+    assert!(pdfwaraq_fonts::document_japanese_font().is_some(), "the timing probe requires the release-pinned waraq-fonts input");
     for (repeats, width) in [(32, 480.0), (512, 480.0), (2048, 480.0), (512, 14_400.0)] {
         let draft = "The quick brown fox шалом ".repeat(repeats);
         let mut samples = Vec::new();
@@ -3256,7 +3256,7 @@ fn mixed_script_paragraph_rewrite_timing_probe() {
 
 #[test]
 fn mixed_script_source_measurements_are_bounded_by_distinct_characters() {
-    if without_craft_fonts("mixed_script_source_measurements_are_bounded_by_distinct_characters") {
+    if without_waraq_fonts("mixed_script_source_measurements_are_bounded_by_distinct_characters") {
         return;
     }
     for resource in ["F1", "F2"] {
@@ -3277,13 +3277,13 @@ fn mixed_script_source_measurements_are_bounded_by_distinct_characters() {
 
 #[test]
 fn mixed_script_cached_widths_follow_each_rewrite_state() {
-    if without_craft_fonts("mixed_script_cached_widths_follow_each_rewrite_state") {
+    if without_waraq_fonts("mixed_script_cached_widths_follow_each_rewrite_state") {
         return;
     }
     let draft = "ab шалом ab шалом ab шалом ab";
     for (resource, size, spacing, scale) in [("F2", 12.0, 0.0, 100.0), ("F1", 18.0, 1.25, 80.0), ("F2", 18.0, 1.25, 80.0), ("F1", 12.0, 0.0, 100.0)] {
         let mut doc = text_page(&format!("BT /{resource} 12 Tf 5 Tw 72 700 Td (ab) Tj ET"));
-        let original_font = doc.get(pdfcraft_cos::ObjRef::new(if resource == "F1" { 5 } else { 6 }, 0)).as_ref().clone();
+        let original_font = doc.get(pdfwaraq_cos::ObjRef::new(if resource == "F1" { 5 } else { 6 }, 0)).as_ref().clone();
         let style = text::BlockStyle {
             size: Some(size),
             width: Some(120.0),
@@ -3295,12 +3295,12 @@ fn mixed_script_cached_widths_follow_each_rewrite_state() {
         };
         text::rewrite_block(&mut doc, 0, 0, Some(draft), &style).unwrap();
         let doc = reopen(&doc);
-        assert_eq!(doc.get(pdfcraft_cos::ObjRef::new(if resource == "F1" { 5 } else { 6 }, 0)).as_ref(), &original_font);
+        assert_eq!(doc.get(pdfwaraq_cos::ObjRef::new(if resource == "F1" { 5 } else { 6 }, 0)).as_ref(), &original_font);
         let lines = text::text_lines(&doc, 0).unwrap();
         assert_eq!(text::text_blocks(&doc, 0).unwrap()[0].text.split_whitespace().collect::<Vec<_>>(), draft.split_whitespace().collect::<Vec<_>>());
-        let page = pdfcraft_model::pages(&doc).remove(0);
+        let page = pdfwaraq_model::pages(&doc).remove(0);
         let fonts = doc.dict(doc.dict(page.dict.get(b"Resources").unwrap()).unwrap().get(b"Font").unwrap()).unwrap();
-        let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
         let underlines: Vec<_> = ops.iter().filter(|op| op.is("m") || op.is("l")).collect();
         let rows: Vec<_> = lines.chunk_by(|a, b| (a.origin_baseline() - b.origin_baseline()).abs() < 0.001).collect();
         assert!(rows.len() > 1, "the cache must also be used while wrapping");
@@ -3313,7 +3313,7 @@ fn mixed_script_cached_widths_follow_each_rewrite_state() {
                     if line.text.chars().any(|ch| ch.is_ascii_alphabetic()) {
                         assert_eq!(line.font, resource);
                     }
-                    let m = pdfcraft_fonts::pdf::Metrics::from_dict(&doc, &doc.dict(fonts.get(line.font.as_bytes()).unwrap()).unwrap());
+                    let m = pdfwaraq_fonts::pdf::Metrics::from_dict(&doc, &doc.dict(fonts.get(line.font.as_bytes()).unwrap()).unwrap());
                     let bytes = m.encode(&line.text).unwrap_or_else(|| panic!("saved font {} cannot encode {line:?}", m.base_font));
                     m.codes(&bytes).iter().map(|(code, _)| m.width(*code) * size + spacing).sum::<f64>() * scale / 100.0
                 })
@@ -3333,17 +3333,17 @@ fn mixed_script_cached_widths_follow_each_rewrite_state() {
 
 #[test]
 fn mixed_script_paragraph_keeps_the_source_font_without_an_explicit_line_break() {
-    if without_craft_fonts("mixed_script_paragraph_keeps_the_source_font_without_an_explicit_line_break") {
+    if without_waraq_fonts("mixed_script_paragraph_keeps_the_source_font_without_an_explicit_line_break") {
         return;
     }
     let original = "The quick brown fox jumps over the lazy dog";
     let ending = "and keeps running through the long field.";
     let draft = format!("{original} шалом {ending}");
     let mut doc = text_page(&format!("BT /F1 12 Tf 14.4 TL 72 700 Td ({original}) Tj T* ({ending}) Tj ET"));
-    let font = doc.get(pdfcraft_cos::ObjRef::new(5, 0)).as_ref().clone();
+    let font = doc.get(pdfwaraq_cos::ObjRef::new(5, 0)).as_ref().clone();
     text::replace_block(&mut doc, 0, 0, &draft).unwrap();
     let doc = reopen(&doc);
-    assert_eq!(doc.get(pdfcraft_cos::ObjRef::new(5, 0)).as_ref(), &font);
+    assert_eq!(doc.get(pdfwaraq_cos::ObjRef::new(5, 0)).as_ref(), &font);
     let lines = text::text_lines(&doc, 0).unwrap();
     assert!(lines.iter().any(|l| l.base_font == "Helvetica" && l.text.contains("The quick brown fox")), "{lines:#?}");
     for line in &lines {
@@ -3359,18 +3359,18 @@ fn mixed_script_paragraph_keeps_the_source_font_without_an_explicit_line_break()
 
 #[test]
 fn mixed_script_subset_spaces_remain_extractable_after_saving() {
-    if without_craft_fonts("mixed_script_subset_spaces_remain_extractable_after_saving") {
+    if without_waraq_fonts("mixed_script_subset_spaces_remain_extractable_after_saving") {
         return;
     }
     for (resource, draft) in [("F2", "ab шалом ab"), ("F2", "шалом ab"), ("F2", "ab шалом"), ("F1", "ab шалом ab")] {
         for align in [added::Align::Left, added::Align::Center, added::Align::Right] {
             let mut doc = text_page(&format!("BT /{resource} 12 Tf 72 700 Td (ab) Tj ET"));
-            let font_id = pdfcraft_cos::ObjRef::new(if resource == "F2" { 6 } else { 5 }, 0);
+            let font_id = pdfwaraq_cos::ObjRef::new(if resource == "F2" { 6 } else { 5 }, 0);
             let original_font = doc.get(font_id).as_ref().clone();
             let style =
                 text::BlockStyle { width: Some(300.0), align: Some(align), char_spacing: Some(1.25), scale: Some(80.0), ..Default::default() };
             text::rewrite_block(&mut doc, 0, 0, Some(draft), &style).unwrap();
-            for bytes in [write_full(&doc, &Default::default()).unwrap(), pdfcraft_cos::write_incremental(&doc, &Default::default()).unwrap()] {
+            for bytes in [write_full(&doc, &Default::default()).unwrap(), pdfwaraq_cos::write_incremental(&doc, &Default::default()).unwrap()] {
                 let saved = Document::open(Arc::new(bytes)).unwrap();
                 let lines = text::text_lines(&saved, 0).unwrap();
                 let decoded: String = lines.iter().map(|line| line.text.as_str()).collect();
@@ -3398,7 +3398,7 @@ fn mixed_script_row_alignment_is_refused_without_changes() {
 
 #[test]
 fn mixed_script_runs_use_source_and_fallback_advances_for_alignment() {
-    if without_craft_fonts("mixed_script_runs_use_source_and_fallback_advances_for_alignment") {
+    if without_waraq_fonts("mixed_script_runs_use_source_and_fallback_advances_for_alignment") {
         return;
     }
     for (resource, prefix, suffix) in [("F1", "abc", "def"), ("F2", "ab", "ab"), ("F1", "abc ", "def")] {
@@ -3417,7 +3417,7 @@ fn mixed_script_runs_use_source_and_fallback_advances_for_alignment() {
         let lines = text::text_lines(&doc, 0).unwrap();
         assert_eq!(text::text_blocks(&doc, 0).unwrap()[0].text, draft);
         assert_eq!((lines[0].font.as_str(), lines[2].font.as_str()), (resource, resource));
-        let page = pdfcraft_model::pages(&doc).remove(0);
+        let page = pdfwaraq_model::pages(&doc).remove(0);
         let resources = doc.dict(page.dict.get(b"Resources").unwrap()).unwrap();
         let fonts = doc.dict(resources.get(b"Font").unwrap()).unwrap();
         let advances: Vec<f64> = lines
@@ -3425,7 +3425,7 @@ fn mixed_script_runs_use_source_and_fallback_advances_for_alignment() {
             .zip([prefix, "шалом", suffix])
             .map(|(line, part)| {
                 let font = doc.dict(fonts.get(line.font.as_bytes()).unwrap()).unwrap();
-                let m = pdfcraft_fonts::pdf::Metrics::from_dict(&doc, &font);
+                let m = pdfwaraq_fonts::pdf::Metrics::from_dict(&doc, &font);
                 let bytes = m.encode(part).unwrap();
                 (m.codes(&bytes).iter().map(|(c, _)| m.width(*c) * 12.0).sum::<f64>() + part.chars().count() as f64 * 1.25) * 0.8
             })
@@ -3441,7 +3441,7 @@ fn mixed_script_runs_use_source_and_fallback_advances_for_alignment() {
 #[test]
 fn mixed_script_paragraph_batches_only_missing_glyphs_and_refuses_atomically() {
     let mut doc = text_page("BT /F1 12 Tf 72 700 Td (Latin text) Tj ET");
-    // Cyrillic also uses bundled Inter in builds without craft-fonts.
+    // Cyrillic also uses bundled Inter in builds without waraq-fonts.
     text::rewrite_block_with_limit(&mut doc, 0, 0, Some("Latin шалом text"), &Default::default(), 2).unwrap();
     assert_eq!(page_font_programs(&doc).iter().filter(|(subtype, _)| subtype == b"Type3").count(), 3);
     let before = write_full(&doc, &Default::default()).unwrap();
@@ -3451,12 +3451,12 @@ fn mixed_script_paragraph_batches_only_missing_glyphs_and_refuses_atomically() {
 
 #[test]
 fn cyrillic_in_a_serif_line_falls_back_to_a_face_that_has_it() {
-    if without_craft_fonts("cyrillic_in_a_serif_line_falls_back_to_a_face_that_has_it") {
+    if without_waraq_fonts("cyrillic_in_a_serif_line_falls_back_to_a_face_that_has_it") {
         return;
     }
     let replacement = "Привет, world";
-    let has_all = |f: &pdfcraft_fonts::EmbeddedFace| replacement.chars().all(|ch| pdfcraft_fonts::japanese_glyph_from(f, ch).is_ok());
-    if !pdfcraft_fonts::CRAFT_FONTS.iter().any(|f| f.has_script("Jpan") && has_all(f)) {
+    let has_all = |f: &pdfwaraq_fonts::EmbeddedFace| replacement.chars().all(|ch| pdfwaraq_fonts::japanese_glyph_from(f, ch).is_ok());
+    if !pdfwaraq_fonts::WARAQ_FONTS.iter().any(|f| f.has_script("Jpan") && has_all(f)) {
         eprintln!("skipping: no Japanese fallback face has Cyrillic");
         return;
     }
@@ -3483,12 +3483,12 @@ fn mixed_source_subset_without_space_keeps_fallback_runs_after_reopen() {
     let draft = "a қ b a қ b";
     for align in [added::Align::Left, added::Align::Center, added::Align::Justify] {
         let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
-        let original = doc.get(pdfcraft_cos::ObjRef::new(6, 0)).as_ref().clone();
+        let original = doc.get(pdfwaraq_cos::ObjRef::new(6, 0)).as_ref().clone();
         let style = text::BlockStyle { width: Some(36.0), align: Some(align), char_spacing: Some(1.25), scale: Some(80.0), ..Default::default() };
         text::rewrite_block(&mut doc, 0, 0, Some(draft), &style).unwrap();
         let doc = reopen(&doc);
         assert_eq!(text::text_blocks(&doc, 0).unwrap()[0].text, draft);
-        assert_eq!(doc.get(pdfcraft_cos::ObjRef::new(6, 0)).as_ref(), &original);
+        assert_eq!(doc.get(pdfwaraq_cos::ObjRef::new(6, 0)).as_ref(), &original);
         let lines = text::text_lines(&doc, 0).unwrap();
         assert!(lines.iter().any(|line| line.text.contains('a') && line.font == "F2"));
         assert!(lines.iter().any(|line| line.text.contains('b') && line.font == "F2"));
@@ -3497,9 +3497,9 @@ fn mixed_source_subset_without_space_keeps_fallback_runs_after_reopen() {
     }
 }
 
-/// #2593: the craft-fonts faces are Japanese, and part of the Cyrillic (Uzbek қ ғ ҳ, Kazakh ә ө ү
+/// #2593: the waraq-fonts faces are Japanese, and part of the Cyrillic (Uzbek қ ғ ҳ, Kazakh ә ө ү
 /// ұ һ) is in none of them. The bundled Inter face has it, so the replacement is written instead of
-/// being refused, and a build without craft-fonts can do it too.
+/// being refused, and a build without waraq-fonts can do it too.
 #[test]
 fn uzbek_and_kazakh_cyrillic_use_the_bundled_latin_face() {
     for replacement in ["The quick brown fox jumps over the lazy dog қизил", "әже", "ўзбекча ғўза"] {
@@ -3534,11 +3534,11 @@ fn uzbek_and_kazakh_cyrillic_use_the_bundled_latin_face() {
 /// face it was drawn with before the bundled Latin face was added.
 #[test]
 fn cyrillic_the_japanese_faces_carry_keeps_them() {
-    if without_craft_fonts("cyrillic_the_japanese_faces_carry_keeps_them") {
+    if without_waraq_fonts("cyrillic_the_japanese_faces_carry_keeps_them") {
         return;
     }
-    let face = pdfcraft_fonts::document_japanese_font_for_style(false, false).unwrap();
-    if pdfcraft_fonts::japanese_glyph_from(face, 'ф').is_err() {
+    let face = pdfwaraq_fonts::document_japanese_font_for_style(false, false).unwrap();
+    if pdfwaraq_fonts::japanese_glyph_from(face, 'ф').is_err() {
         eprintln!("skipping: the Japanese fallback face has no Cyrillic");
         return;
     }
@@ -3550,7 +3550,7 @@ fn cyrillic_the_japanese_faces_carry_keeps_them() {
 
 #[test]
 fn japanese_paragraph_uses_unicode_type3_fallback() {
-    if without_craft_fonts("japanese_paragraph_uses_unicode_type3_fallback") {
+    if without_waraq_fonts("japanese_paragraph_uses_unicode_type3_fallback") {
         return;
     }
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
@@ -3560,14 +3560,14 @@ fn japanese_paragraph_uses_unicode_type3_fallback() {
     assert_eq!(text::text_blocks(&reopened, 0).unwrap()[0].text, replacement);
 }
 
-/// The first `n` Japanese characters, in code point order, that every craft-fonts face can draw, so
-/// whichever face an edit picks has them all. Without craft-fonts there are no faces, every character
+/// The first `n` Japanese characters, in code point order, that every waraq-fonts face can draw, so
+/// whichever face an edit picks has them all. Without waraq-fonts there are no faces, every character
 /// passes, and the text is still long.
 fn covered_japanese_chars(n: usize) -> String {
-    let faces = pdfcraft_fonts::document_japanese_fonts_for_style(false, false);
+    let faces = pdfwaraq_fonts::document_japanese_fonts_for_style(false, false);
     (0x4E00..0xA000)
         .filter_map(char::from_u32)
-        .filter(|ch| faces.iter().all(|face| pdfcraft_fonts::japanese_glyph_from(face, *ch).is_ok()))
+        .filter(|ch| faces.iter().all(|face| pdfwaraq_fonts::japanese_glyph_from(face, *ch).is_ok()))
         .take(n)
         .collect()
 }
@@ -3590,8 +3590,8 @@ fn fallback_fonts_nothing_shows_any_more_leave_with_a_rewrite() {
         Dict::from_iter([(b"Subtype".to_vec(), Object::name("Form")), (b"BBox".to_vec(), Object::Array(vec![Object::Int(0); 4]))]),
         b"BT /PCJp2 12 Tf ET".to_vec(),
     )));
-    let p = pdfcraft_model::pages(&doc)[0].obj;
-    let mut fonts = Dict::from_iter([(b"F1".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(5, 0)))]);
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
+    let mut fonts = Dict::from_iter([(b"F1".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(5, 0)))]);
     for (name, font) in [("PCJp", unused), ("PCJp1", page_shown), ("PCJp2", form_shown), ("PCJpOther", own)] {
         fonts.set(name.as_bytes().to_vec(), Object::Ref(font));
     }
@@ -3601,7 +3601,7 @@ fn fallback_fonts_nothing_shows_any_more_leave_with_a_rewrite() {
     ]);
     doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(resources.clone()))).unwrap();
     let names = |doc: &Document| {
-        let page = pdfcraft_model::pages(doc).remove(0);
+        let page = pdfwaraq_model::pages(doc).remove(0);
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
         let mut names: Vec<String> =
             doc.resolve(res.get(b"Font").unwrap()).as_dict().unwrap().iter().map(|(n, _)| String::from_utf8_lossy(n).into_owned()).collect();
@@ -3624,8 +3624,8 @@ fn fallback_fonts_nothing_shows_any_more_leave_with_a_rewrite() {
         ]),
         b"not deflate data".to_vec(),
     )));
-    let p = pdfcraft_model::pages(&doc)[0].obj;
-    let fonts = Dict::from_iter([(b"F1".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(5, 0))), (b"PCJp".to_vec(), Object::Ref(unused))]);
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
+    let fonts = Dict::from_iter([(b"F1".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(5, 0))), (b"PCJp".to_vec(), Object::Ref(unused))]);
     let resources = Dict::from_iter([
         (b"Font".to_vec(), Object::Dict(fonts)),
         (b"XObject".to_vec(), Object::Dict(Dict::from_iter([(b"Fm0".to_vec(), Object::Ref(broken))]))),
@@ -3639,8 +3639,8 @@ fn fallback_fonts_nothing_shows_any_more_leave_with_a_rewrite() {
 fn rewriting_japanese_twice_keeps_only_the_fallback_fonts_it_shows() {
     let mut doc = text_page("BT /F1 12 Tf 72 700 Td (Hello) Tj ET");
     if text::rewrite_block(&mut doc, 0, 0, Some("日本語の文章"), &text::BlockStyle::default()).is_err() {
-        assert!(pdfcraft_fonts::document_japanese_font().is_none());
-        eprintln!("built without a craft-fonts Japanese face: the Type 3 path is checked with CRAFT_FONTS_DIR");
+        assert!(pdfwaraq_fonts::document_japanese_font().is_none());
+        eprintln!("built without a waraq-fonts Japanese face: the Type 3 path is checked with WARAQ_FONTS_DIR");
         return;
     }
     let first: Vec<_> = fallback_fonts(&doc).into_iter().map(|(_, f)| f).collect();
@@ -3655,7 +3655,7 @@ fn rewriting_japanese_twice_keeps_only_the_fallback_fonts_it_shows() {
 
 /// The page's Type 3 fallback fonts (`PCJp`, `PCJp1`, ...) by resource name.
 fn fallback_fonts(doc: &Document) -> Vec<(Vec<u8>, Dict)> {
-    let p = pdfcraft_model::pages(doc).swap_remove(0);
+    let p = pdfwaraq_model::pages(doc).swap_remove(0);
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
     fonts
@@ -3673,10 +3673,10 @@ fn fallback_fonts(doc: &Document) -> Vec<(Vec<u8>, Dict)> {
 fn japanese_replacement_over_240_unique_glyphs_is_split_across_fallback_fonts() {
     let replacement = covered_japanese_chars(300);
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
-    if without_craft_fonts("japanese_replacement_over_240_unique_glyphs_is_split_across_fallback_fonts") {
-        // Without craft-fonts the long text gets the clear error, not the old limit message.
+    if without_waraq_fonts("japanese_replacement_over_240_unique_glyphs_is_split_across_fallback_fonts") {
+        // Without waraq-fonts the long text gets the clear error, not the old limit message.
         let err = text::replace_line(&mut doc, 0, 0, &replacement).unwrap_err().to_string();
-        assert!(err.contains("CRAFT_FONTS_DIR"), "{err}");
+        assert!(err.contains("WARAQ_FONTS_DIR"), "{err}");
         return;
     }
     text::replace_line(&mut doc, 0, 0, &replacement).unwrap();
@@ -3699,7 +3699,7 @@ fn japanese_replacement_over_240_unique_glyphs_is_split_across_fallback_fonts() 
 
 #[test]
 fn styled_paragraph_batches_cyrillic_without_changing_source_fonts() {
-    if without_craft_fonts("styled_paragraph_batches_cyrillic_without_changing_source_fonts") {
+    if without_waraq_fonts("styled_paragraph_batches_cyrillic_without_changing_source_fonts") {
         return;
     }
     let mut doc = text_page(
@@ -3722,7 +3722,7 @@ fn styled_paragraph_over_240_fallback_glyphs_splits_and_refuses_atomically() {
     let replacement = format!("{}\nLatin", covered_japanese_chars(300));
     let mut doc = text_page("BT /F1 12 Tf 14.4 TL 72 700 Td (Original) Tj T* (Latin) Tj ET");
     let original = write_incremental(&doc, &SaveOptions::default()).unwrap();
-    if without_craft_fonts("styled_paragraph_over_240_fallback_glyphs_splits_and_refuses_atomically") {
+    if without_waraq_fonts("styled_paragraph_over_240_fallback_glyphs_splits_and_refuses_atomically") {
         assert!(text::replace_block(&mut doc, 0, 0, &replacement).is_err());
         assert_eq!(write_incremental(&doc, &SaveOptions::default()).unwrap(), original);
         return;
@@ -3745,10 +3745,10 @@ fn styled_paragraph_over_240_fallback_glyphs_splits_and_refuses_atomically() {
 
 #[test]
 fn styled_fallback_batches_keep_face_choices_and_range_styles() {
-    if without_craft_fonts("styled_fallback_batches_keep_face_choices_and_range_styles") {
+    if without_waraq_fonts("styled_fallback_batches_keep_face_choices_and_range_styles") {
         return;
     }
-    if !pdfcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
+    if !pdfwaraq_fonts::WARAQ_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
         eprintln!("skipping: no bold Gothic face");
         return;
     }
@@ -3783,7 +3783,7 @@ fn styled_fallback_batches_keep_face_choices_and_range_styles() {
     let mut summary: Vec<_> = fonts
         .iter()
         .map(|(_, f)| {
-            let face = pdfcraft_fonts::pdf::Metrics::from_dict(&doc, f).base_font;
+            let face = pdfwaraq_fonts::pdf::Metrics::from_dict(&doc, f).base_font;
             let count = doc.dict(f.get(b"CharProcs").unwrap()).unwrap().len();
             (face, count)
         })
@@ -3812,8 +3812,8 @@ fn styled_fallback_budget_is_enforced_before_objects_are_written() {
     let err = text::rewrite_block_with_limit(&mut doc, 0, 0, Some(&over_budget), &style, 1).unwrap_err().to_string();
     assert_eq!(write_incremental(&doc, &SaveOptions::default()).unwrap(), original, "refusal must add no objects");
     assert_eq!(write_incremental(&snapshot, &SaveOptions::default()).unwrap(), original);
-    if without_craft_fonts("styled_fallback_budget_is_enforced_before_objects_are_written") {
-        assert!(err.contains("CRAFT_FONTS_DIR"), "{err}");
+    if without_waraq_fonts("styled_fallback_budget_is_enforced_before_objects_are_written") {
+        assert!(err.contains("WARAQ_FONTS_DIR"), "{err}");
         return;
     }
     assert!(err.contains("more than 64 fallback glyphs"), "{err}");
@@ -3828,15 +3828,15 @@ fn styled_fallback_budget_is_enforced_before_objects_are_written() {
 
 #[test]
 fn styled_fallback_same_base_font_and_character_keep_both_weights() {
-    if without_craft_fonts("styled_fallback_same_base_font_and_character_keep_both_weights") {
+    if without_waraq_fonts("styled_fallback_same_base_font_and_character_keep_both_weights") {
         return;
     }
-    if !pdfcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
+    if !pdfwaraq_fonts::WARAQ_FONTS.iter().any(|f| f.family == "BIZ UDPGothic" && f.style == "Bold") {
         eprintln!("skipping: no bold Gothic face");
         return;
     }
     let mut doc = text_page("BT /F1 12 Tf 72 700 Td (alpha ) Tj /F2 12 Tf (beta ) Tj ET");
-    let source = doc.get(pdfcraft_cos::ObjRef::new(5, 0)).as_dict().unwrap().clone();
+    let source = doc.get(pdfwaraq_cos::ObjRef::new(5, 0)).as_dict().unwrap().clone();
     for (object, weight) in [(5, 400), (6, 700)] {
         let mut font = source.clone();
         // The same BaseFont can have different descriptor weights. Changing a
@@ -3846,7 +3846,7 @@ fn styled_fallback_same_base_font_and_character_keep_both_weights() {
         descriptor.set(b"FontName".to_vec(), Object::name("NeutralFace"));
         descriptor.set(b"FontWeight".to_vec(), Object::Int(weight));
         font.set(b"FontDescriptor".to_vec(), Object::Dict(descriptor));
-        doc.set(pdfcraft_cos::ObjRef::new(object, 0), Object::Dict(font));
+        doc.set(pdfwaraq_cos::ObjRef::new(object, 0), Object::Dict(font));
     }
     let lines = text::text_lines(&doc, 0).unwrap();
     assert_eq!(lines.len(), 2);
@@ -3864,7 +3864,7 @@ fn styled_fallback_same_base_font_and_character_keep_both_weights() {
     text::replace_block(&mut doc, 0, 0, "alpha ш beta ш").unwrap();
     let doc = reopen(&doc);
     let fonts = fallback_fonts(&doc);
-    let mut names: Vec<_> = fonts.iter().map(|(_, f)| pdfcraft_fonts::pdf::Metrics::from_dict(&doc, f).base_font).collect();
+    let mut names: Vec<_> = fonts.iter().map(|(_, f)| pdfwaraq_fonts::pdf::Metrics::from_dict(&doc, f).base_font).collect();
     names.sort();
     assert_eq!(names, ["BIZUDPGothic-Bold", "BIZUDPGothic-Regular"]);
     let outlines: Vec<_> = fonts
@@ -3882,7 +3882,7 @@ fn styled_fallback_same_base_font_and_character_keep_both_weights() {
 
 #[test]
 fn styled_fallback_shards_keep_text_advances_and_alignment() {
-    if without_craft_fonts("styled_fallback_shards_keep_text_advances_and_alignment") {
+    if without_waraq_fonts("styled_fallback_shards_keep_text_advances_and_alignment") {
         return;
     }
     let source = "BT /F1 12 Tf 0.5 Tc 5 Tw 80 Tz 14.4 TL 72 700 Td (Original row) Tj T* (Second row) Tj ET";
@@ -3910,14 +3910,14 @@ fn styled_fallback_shards_keep_text_advances_and_alignment() {
 /// document nor a snapshot taken before the edit, which is what undo restores.
 #[test]
 fn japanese_replacement_missing_a_glyph_after_240_changes_nothing() {
-    if without_craft_fonts("japanese_replacement_missing_a_glyph_after_240_changes_nothing") {
+    if without_waraq_fonts("japanese_replacement_missing_a_glyph_after_240_changes_nothing") {
         return;
     }
     // The first CJK character that no face draws: the 242nd unique character, in a second font.
-    let faces = pdfcraft_fonts::document_japanese_fonts_for_style(false, false);
+    let faces = pdfwaraq_fonts::document_japanese_fonts_for_style(false, false);
     let missing = (0x4E00u32..0x9FFF)
         .filter_map(char::from_u32)
-        .find(|ch| faces.iter().all(|face| pdfcraft_fonts::japanese_glyph_from(face, *ch).is_err()))
+        .find(|ch| faces.iter().all(|face| pdfwaraq_fonts::japanese_glyph_from(face, *ch).is_err()))
         .expect("some CJK character is outside every face");
     let replacement = format!("{}{missing}", covered_japanese_chars(241));
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
@@ -3933,7 +3933,7 @@ fn japanese_replacement_missing_a_glyph_after_240_changes_nothing() {
 /// same box as with one font, and the font is switched only where the text moves to another font.
 #[test]
 fn japanese_fallback_split_across_fonts_keeps_order_and_positions() {
-    if without_craft_fonts("japanese_fallback_split_across_fonts_keeps_order_and_positions") {
+    if without_waraq_fonts("japanese_fallback_split_across_fonts_keeps_order_and_positions") {
         return;
     }
     // 見 and 商 are in the first font, 御 in the second: runs [見商], [御], [見], three switches.
@@ -3962,7 +3962,7 @@ fn japanese_fallback_split_across_fonts_keeps_order_and_positions() {
 /// character, and a run of one font's characters switches nowhere.
 #[test]
 fn japanese_fallback_switches_font_only_between_runs() {
-    if without_craft_fonts("japanese_fallback_switches_font_only_between_runs") {
+    if without_waraq_fonts("japanese_fallback_switches_font_only_between_runs") {
         return;
     }
     let alternating = "見商".repeat(500);
@@ -3982,7 +3982,7 @@ fn japanese_fallback_switches_font_only_between_runs() {
 /// wraps across lines.
 #[test]
 fn japanese_paragraph_split_across_fonts_reads_back_as_one_block() {
-    if without_craft_fonts("japanese_paragraph_split_across_fonts_reads_back_as_one_block") {
+    if without_waraq_fonts("japanese_paragraph_split_across_fonts_reads_back_as_one_block") {
         return;
     }
     // Spaces are glyphs too, so two glyphs per font needs several fonts; the narrow box wraps the text.
@@ -4002,7 +4002,7 @@ fn japanese_paragraph_split_across_fonts_reads_back_as_one_block() {
 /// leaves the document as it was: the fallback fonts are written only once the edit is accepted.
 #[test]
 fn japanese_paragraph_refused_before_its_fallback_fonts_are_written() {
-    if without_craft_fonts("japanese_paragraph_refused_before_its_fallback_fonts_are_written") {
+    if without_waraq_fonts("japanese_paragraph_refused_before_its_fallback_fonts_are_written") {
         return;
     }
     let plain = "BT /F2 12 Tf 72 700 Td (ab) Tj ET";
@@ -4029,7 +4029,7 @@ fn japanese_paragraph_refused_before_its_fallback_fonts_are_written() {
 /// has the wrong operand count.
 #[test]
 fn type3_fallback_glyphs_declare_a_well_formed_d1() {
-    if without_craft_fonts("type3_fallback_glyphs_declare_a_well_formed_d1") {
+    if without_waraq_fonts("type3_fallback_glyphs_declare_a_well_formed_d1") {
         return;
     }
     // Cyrillic is respaced (shifted by its side bearing), and its box must move with it.
@@ -4060,7 +4060,7 @@ fn type3_fallback_glyphs_declare_a_well_formed_d1() {
 /// line takes a fallback face that has every letter instead of failing on the first one.
 #[test]
 fn cyrillic_replacement_in_a_serif_line_uses_a_face_with_the_letters() {
-    if without_craft_fonts("cyrillic_replacement_in_a_serif_line_uses_a_face_with_the_letters") {
+    if without_waraq_fonts("cyrillic_replacement_in_a_serif_line_uses_a_face_with_the_letters") {
         return;
     }
     let replacement = "София 2027";
@@ -4082,7 +4082,7 @@ fn cyrillic_replacement_in_a_serif_line_uses_a_face_with_the_letters() {
 
 /// The `/Widths` of the page's Type 3 fallback font, for its Cyrillic letters.
 fn fallback_widths(doc: &Document) -> Vec<f64> {
-    let p = pdfcraft_model::pages(doc).swap_remove(0);
+    let p = pdfwaraq_model::pages(doc).swap_remove(0);
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
     let font = doc.resolve(fonts.as_dict().unwrap().get(b"PCJp").unwrap());
@@ -4094,7 +4094,7 @@ fn fallback_widths(doc: &Document) -> Vec<f64> {
 
 #[test]
 fn japanese_paragraph_keeps_ideographic_spaces() {
-    if without_craft_fonts("japanese_paragraph_keeps_ideographic_spaces") {
+    if without_waraq_fonts("japanese_paragraph_keeps_ideographic_spaces") {
         return;
     }
     let mut doc = text_page("BT /F1 12 Tf 72 700 Td (Original paragraph) Tj ET");
@@ -4112,22 +4112,22 @@ fn japanese_paragraph_keeps_ideographic_spaces() {
     assert_eq!(text::text_lines(&reopen(&doc), 0).unwrap()[0].text, replacement);
 }
 
-/// Without craft-fonts there is no Japanese face: editing in Japanese is a clear error that
+/// Without waraq-fonts there is no Japanese face: editing in Japanese is a clear error that
 /// leaves the page untouched, never a panic; Latin edits work as before.
 #[test]
-fn japanese_edit_without_craft_fonts_is_a_clear_error() {
+fn japanese_edit_without_waraq_fonts_is_a_clear_error() {
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
     let before = page_content_bytes(&doc, 0);
     let line = text::replace_line(&mut doc, 0, 0, "日本語の文字");
     let block = text::replace_block(&mut doc, 0, 0, "日本語の文字");
-    if pdfcraft_fonts::document_japanese_font().is_some() {
-        eprintln!("built with craft-fonts: the Japanese edits succeed (checked by the tests above)");
+    if pdfwaraq_fonts::document_japanese_font().is_some() {
+        eprintln!("built with waraq-fonts: the Japanese edits succeed (checked by the tests above)");
         assert!(line.is_ok() && block.is_ok());
         return;
     }
     for result in [line.map(|_| ()), block.map(|_| ())] {
         let Err(EditError::Invalid(msg)) = result else { panic!("expected a clear error, got {result:?}") };
-        assert!(msg.contains("Japanese fallback font") && msg.contains("CRAFT_FONTS_DIR"), "{msg}");
+        assert!(msg.contains("Japanese fallback font") && msg.contains("WARAQ_FONTS_DIR"), "{msg}");
     }
     assert_eq!(page_content_bytes(&doc, 0), before);
     let latin = text::replace_line(&mut doc, 0, 0, "Hello").unwrap();
@@ -4219,7 +4219,7 @@ fn skia_subset_page() -> Document {
         (b"DescendantFonts".to_vec(), Object::Array(vec![Object::Dict(cid_font)])),
         (b"ToUnicode".to_vec(), Object::Ref(unicode)),
     ]);
-    let p = pdfcraft_model::pages(&doc)[0].obj;
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
     let fonts = Dict::from_iter([(b"F3".to_vec(), Object::Dict(font))]);
     doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Dict(fonts))])))).unwrap();
     doc
@@ -4269,7 +4269,7 @@ fn a_long_draft_in_a_font_without_a_space_works_out_the_space_width_once() {
         (b"DescendantFonts".to_vec(), Object::Array(vec![Object::Dict(cid_font)])),
         (b"ToUnicode".to_vec(), Object::Ref(unicode)),
     ]);
-    let p = pdfcraft_model::pages(&doc)[0].obj;
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
     let fonts = Dict::from_iter([(b"F3".to_vec(), Object::Dict(font))]);
     doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Dict(fonts))])))).unwrap();
     let blocks = text::text_blocks(&doc, 0).unwrap();
@@ -4345,7 +4345,7 @@ fn subset_page_with_program(program: &[u8]) -> Document {
         (b"Encoding".to_vec(), Object::name("WinAnsiEncoding")),
         (b"FontDescriptor".to_vec(), Object::Dict(descriptor)),
     ]);
-    let p = pdfcraft_model::pages(&doc)[0].obj;
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
     let fonts = Dict::from_iter([(b"F3".to_vec(), Object::Dict(font))]);
     doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Dict(fonts))])))).unwrap();
     doc
@@ -4743,7 +4743,7 @@ fn assert_split_tokens_kept(doc: &Document, new_text: &str) {
     let joined = streams(doc, 0).join("\n");
     assert!(joined.contains(new_text) && !joined.contains("Target"), "{joined}");
     assert!(joined.contains("[(After) -20 (wards)]"), "the text after the line is gone: {joined}");
-    for op in pdfcraft_content::parse(joined.as_bytes()).ops {
+    for op in pdfwaraq_content::parse(joined.as_bytes()).ops {
         let want = match op.op.as_slice() {
             b"BDC" => 2,
             b"TJ" => 1,
@@ -4770,9 +4770,9 @@ fn editing_text_keeps_the_tokens_a_stream_shares_with_its_neighbours() {
 }
 
 /// The operators of the page's pieces joined back into one stream, each checked for operands.
-fn joined_ops(doc: &Document) -> (String, Vec<pdfcraft_content::Op>) {
+fn joined_ops(doc: &Document) -> (String, Vec<pdfwaraq_content::Op>) {
     let joined = streams(doc, 0).join("\n");
-    let ops = pdfcraft_content::parse(joined.as_bytes());
+    let ops = pdfwaraq_content::parse(joined.as_bytes());
     assert_eq!(ops.skipped, 0, "stray tokens: {joined}");
     (joined, ops.ops)
 }
@@ -5020,7 +5020,7 @@ fn missing_glyphs_substitute_helvetica_and_impossible_text_is_refused() {
     let doc2 = reopen(&doc);
     let lines = text::text_lines(&doc2, 0).unwrap();
     assert_eq!((lines[0].text.as_str(), lines[0].base_font.as_str()), ("abc", "Helvetica"));
-    // Neither the standard font nor the craft-fonts Japanese faces have this emoji.
+    // Neither the standard font nor the waraq-fonts Japanese faces have this emoji.
     let mut doc = text_page("BT /F1 12 Tf 72 700 Td (Hello) Tj ET");
     assert!(text::replace_line(&mut doc, 0, 0, "\u{1f4a9}").is_err());
     assert!(text::replace_line(&mut doc, 0, 5, "x").is_err(), "no such line");
@@ -5596,8 +5596,8 @@ fn narrowing_then_widening_keeps_a_typed_double_space() {
 /// them. Checked on both the single-style rewrite path and the row-editor (mixed-style) path.
 #[test]
 fn narrowing_then_widening_a_japanese_word_adds_no_space() {
-    if pdfcraft_fonts::document_japanese_font().is_none() {
-        eprintln!("skipping narrowing_then_widening_a_japanese_word_adds_no_space: built without craft-fonts (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
+        eprintln!("skipping narrowing_then_widening_a_japanese_word_adds_no_space: built without waraq-fonts (set WARAQ_FONTS_DIR)");
         return;
     }
     let text = "日本語の文章です";
@@ -5715,7 +5715,7 @@ fn paragraphs_are_found_and_rewrapped() {
     assert_eq!(blocks[0].lines, [0, 1, 2]);
     let width = blocks[0].rect[2] - blocks[0].rect[0];
     let next = blocks[1].rect;
-    let long = "PdfCraft rewraps a paragraph to its own width when its text changes, keeping the font, size, colour and line spacing.";
+    let long = "PDFWaraq rewraps a paragraph to its own width when its text changes, keeping the font, size, colour and line spacing.";
     assert_eq!(text::replace_block(&mut doc, 0, 0, long).unwrap().substituted, None);
     let doc = reopen(&doc);
     let lines = text::text_lines(&doc, 0).unwrap();
@@ -5772,14 +5772,14 @@ fn a_wrapped_list_item_keeps_its_continuation_and_the_items_after_it() {
 }
 
 pub(crate) fn page_content_bytes(doc: &Document, page: usize) -> Vec<u8> {
-    let p = pdfcraft_model::pages(doc).swap_remove(page);
+    let p = pdfwaraq_model::pages(doc).swap_remove(page);
     let c = p.dict.get(b"Contents").unwrap();
     match &*doc.resolve(c) {
-        pdfcraft_cos::Object::Stream(s) => s.decoded().unwrap(),
-        pdfcraft_cos::Object::Array(a) => a
+        pdfwaraq_cos::Object::Stream(s) => s.decoded().unwrap(),
+        pdfwaraq_cos::Object::Array(a) => a
             .iter()
             .flat_map(|x| match &*doc.resolve(x) {
-                pdfcraft_cos::Object::Stream(s) => s.decoded().unwrap(),
+                pdfwaraq_cos::Object::Stream(s) => s.decoded().unwrap(),
                 _ => Vec::new(),
             })
             .collect(),
@@ -5945,10 +5945,10 @@ fn image_scan_skips_a_path_segment_before_any_m() {
 
 /// The box of the first `re` on the page in user space, after the `cm`s before it.
 fn first_rect_in_user_space(doc: &Document) -> [f64; 4] {
-    let mut ctm = pdfcraft_content::Matrix::IDENTITY;
-    for op in pdfcraft_content::parse(&page_content_bytes(doc, 0)).ops {
+    let mut ctm = pdfwaraq_content::Matrix::IDENTITY;
+    for op in pdfwaraq_content::parse(&page_content_bytes(doc, 0)).ops {
         if op.is("cm") {
-            ctm = pdfcraft_content::Matrix(op.nums::<6>().unwrap()).then(&ctm);
+            ctm = pdfwaraq_content::Matrix(op.nums::<6>().unwrap()).then(&ctm);
         } else if op.is("re") {
             let [x, y, w, h] = op.nums::<4>().unwrap();
             return ctm.bbox([x, y, x + w, y + h]);
@@ -5989,9 +5989,9 @@ fn moving_an_image_moves_its_own_clip_too() {
 /// Dark pixels of page 0 (an 800 pt page rendered at scale 1) inside user-space box `r`.
 fn ink_in(doc: &Document, r: [f64; 4]) -> usize {
     let bytes = write_incremental(doc, &SaveOptions::default()).unwrap();
-    let mut renderer = pdfcraft_render::PageRenderer::new(Arc::new(bytes), pdfcraft_render::RenderConfig::default());
+    let mut renderer = pdfwaraq_render::PageRenderer::new(Arc::new(bytes), pdfwaraq_render::RenderConfig::default());
     let page =
-        renderer.render(pdfcraft_render::RenderRequest { page: 0, kind: pdfcraft_render::RequestKind::Pixels, scale: 1.0, ..Default::default() });
+        renderer.render(pdfwaraq_render::RenderRequest { page: 0, kind: pdfwaraq_render::RequestKind::Pixels, scale: 1.0, ..Default::default() });
     let mut dark = 0;
     for y in (800.0 - r[3]) as u32..(800.0 - r[1]) as u32 {
         for x in r[0] as u32..r[2] as u32 {
@@ -6069,7 +6069,7 @@ fn close(a: [f64; 4], b: [f64; 4]) -> bool {
 fn q_depth(doc: &Document) -> usize {
     let mut depth = 0_usize;
     let mut deepest = 0;
-    for op in pdfcraft_content::parse(&page_content_bytes(doc, 0)).ops {
+    for op in pdfwaraq_content::parse(&page_content_bytes(doc, 0)).ops {
         if op.is("q") {
             depth += 1;
             deepest = deepest.max(depth);
@@ -6124,7 +6124,7 @@ fn repeated_image_edits_change_one_transform_instead_of_nesting() {
 fn repeated_group_moves_of_a_cropped_image_change_one_clip_transform() {
     // The crop is smaller than the image, so a clip left behind would shrink `visible_rect`.
     let mut doc = image_page_with("q 150 120 100 50 re W n 200 0 0 100 100 100 cm /Im0 Do Q BT /F1 12 Tf 72 700 Td (Caption) Tj ET");
-    let operators = |doc: &Document| pdfcraft_content::parse(&page_content_bytes(doc, 0)).ops.len();
+    let operators = |doc: &Document| pdfwaraq_content::parse(&page_content_bytes(doc, 0)).ops.len();
     let start = images::page_images(&doc, 0).unwrap()[0].clone();
     let mut first = 0;
     for i in 0..20 {
@@ -6158,7 +6158,7 @@ fn moving_an_image_inside_marked_content_leaves_every_sequence_intact() {
         images::translate_images(&mut doc, 0, &[0], [10.0, 0.0]).unwrap();
         let after = images::page_images(&doc, 0).unwrap()[0].rect;
         assert!(close(after, [before[0] + 10.0, before[1], before[2] + 10.0, before[3]]), "{content}: {after:?}");
-        let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
         let count = |name: &str| ops.iter().filter(|op| op.is(name)).count();
         assert_eq!((count("BDC"), count("EMC")), (2, 2), "{content}: both sequences remain");
         let first = ops.iter().position(|op| op.is("BDC")).unwrap();
@@ -6191,16 +6191,16 @@ fn page_images_move_turn_replace_and_delete() {
     // The text after it is untouched.
     assert_eq!(text::text_lines(&doc, 0).unwrap()[0].text, "Caption");
     // Replace with another image object, in the same place.
-    let mut d = pdfcraft_cos::Dict::new();
+    let mut d = pdfwaraq_cos::Dict::new();
     for (k, v) in [
-        (&b"Type"[..], pdfcraft_cos::Object::name("XObject")),
-        (b"Subtype", pdfcraft_cos::Object::name("Image")),
-        (b"Width", pdfcraft_cos::Object::Int(1)),
-        (b"Height", pdfcraft_cos::Object::Int(1)),
+        (&b"Type"[..], pdfwaraq_cos::Object::name("XObject")),
+        (b"Subtype", pdfwaraq_cos::Object::name("Image")),
+        (b"Width", pdfwaraq_cos::Object::Int(1)),
+        (b"Height", pdfwaraq_cos::Object::Int(1)),
     ] {
         d.set(k.to_vec(), v);
     }
-    let other = doc.add(pdfcraft_cos::Object::Stream(pdfcraft_cos::Stream::from_raw(d, vec![0])));
+    let other = doc.add(pdfwaraq_cos::Object::Stream(pdfwaraq_cos::Stream::from_raw(d, vec![0])));
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Replace(other)).unwrap();
     let imgs = images::page_images(&doc, 0).unwrap();
     assert_eq!((imgs[0].object, imgs[0].width), (Some(other), 1));
@@ -6277,7 +6277,7 @@ fn deleting_a_page_image_keeps_it_when_a_nested_resource_less_form_inherits_it()
     form.set(b"Resources".to_vec(), Object::Null);
     let inner = doc.add(Object::Stream(Stream::flate(form.clone(), b"/Im0 Do")));
     let outer = doc.add(Object::Stream(Stream::flate(form, b"/Inner Do")));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     let mut resources = doc.get(page).as_dict().unwrap().get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
     let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
     xobjects.set(b"Inner".to_vec(), Object::Ref(inner));
@@ -6304,7 +6304,7 @@ fn deleting_an_image_with_too_many_aliases_skips_optional_pruning() {
     let mut doc = image_page();
     let image = images::page_images(&doc, 0).unwrap()[0].object.unwrap();
     doc.set(image, Object::Stream(identifiable_test_image(PRIVATE)));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
@@ -6325,7 +6325,7 @@ fn deleting_an_image_with_too_many_aliases_skips_optional_pruning() {
 }
 
 fn set_image_content(doc: &mut Document, page: usize, pieces: &[&[u8]]) {
-    let page = pdfcraft_model::pages(doc)[page].obj;
+    let page = pdfwaraq_model::pages(doc)[page].obj;
     let contents = pieces.iter().map(|data| Object::Ref(doc.add(Object::Stream(Stream::flate(Dict::new(), data))))).collect::<Vec<_>>();
     doc.update_dict(page, |d| d.set(b"Contents".to_vec(), Object::Array(contents))).unwrap();
 }
@@ -6333,15 +6333,15 @@ fn set_image_content(doc: &mut Document, page: usize, pieces: &[&[u8]]) {
 fn add_blank_page(doc: &mut Document, resources: Option<Object>) {
     let mut page = Dict::from_iter([
         (b"Type".to_vec(), Object::name("Page")),
-        (b"Parent".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(2, 0))),
+        (b"Parent".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(2, 0))),
         (b"MediaBox".to_vec(), Object::Array([0, 0, 600, 800].map(Object::Int).to_vec())),
     ]);
     if let Some(resources) = resources {
         page.set(b"Resources".to_vec(), resources);
     }
     let added = doc.add(Object::Dict(page));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(2, 0), |d| {
-        d.set(b"Kids".to_vec(), Object::Array(vec![Object::Ref(pdfcraft_cos::ObjRef::new(3, 0)), Object::Ref(added)]));
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(2, 0), |d| {
+        d.set(b"Kids".to_vec(), Object::Array(vec![Object::Ref(pdfwaraq_cos::ObjRef::new(3, 0)), Object::Ref(added)]));
         d.set(b"Count".to_vec(), Object::Int(2));
     })
     .unwrap();
@@ -6356,7 +6356,7 @@ fn image_pruning_fixture(blank_resources: Option<Option<Object>>, font_count: us
     }
     if font_count > 0 {
         let mut fonts = doc
-            .get(pdfcraft_model::pages(&doc)[0].obj)
+            .get(pdfwaraq_model::pages(&doc)[0].obj)
             .as_dict()
             .and_then(|d| d.get(b"Resources"))
             .and_then(Object::as_dict)
@@ -6375,7 +6375,7 @@ fn image_pruning_fixture(blank_resources: Option<Option<Object>>, font_count: us
             ])));
             fonts.set(format!("ReviewFont{index}").into_bytes(), Object::Ref(font));
         }
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
             resources.set(b"Font".to_vec(), Object::Dict(fonts));
@@ -6403,7 +6403,7 @@ fn deleted_image_is_kept_when_reachable_through_each_non_page_consumer() {
         font.set(b"Subtype".to_vec(), Object::name("Type3"));
         font.set(b"CharProcs".to_vec(), Object::Dict(charprocs));
         let font = doc.add(Object::Dict(font));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
             let mut fonts = resources.get(b"Font").and_then(Object::as_dict).cloned().unwrap();
@@ -6430,7 +6430,7 @@ fn deleted_image_is_kept_when_reachable_through_each_non_page_consumer() {
         soft_mask.set(b"G".to_vec(), Object::Ref(form));
         let mut gs = Dict::new();
         gs.set(b"SMask".to_vec(), Object::Dict(soft_mask));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
             let mut states = Dict::new();
@@ -6461,7 +6461,7 @@ fn deleted_image_is_kept_when_reachable_through_each_non_page_consumer() {
             pattern_dict.set(key.to_vec(), value);
         }
         let pattern = doc.add(Object::Stream(Stream::flate(pattern_dict, b"/Im0 Do")));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
             let mut patterns = Dict::new();
@@ -6493,7 +6493,7 @@ fn deleted_image_is_kept_when_reachable_through_each_non_page_consumer() {
         ap.set(b"D".to_vec(), Object::Dict(states));
         let mut annotation = Dict::new();
         annotation.set(b"AP".to_vec(), Object::Dict(ap));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| d.set(b"Annots".to_vec(), Object::Array(vec![Object::Dict(annotation)]))).unwrap();
         images::change_image(&mut doc, 0, 0, &images::ImageChange::Delete).unwrap();
         assert!(write_full(&doc, &SaveOptions::default()).unwrap().windows(PRIVATE.len()).any(|w| w == PRIVATE));
@@ -6527,7 +6527,7 @@ fn deleted_image_census_joins_content_pieces_and_checks_each_page_scope() {
         ]),
         b"/Im0 Do",
     )));
-    let page0 = pdfcraft_model::pages(&doc)[0].obj;
+    let page0 = pdfwaraq_model::pages(&doc)[0].obj;
     let mut res0 = doc.get(page0).as_dict().unwrap().get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
     let mut xo0 = res0.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
     xo0.set(b"Target".to_vec(), Object::Ref(target));
@@ -6543,7 +6543,7 @@ fn deleted_image_census_joins_content_pieces_and_checks_each_page_scope() {
     let page1_contents = doc.add(Object::Stream(Stream::flate(Dict::new(), b"/Shared Do")));
     let page1 = doc.add(Object::Dict(Dict::from_iter([
         (b"Type".to_vec(), Object::name("Page")),
-        (b"Parent".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(2, 0))),
+        (b"Parent".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(2, 0))),
         (b"MediaBox".to_vec(), Object::Array([0, 0, 600, 800].map(Object::Int).to_vec())),
         (
             b"Resources".to_vec(),
@@ -6554,7 +6554,7 @@ fn deleted_image_census_joins_content_pieces_and_checks_each_page_scope() {
         ),
         (b"Contents".to_vec(), Object::Ref(page1_contents)),
     ])));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(2, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(2, 0), |d| {
         let mut kids = d.get(b"Kids").and_then(Object::as_array).cloned().unwrap();
         kids.push(Object::Ref(page1));
         d.set(b"Kids".to_vec(), Object::Array(kids));
@@ -6597,7 +6597,7 @@ fn extgstate_selected_type3_font_keeps_its_glyph_image_after_page_image_delete()
     }
     let font = doc.add(Object::Dict(font_dict));
     let ext_gstate = Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Array(vec![Object::Ref(font), Object::Int(10)]))]));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         resources.set(b"ExtGState".to_vec(), Object::Dict(Dict::from_iter([(b"GS".to_vec(), ext_gstate)])));
@@ -6610,7 +6610,7 @@ fn extgstate_selected_type3_font_keeps_its_glyph_image_after_page_image_delete()
     let bytes = write_full(&doc, &SaveOptions::default()).unwrap();
     assert!(bytes.windows(PRIVATE.len()).any(|w| w == PRIVATE));
     let saved = Document::open(Arc::new(bytes)).unwrap();
-    let page = pdfcraft_model::pages(&saved)[0].clone();
+    let page = pdfwaraq_model::pages(&saved)[0].clone();
     let resources = page.dict.get(b"Resources").map(|o| saved.resolve(o)).unwrap();
     let ext_gstates = resources.as_dict().unwrap().get(b"ExtGState").map(|o| saved.resolve(o)).unwrap();
     let selected = ext_gstates.as_dict().unwrap().get(b"GS").map(|o| saved.resolve(o)).unwrap();
@@ -6646,7 +6646,7 @@ fn appearance_dictionary_dag_exhaustion_skips_optional_image_pruning() {
     }
     let appearance = Dict::from_iter([(b"N".to_vec(), Object::Ref(child))]);
     let annotation = Dict::from_iter([(b"AP".to_vec(), Object::Dict(appearance))]);
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| d.set(b"Annots".to_vec(), Object::Array(vec![Object::Dict(annotation)]))).unwrap();
 
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Delete).unwrap();
@@ -6672,7 +6672,7 @@ fn unused_image_mask_dependency_is_removed_before_full_save() {
     let mut alternate_owner = identifiable_test_image(b"INACTIVE_ALTERNATE_OWNER");
     alternate_owner.dict.set(b"Alternates".to_vec(), Object::Array(vec![Object::Dict(alternate)]));
     let alternate_owner = doc.add(Object::Stream(alternate_owner));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
@@ -6703,14 +6703,14 @@ fn deleting_image_prunes_unused_shared_resources_across_all_pages() {
     const PRIVATE: &[u8] = b"PRIVATE_UNUSED_SHARED_IMAGE";
     let mut doc = fixture();
     let target = doc.add(Object::Stream(identifiable_test_image(PRIVATE)));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xobjects = Dict::new();
         xobjects.set(b"Im0".to_vec(), Object::Ref(target));
         d.set(b"XObject".to_vec(), Object::Dict(xobjects));
     })
     .unwrap();
     let content = doc.add(Object::Stream(Stream::flate(Dict::new(), b"/Im0 Do")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |d| d.set(b"Contents".to_vec(), Object::Ref(content))).unwrap();
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |d| d.set(b"Contents".to_vec(), Object::Ref(content))).unwrap();
     assert_eq!(images::page_images(&doc, 0).unwrap().len(), 1);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Delete).unwrap();
     let bytes = write_full(&doc, &SaveOptions::default()).unwrap();
@@ -6771,7 +6771,7 @@ fn rewrite_entry_budget_failure_keeps_earlier_staged_image_mappings() {
         ]),
         b"",
     )));
-    let page = pdfcraft_model::pages(&source)[0].obj;
+    let page = pdfwaraq_model::pages(&source)[0].obj;
     source
         .update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
@@ -6818,7 +6818,7 @@ fn image_mask_dependency_keeps_a_deleted_image_live() {
     chain_owner.set(b"SMask".to_vec(), Object::Ref(dependent));
     let chain_owner = doc.add(Object::Stream(Stream::from_raw(chain_owner, vec![1])));
     set_image_content(&mut doc, 0, &[b"q 200 0 0 100 100 100 cm /Im0 Do Q /Source Do"]);
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
@@ -6835,8 +6835,8 @@ fn image_mask_dependency_keeps_a_deleted_image_live() {
 fn malformed_extgstate_soft_masks_skip_optional_image_pruning() {
     const PRIVATE: &[u8] = b"PRIVATE_EXTGSTATE_IMAGE";
     let cases = [
-        ("unresolved reference", Object::Ref(pdfcraft_cos::ObjRef::new(999_999, 0))),
-        ("non-dictionary", Object::String(pdfcraft_cos::PdfString::text("bad mask"))),
+        ("unresolved reference", Object::Ref(pdfwaraq_cos::ObjRef::new(999_999, 0))),
+        ("non-dictionary", Object::String(pdfwaraq_cos::PdfString::text("bad mask"))),
         ("missing group", Object::Dict(Dict::new())),
         ("malformed group", Object::Dict(Dict::from_iter([(b"G".to_vec(), Object::Int(7))]))),
     ];
@@ -6847,7 +6847,7 @@ fn malformed_extgstate_soft_masks_skip_optional_image_pruning() {
         doc.set(target, Object::Stream(identifiable_test_image(PRIVATE)));
         let mut gs = Dict::new();
         gs.set(b"SMask".to_vec(), mask);
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
             resources.set(b"ExtGState".to_vec(), Object::Dict(Dict::from_iter([(b"GS".to_vec(), Object::Dict(gs))])));
@@ -6871,7 +6871,7 @@ fn malformed_extgstate_soft_masks_skip_optional_image_pruning() {
     doc.set(target, Object::Stream(identifiable_test_image(PRIVATE)));
     let mut gs = Dict::new();
     gs.set(b"SMask".to_vec(), Object::name("None"));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         resources.set(b"ExtGState".to_vec(), Object::Dict(Dict::from_iter([(b"GS".to_vec(), Object::Dict(gs))])));
@@ -6905,7 +6905,7 @@ fn image_typed_soft_mask_group_skips_optional_image_pruning() {
     soft_mask.set(b"G".to_vec(), Object::Ref(group));
     let mut gs = Dict::new();
     gs.set(b"SMask".to_vec(), Object::Dict(soft_mask));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         resources.set(b"ExtGState".to_vec(), Object::Dict(Dict::from_iter([(b"GS".to_vec(), Object::Dict(gs))])));
@@ -6960,7 +6960,7 @@ fn image_alternate_dependency_keeps_a_deleted_image_live() {
     primary.dict.set(b"Alternates".to_vec(), Object::Array(vec![Object::Dict(alternate)]));
     let primary = doc.add(Object::Stream(primary));
     set_image_content(&mut doc, 0, &[b"q 200 0 0 100 100 100 cm /Im0 Do Q /Source Do"]);
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
@@ -6996,13 +6996,13 @@ fn deleting_one_page_image_preserves_shared_inherited_resources_used_by_sibling_
     const SHARED: &[u8] = b"SHARED_INHERITED_IMAGE";
     let mut doc = fixture();
     let image = doc.add(Object::Stream(identifiable_test_image(SHARED)));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xobjects = Dict::new();
         xobjects.set(b"Im0".to_vec(), Object::Ref(image));
         d.set(b"XObject".to_vec(), Object::Dict(xobjects));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"/Im0 Do")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"/Im0 Do")));
     assert_eq!(images::page_images(&doc, 0).unwrap().len(), 1);
     assert_eq!(images::page_images(&doc, 1).unwrap().len(), 1);
 
@@ -7036,7 +7036,7 @@ fn deleting_an_image_prunes_unused_aliases_when_no_alias_is_drawn_and_keeps_live
     let mut doc = image_page();
     let image = images::page_images(&doc, 0).unwrap()[0].object.unwrap();
     doc.set(image, Object::Stream(identifiable_test_image(ALIASED)));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
@@ -7055,7 +7055,7 @@ fn deleting_an_image_prunes_unused_aliases_when_no_alias_is_drawn_and_keeps_live
     let mut doc = image_page_with("q 200 0 0 100 100 100 cm /Im0 Do Q /Alias Do");
     let image = images::page_images(&doc, 0).unwrap()[0].object.unwrap();
     doc.set(image, Object::Stream(identifiable_test_image(ALIASED)));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         let mut xobjects = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap();
@@ -7276,7 +7276,7 @@ fn arrange_image_in_shared_tagged_block_refuses_or_keeps_tagged() {
         Ok(()) => {
             let doc = reopen(&doc);
             let bytes = page_content_bytes(&doc, 0);
-            let ops = pdfcraft_content::parse(&bytes).ops;
+            let ops = pdfwaraq_content::parse(&bytes).ops;
             let mut mc_depth = 0usize;
             for op in ops {
                 if op.is("BDC") || op.is("BMC") {
@@ -7569,22 +7569,22 @@ fn unwrapped_image_moves_successfully() {
 #[test]
 fn test_arrange_unwrapped_image_extraction() {
     let content = b"100 0 0 100 100 100 cm /Im0 Do /Im1 Do";
-    let ops = pdfcraft_content::parse(content).ops;
+    let ops = pdfwaraq_content::parse(content).ops;
     let target = ops.iter().position(|op| op.is("Do") && op.name(0) == Some(b"Im0")).expect("target /Im0 not found");
 
     // Scope start for unwrapped image matches target because content_units isolates Do
     let scope_start = target;
 
     // Accumulate effective CTM prior to the image operation
-    let mut initial_ctm = pdfcraft_content::Matrix::IDENTITY;
+    let mut initial_ctm = pdfwaraq_content::Matrix::IDENTITY;
     for op in &ops[..target] {
         if op.is("cm")
             && let Some(m) = op.nums::<6>()
         {
-            initial_ctm = pdfcraft_content::Matrix(m).then(&initial_ctm);
+            initial_ctm = pdfwaraq_content::Matrix(m).then(&initial_ctm);
         }
     }
-    assert_eq!(initial_ctm, pdfcraft_content::Matrix([100.0, 0.0, 0.0, 100.0, 100.0, 100.0]));
+    assert_eq!(initial_ctm, pdfwaraq_content::Matrix([100.0, 0.0, 0.0, 100.0, 100.0, 100.0]));
 
     let extracted = images::extract_scope_state(&ops, scope_start, target, initial_ctm)
         .expect("extraction must not return Err")
@@ -7809,9 +7809,9 @@ fn nested_soft_masks_replay_in_correct_order_and_effective_mask_is_rendered() {
 
     // 3. Rendered-pixel assertion: render output and verify Mask B (left 50x100) is effective, not Mask A (bottom 100x50)
     let pdf_bytes = write_incremental(&doc, &SaveOptions::default()).unwrap();
-    let mut renderer = pdfcraft_render::PageRenderer::new(Arc::new(pdf_bytes), pdfcraft_render::RenderConfig::default());
+    let mut renderer = pdfwaraq_render::PageRenderer::new(Arc::new(pdf_bytes), pdfwaraq_render::RenderConfig::default());
     let page =
-        renderer.render(pdfcraft_render::RenderRequest { page: 0, kind: pdfcraft_render::RequestKind::Pixels, scale: 1.0, ..Default::default() });
+        renderer.render(pdfwaraq_render::RenderRequest { page: 0, kind: pdfwaraq_render::RequestKind::Pixels, scale: 1.0, ..Default::default() });
     let px = |x: u32, y: u32| {
         let idx = ((y * page.width + x) * 4) as usize;
         page.rgba[idx..idx + 4].to_vec()
@@ -7881,10 +7881,10 @@ fn non_identity_cm_before_gs_preserves_mask_coordinates_and_rendering() {
 
     // Render baseline before reordering
     let pdf_bytes_before = write_incremental(&doc, &SaveOptions::default()).unwrap();
-    let mut renderer_before = pdfcraft_render::PageRenderer::new(Arc::new(pdf_bytes_before), pdfcraft_render::RenderConfig::default());
-    let page_before = renderer_before.render(pdfcraft_render::RenderRequest {
+    let mut renderer_before = pdfwaraq_render::PageRenderer::new(Arc::new(pdf_bytes_before), pdfwaraq_render::RenderConfig::default());
+    let page_before = renderer_before.render(pdfwaraq_render::RenderRequest {
         page: 0,
-        kind: pdfcraft_render::RequestKind::Pixels,
+        kind: pdfwaraq_render::RequestKind::Pixels,
         scale: 1.0,
         ..Default::default()
     });
@@ -7919,10 +7919,10 @@ fn non_identity_cm_before_gs_preserves_mask_coordinates_and_rendering() {
 
     // 3. Render reopened document and assert non-overlapping pixels remain unchanged
     let pdf_bytes_after = write_incremental(&reopened_doc, &SaveOptions::default()).unwrap();
-    let mut renderer_after = pdfcraft_render::PageRenderer::new(Arc::new(pdf_bytes_after), pdfcraft_render::RenderConfig::default());
-    let page_after = renderer_after.render(pdfcraft_render::RenderRequest {
+    let mut renderer_after = pdfwaraq_render::PageRenderer::new(Arc::new(pdf_bytes_after), pdfwaraq_render::RenderConfig::default());
+    let page_after = renderer_after.render(pdfwaraq_render::RenderRequest {
         page: 0,
-        kind: pdfcraft_render::RequestKind::Pixels,
+        kind: pdfwaraq_render::RequestKind::Pixels,
         scale: 1.0,
         ..Default::default()
     });
@@ -7953,14 +7953,14 @@ fn form_artwork_edits_only_the_selected_placement() {
     form.set(b"BBox".to_vec(), Object::Array([10, 20, 110, 70].map(Object::Int).to_vec()));
     form.set(b"Matrix".to_vec(), Object::Array([2, 0, 0, 3, -20, -60].map(Object::Int).to_vec()));
     let artwork = doc.add(Object::Stream(Stream::flate(form, b"1 0 0 rg 10 20 100 50 re f")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Figure".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
     let content = b"q 1 0 0 1 40 80 cm /Figure Do Q q 1 0 0 1 300 400 cm /Figure Do Q BT /F1 9 Tf (Caption) Tj ET";
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), content)));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), content)));
     let mut doc = reopen(&doc);
     let original = doc.get(artwork);
     let imgs = images::page_images(&doc, 0).unwrap();
@@ -8007,13 +8007,13 @@ fn form_artwork_with_its_bbox_corners_in_another_order_is_listed() {
         form.set(b"Subtype".to_vec(), Object::name("Form"));
         form.set(b"BBox".to_vec(), Object::Array(bbox.map(Object::Int).to_vec()));
         let artwork = doc.add(Object::Stream(Stream::flate(form, b"1 0 0 rg 10 20 100 50 re f")));
-        doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+        doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
             let mut xo = Dict::new();
             xo.set(b"Figure".to_vec(), Object::Ref(artwork));
             d.set(b"XObject".to_vec(), Object::Dict(xo));
         })
         .unwrap();
-        doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q 1 0 0 1 40 80 cm /Figure Do Q")));
+        doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q 1 0 0 1 40 80 cm /Figure Do Q")));
         let mut doc = reopen(&doc);
         let imgs = images::page_images(&doc, 0).unwrap();
         assert_eq!(imgs.len(), 1, "BBox {bbox:?}");
@@ -8030,20 +8030,20 @@ fn form_artwork_with_its_bbox_corners_in_another_order_is_listed() {
         form.set(b"Subtype".to_vec(), Object::name("Form"));
         form.set(b"BBox".to_vec(), Object::Array(bbox.map(Object::Int).to_vec()));
         let artwork = doc.add(Object::Stream(Stream::flate(form, b"0 g 10 20 100 50 re f")));
-        doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+        doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
             let mut xo = Dict::new();
             xo.set(b"Figure".to_vec(), Object::Ref(artwork));
             d.set(b"XObject".to_vec(), Object::Dict(xo));
         })
         .unwrap();
-        doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"/Figure Do")));
+        doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"/Figure Do")));
         assert!(images::page_images(&reopen(&doc), 0).unwrap().is_empty(), "BBox {bbox:?}");
     }
 }
 
 /// A page of [`fixture`] drawing Form artwork `form` (with `dict`'s entries and `content`) twice,
 /// then a caption, after `prefix`. Returns the document and the form's object.
-fn page_with_form(dict: &[(&str, Object)], content: &[u8], prefix: &str, page_states: Option<Dict>) -> (Document, pdfcraft_cos::ObjRef) {
+fn page_with_form(dict: &[(&str, Object)], content: &[u8], prefix: &str, page_states: Option<Dict>) -> (Document, pdfwaraq_cos::ObjRef) {
     let mut doc = fixture();
     let mut form = Dict::new();
     form.set(b"Subtype".to_vec(), Object::name("Form"));
@@ -8053,7 +8053,7 @@ fn page_with_form(dict: &[(&str, Object)], content: &[u8], prefix: &str, page_st
         form.set(k.as_bytes().to_vec(), v.clone());
     }
     let artwork = doc.add(Object::Stream(Stream::flate(form, content)));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
@@ -8063,7 +8063,7 @@ fn page_with_form(dict: &[(&str, Object)], content: &[u8], prefix: &str, page_st
     })
     .unwrap();
     let page = format!("{prefix} q 1 0 0 1 40 80 cm /Art Do Q q 1 0 0 1 300 400 cm /Art Do Q BT /F1 9 Tf 1 0 0 1 40 40 Tm (Caption) Tj ET");
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), page.as_bytes())));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), page.as_bytes())));
     (reopen(&doc), artwork)
 }
 
@@ -8119,10 +8119,10 @@ fn ungrouping_form_artwork_makes_its_text_editable() {
     assert_eq!(*doc.get(artwork), *original, "the form object is untouched");
     assert_eq!(texts(&doc, 1), ["Caption"], "page 2 shared the content stream and keeps drawing the form");
     assert_eq!(images::page_images(&doc, 1).unwrap().len(), 2);
-    let page = pdfcraft_model::pages(&doc).into_iter().next().unwrap();
+    let page = pdfwaraq_model::pages(&doc).into_iter().next().unwrap();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let fonts = doc.resolve(res.get(b"Font").unwrap()).as_dict().cloned().unwrap();
-    assert_eq!(fonts.get(b"F1"), Some(&Object::Ref(pdfcraft_cos::ObjRef::new(8, 0))), "the page's F1 is kept");
+    assert_eq!(fonts.get(b"F1"), Some(&Object::Ref(pdfwaraq_cos::ObjRef::new(8, 0))), "the page's F1 is kept");
     assert_eq!(fonts.get(b"PCUg1"), Some(&Object::Dict(times)), "the form's F1 joins under a fresh name");
     let refs: Vec<Object> = match doc.resolve(page.dict.get(b"Contents").unwrap()).as_ref() {
         Object::Array(a) => a.clone(),
@@ -8141,7 +8141,7 @@ fn ungrouping_form_artwork_makes_its_text_editable() {
             _ => Vec::new(),
         })
         .collect();
-    let ops = pdfcraft_content::parse(&data).ops;
+    let ops = pdfwaraq_content::parse(&data).ops;
     let depth = ops.iter().fold(0i32, |d, op| d + i32::from(op.is("q")) - i32::from(op.is("Q")));
     assert_eq!(depth, 0, "the unclosed q inside the form is closed");
 }
@@ -8209,13 +8209,13 @@ fn ungroup_refuses_what_would_draw_differently() {
     }
     img.set(b"ColorSpace".to_vec(), Object::name("DeviceGray"));
     let pic = doc.add(Object::Stream(Stream::flate(img, b"\x00")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Pic".to_vec(), Object::Ref(pic));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q 10 0 0 10 0 0 cm /Pic Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q 10 0 0 10 0 0 cm /Pic Do Q")));
     let mut doc = reopen(&doc);
     refused(images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup), "only grouped Form artwork");
 }
@@ -8238,7 +8238,7 @@ fn ungroup_refuses_a_group_blending_in_another_colour_space() {
     let ungroup = |cs: Option<&str>, page_cs: Option<&str>| {
         let (mut doc, _) = page_with_form(&[("Group", group(cs))], fill, "", None);
         if let Some(page_cs) = page_cs {
-            let page = pdfcraft_model::pages(&doc)[0].obj;
+            let page = pdfwaraq_model::pages(&doc)[0].obj;
             doc.update_dict(page, |d| d.set(b"Group".to_vec(), group(Some(page_cs)))).unwrap();
         }
         images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup)
@@ -8274,7 +8274,7 @@ fn ungroup_with_spaces(build: impl FnOnce(&mut Document) -> (Dict, Option<Dict>)
     dict.set(b"BBox".to_vec(), Object::Array([0, 0, 100, 50].map(Object::Int).to_vec()));
     dict.set(b"Resources".to_vec(), Object::Dict(res));
     let artwork = doc.add(Object::Stream(Stream::flate(dict, b"1 0 0 rg 0 0 10 10 re f")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
@@ -8283,7 +8283,7 @@ fn ungroup_with_spaces(build: impl FnOnce(&mut Document) -> (Dict, Option<Dict>)
         }
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
     let mut doc = reopen(&doc);
     let r = images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).map(|_| ());
     (r, doc)
@@ -8328,7 +8328,7 @@ fn ungroup_refuses_a_form_with_its_own_default_colour_space() {
 #[test]
 fn ungroup_allows_a_form_whose_default_colour_space_matches_the_page() {
     let check = |doc: &Document, page_entry: &Object| {
-        let page = pdfcraft_model::pages(doc).into_iter().next().unwrap();
+        let page = pdfwaraq_model::pages(doc).into_iter().next().unwrap();
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
         let cs = doc.resolve(res.get(b"ColorSpace").unwrap()).as_dict().cloned().unwrap();
         assert_eq!(cs.get(b"DefaultRGB"), Some(page_entry), "the page's DefaultRGB is kept");
@@ -8461,13 +8461,13 @@ fn a_new_paragraph_colour_does_not_spill_into_the_text_after_it() {
     text::rewrite_block(&mut doc, 0, 0, None, &style).unwrap();
     let doc = reopen(&doc);
     // The fill colour in force where the second paragraph is shown (q/Q nest it).
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let (mut fill, mut stack) = (String::from("0 g"), Vec::new());
     for op in &ops {
         match op.op.as_slice() {
             b"q" => stack.push(fill.clone()),
             b"Q" => fill = stack.pop().unwrap_or_default(),
-            b"g" | b"rg" | b"k" => fill = String::from_utf8_lossy(&pdfcraft_content::serialize_ops(std::slice::from_ref(op))).trim().to_string(),
+            b"g" | b"rg" | b"k" => fill = String::from_utf8_lossy(&pdfwaraq_content::serialize_ops(std::slice::from_ref(op))).trim().to_string(),
             b"Tj" if op.operands.first().and_then(|o| o.as_string()).is_some_and(|s| s.to_text() == "Second paragraph") => break,
             _ => {}
         }
@@ -8504,7 +8504,7 @@ fn recolouring_a_paragraph_in_a_shared_text_object_keeps_order_and_nesting() {
     let doc = reopen(&doc);
     let texts: Vec<String> = text::text_blocks(&doc, 0).unwrap().into_iter().map(|b| b.text).collect();
     assert_eq!(texts, ["First paragraph", "Second paragraph", "Third paragraph"]);
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let (mut in_text, mut depth, mut red) = (false, 0usize, Vec::new());
     for op in &ops {
         match op.op.as_slice() {
@@ -8800,7 +8800,7 @@ fn the_graphics_state_carries_over_between_content_streams() {
 
 /// zlib data that reads as `readable` and is then damaged, with more of the stream after the
 /// damage: a stored block, then a block of the reserved type (RFC 1951 §3.2.3), then `rest`.
-fn damaged_flate(readable: &[u8], rest: &[u8]) -> pdfcraft_cos::Stream {
+fn damaged_flate(readable: &[u8], rest: &[u8]) -> pdfwaraq_cos::Stream {
     let len = u16::try_from(readable.len()).unwrap();
     let mut raw = vec![0x78, 0x01, 0x00];
     raw.extend_from_slice(&len.to_le_bytes());
@@ -8808,16 +8808,16 @@ fn damaged_flate(readable: &[u8], rest: &[u8]) -> pdfcraft_cos::Stream {
     raw.extend_from_slice(readable);
     raw.push(0x07);
     raw.extend_from_slice(rest);
-    let mut dict = pdfcraft_cos::Dict::new();
+    let mut dict = pdfwaraq_cos::Dict::new();
     dict.set(b"Filter".to_vec(), Object::name("FlateDecode"));
-    pdfcraft_cos::Stream::from_raw(dict, raw)
+    pdfwaraq_cos::Stream::from_raw(dict, raw)
 }
 
 /// A page whose first content stream is damaged after its text, and whose second is whole.
-fn damaged_page() -> (Document, pdfcraft_cos::Stream) {
+fn damaged_page() -> (Document, pdfwaraq_cos::Stream) {
     let mut doc = split_page("", "BT /F1 12 Tf 72 600 Td (Whole) Tj ET");
     let damaged = damaged_flate(b"BT /F1 12 Tf 72 700 Td (Damaged) Tj ET\n", b"BT /F1 12 Tf 72 500 Td (After the damage) Tj ET");
-    doc.set(pdfcraft_cos::ObjRef::new(4, 0), damaged.clone());
+    doc.set(pdfwaraq_cos::ObjRef::new(4, 0), damaged.clone());
     (doc, damaged)
 }
 
@@ -8831,7 +8831,7 @@ fn an_edit_never_rewrites_a_content_stream_damaged_partway() {
     let (mut doc, damaged) = damaged_page();
     let texts = |doc: &Document| text::text_lines(doc, 0).unwrap().into_iter().map(|l| l.text).collect::<Vec<_>>();
     assert_eq!(texts(&doc), ["Damaged", "Whole"], "read up to the damage");
-    let contents = |doc: &Document| pdfcraft_model::pages(doc)[0].dict.get(b"Contents").cloned();
+    let contents = |doc: &Document| pdfwaraq_model::pages(doc)[0].dict.get(b"Contents").cloned();
     let listed = contents(&doc);
 
     let refused = text::replace_line(&mut doc, 0, 0, "Edited").unwrap_err();
@@ -8845,13 +8845,13 @@ fn an_edit_never_rewrites_a_content_stream_damaged_partway() {
     assert_eq!(contents(&doc), listed);
 
     let mut doc = split_page("BT /F1 12 Tf 72 600 Td (Whole) Tj ET", "");
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), damaged.clone());
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), damaged.clone());
     text::replace_line(&mut doc, 0, 0, "Edited").unwrap();
     let doc = reopen(&doc);
     assert_eq!(texts(&doc), ["Edited", "Damaged"]);
     let Some(Object::Array(list)) = contents(&doc) else { panic!("contents {:?}", contents(&doc)) };
-    assert_eq!(list.get(1), Some(&Object::Ref(pdfcraft_cos::ObjRef::new(5, 0))));
-    let Object::Stream(kept) = &*doc.get(pdfcraft_cos::ObjRef::new(5, 0)) else { panic!("not a stream") };
+    assert_eq!(list.get(1), Some(&Object::Ref(pdfwaraq_cos::ObjRef::new(5, 0))));
+    let Object::Stream(kept) = &*doc.get(pdfwaraq_cos::ObjRef::new(5, 0)) else { panic!("not a stream") };
     assert_eq!(kept.raw, damaged.raw, "stored as it was");
 }
 
@@ -8861,13 +8861,13 @@ fn an_edit_never_rewrites_a_content_stream_damaged_partway() {
 #[test]
 fn text_a_damaged_stream_runs_on_into_is_not_edited() {
     let mut doc = split_page("", "(note\nBT /F1 12 Tf 72 600 Td (Inside a string) Tj ET\n) pop");
-    doc.set(pdfcraft_cos::ObjRef::new(4, 0), damaged_flate(b"0 g % a comment", b"\n"));
+    doc.set(pdfwaraq_cos::ObjRef::new(4, 0), damaged_flate(b"0 g % a comment", b"\n"));
     let texts = |doc: &Document| text::text_lines(doc, 0).unwrap().into_iter().map(|l| l.text).collect::<Vec<_>>();
     assert_eq!(texts(&doc), ["Inside a string"], "the comment runs on into the next stream");
-    let listed = pdfcraft_model::pages(&doc)[0].dict.get(b"Contents").cloned();
+    let listed = pdfwaraq_model::pages(&doc)[0].dict.get(b"Contents").cloned();
     let refused = text::replace_line(&mut doc, 0, 0, "Edited").unwrap_err();
     assert!(refused.to_string().contains("comes after"), "{refused}");
-    assert_eq!(pdfcraft_model::pages(&doc)[0].dict.get(b"Contents").cloned(), listed);
+    assert_eq!(pdfwaraq_model::pages(&doc)[0].dict.get(b"Contents").cloned(), listed);
 }
 
 /// A content stream that doesn't decode is never written over. A partial rewrite of the page's
@@ -8878,10 +8878,10 @@ fn text_a_damaged_stream_runs_on_into_is_not_edited() {
 fn a_content_stream_that_does_not_decode_is_never_written_over() {
     let src = "BT /F1 12 Tf 14.4 TL 1 0 0 1 72 700 Tm (Alpha first row.) Tj T* (Alpha next row.) Tj ET";
     let mut doc = split_page(src, "");
-    let mut dict = pdfcraft_cos::Dict::new();
+    let mut dict = pdfwaraq_cos::Dict::new();
     dict.set(b"Filter".to_vec(), Object::name("NoSuchFilter"));
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), pdfcraft_cos::Stream::from_raw(dict, b"0 0 1 rg 0 0 10 10 re f".to_vec()));
-    let contents = |doc: &Document| pdfcraft_model::pages(doc)[0].dict.get(b"Contents").cloned();
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), pdfwaraq_cos::Stream::from_raw(dict, b"0 0 1 rg 0 0 10 10 re f".to_vec()));
+    let contents = |doc: &Document| pdfwaraq_model::pages(doc)[0].dict.get(b"Contents").cloned();
     let listed = contents(&doc);
     let refused = text::replace_block(&mut doc, 0, 0, "One.\nAlpha next row.").unwrap_err();
     assert!(refused.to_string().contains("can't be decoded"), "{refused}");
@@ -8899,14 +8899,14 @@ fn a_content_stream_that_does_not_decode_is_never_written_over() {
 #[test]
 fn a_content_stream_that_does_not_decode_is_kept_and_edited_before() {
     let mut doc = split_page("BT /F1 12 Tf 72 600 Td (Whole) Tj ET", "");
-    let mut dict = pdfcraft_cos::Dict::new();
+    let mut dict = pdfwaraq_cos::Dict::new();
     dict.set(b"Filter".to_vec(), Object::name("NoSuchFilter"));
-    let unknown = pdfcraft_cos::Stream::from_raw(dict, b"BT /F1 12 Tf 72 700 Td (Unread) Tj ET".to_vec());
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), unknown.clone());
+    let unknown = pdfwaraq_cos::Stream::from_raw(dict, b"BT /F1 12 Tf 72 700 Td (Unread) Tj ET".to_vec());
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), unknown.clone());
     text::replace_line(&mut doc, 0, 0, "Edited").unwrap();
     let doc = reopen(&doc);
     assert_eq!(text::text_lines(&doc, 0).unwrap().into_iter().map(|l| l.text).collect::<Vec<_>>(), ["Edited"]);
-    let Object::Stream(kept) = &*doc.get(pdfcraft_cos::ObjRef::new(5, 0)) else { panic!("not a stream") };
+    let Object::Stream(kept) = &*doc.get(pdfwaraq_cos::ObjRef::new(5, 0)) else { panic!("not a stream") };
     assert_eq!(kept.raw, unknown.raw, "stored as it was");
 
     let large = format!("{}0 0 m 10 10 l S", " ".repeat(2 << 20));
@@ -8919,14 +8919,14 @@ fn a_content_stream_that_does_not_decode_is_kept_and_edited_before() {
 /// worked out without the `cm`.
 #[test]
 fn content_after_a_stream_that_does_not_decode_is_not_edited() {
-    use pdfcraft_cos::{Dict, ObjRef, Stream};
+    use pdfwaraq_cos::{Dict, ObjRef, Stream};
     let hidden_move = |doc: &mut Document| {
         let filter = doc.add(Object::name("FlateDecode"));
         let mut s = Stream::flate(Dict::new(), b"1 0 0 1 0 -300 cm");
         s.dict.set(b"Filter".to_vec(), Object::Ref(filter));
         doc.set(ObjRef::new(4, 0), s);
     };
-    let contents = |doc: &Document| pdfcraft_model::pages(doc)[0].dict.get(b"Contents").cloned();
+    let contents = |doc: &Document| pdfwaraq_model::pages(doc)[0].dict.get(b"Contents").cloned();
 
     let mut doc = split_page("", "BT /F1 12 Tf 72 600 Td (After) Tj ET");
     hidden_move(&mut doc);
@@ -8950,8 +8950,8 @@ fn content_after_a_stream_that_does_not_decode_is_not_edited() {
 /// stream is the page's last.
 #[test]
 fn text_a_stream_not_read_whole_goes_on_from_is_not_edited() {
-    use pdfcraft_cos::{Dict, ObjRef, Stream};
-    let contents = |doc: &Document| pdfcraft_model::pages(doc)[0].dict.get(b"Contents").cloned();
+    use pdfwaraq_cos::{Dict, ObjRef, Stream};
+    let contents = |doc: &Document| pdfwaraq_model::pages(doc)[0].dict.get(b"Contents").cloned();
     // The hidden stream between the text and a stream closing it, or the page's last.
     for (damaged, last) in [(false, false), (true, false), (false, true), (true, true)] {
         let what = format!("damaged: {damaged}, last: {last}");
@@ -8986,12 +8986,12 @@ fn text_a_stream_not_read_whole_goes_on_from_is_not_edited() {
 /// the square's operands end the stream before it and only its keyword is hidden. Moving the image
 /// leaves that `cm` as it is and gives the `Do` a `cm` of its own, so the square stays, with a clip
 /// on the image too, which then stays where it is as one the square may share. A crop goes around
-/// the `Do` alone, and a crop PdfCraft put in that scope isn't removed. A scope that closes in a
+/// the `Do` alone, and a crop PDFWaraq put in that scope isn't removed. A scope that closes in a
 /// damaged stream before its damage holds none of it: its `cm` takes the move.
 #[test]
 fn an_image_whose_scope_closes_past_a_stream_not_read_whole_moves_alone() {
-    use pdfcraft_cos::{Dict, ObjRef, Stream};
-    let contents = |doc: &Document| pdfcraft_model::pages(doc)[0].dict.get(b"Contents").cloned();
+    use pdfwaraq_cos::{Dict, ObjRef, Stream};
+    let contents = |doc: &Document| pdfwaraq_model::pages(doc)[0].dict.get(b"Contents").cloned();
     let first_stream = |doc: &Document| {
         let Some(Object::Array(list)) = contents(doc) else { panic!("contents {:?}", contents(doc)) };
         let Some(Object::Stream(first)) = list.first().map(|f| (*doc.resolve(f)).clone()) else { panic!("no first stream") };
@@ -9024,7 +9024,7 @@ fn an_image_whose_scope_closes_past_a_stream_not_read_whole_moves_alone() {
     let shift = images::ImageChange::Transform([1.0, 0.0, 0.0, 1.0, 10.0, 0.0]);
     for damaged in [false, true] {
         for split in [false, true] {
-            for clip in ["", "0 0 1 1 re W n ", "/PdfCraftImageCrop MP 0 0 1 1 re W n "] {
+            for clip in ["", "0 0 1 1 re W n ", "/PdfWaraqImageCrop MP 0 0 1 1 re W n "] {
                 let what = format!("damaged: {damaged}, split: {split}, clip: {clip:?}");
                 let mut doc = page(clip, damaged, split);
                 let later = later_streams(&doc);
@@ -9040,7 +9040,7 @@ fn an_image_whose_scope_closes_past_a_stream_not_read_whole_moves_alone() {
                 let first = first_stream(&doc);
                 assert!(first.starts_with("q 100 0 0 100 50 50 cm"), "{what}: nothing put at the scope's start: {first}");
 
-                if clip.contains("PdfCraftImageCrop") {
+                if clip.contains("PdfWaraqImageCrop") {
                     let mut doc = page(clip, damaged, split);
                     let listed = contents(&doc);
                     let refused = images::change_image(&mut doc, 0, 0, &images::ImageChange::RemoveCrop).unwrap_err();
@@ -9063,7 +9063,7 @@ fn an_image_whose_scope_closes_past_a_stream_not_read_whole_moves_alone() {
 /// left in it.
 #[test]
 fn content_with_parameters_given_by_reference_is_read_and_edited() {
-    use pdfcraft_cos::{Dict, ObjRef, Stream};
+    use pdfwaraq_cos::{Dict, ObjRef, Stream};
     let content = b"BT /F1 12 Tf 72 700 Td (Predicted) Tj ET";
     // PNG Up, one column: each byte a row of its own, tagged 2.
     let mut rows = Vec::new();
@@ -9156,11 +9156,11 @@ fn arrange_and_crop_image_in_second_content_stream_succeeds() {
 /// an added item there. An image before the damage is moved.
 #[test]
 fn images_after_a_content_stream_damaged_partway_are_not_moved() {
-    use pdfcraft_cos::{Dict, ObjRef, Stream};
+    use pdfwaraq_cos::{Dict, ObjRef, Stream};
     let image = "q 100 0 0 100 200 200 cm /Im1 Do Q";
     let hidden_scale = || damaged_flate(b"0 g\n", b"2 0 0 2 0 0 cm");
     let shift = images::ImageChange::Transform([1.0, 0.0, 0.0, 1.0, 10.0, 0.0]);
-    let contents = |doc: &Document| pdfcraft_model::pages(doc)[0].dict.get(b"Contents").cloned();
+    let contents = |doc: &Document| pdfwaraq_model::pages(doc)[0].dict.get(b"Contents").cloned();
 
     let mut doc = two_stream_image_page("", image);
     doc.set(ObjRef::new(4, 0), hidden_scale());
@@ -9439,9 +9439,9 @@ fn justified_text_in_the_type3_fallback_stretches_its_spaces() {
     let typed = "日本語の 文章を 書きます 東京 大阪 京都 名古屋 札幌 福岡 神戸 横浜 仙台 広島 千葉 新潟 静岡 熊本 岡山 金沢";
     let style = text::BlockStyle { align: Some(added::Align::Justify), ..Default::default() };
     let rewritten = text::rewrite_block(&mut doc, 0, 0, Some(typed), &style);
-    if pdfcraft_fonts::document_japanese_font().is_none() {
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
         assert!(rewritten.is_err());
-        eprintln!("built without a craft-fonts Japanese face: the Type 3 path is checked with CRAFT_FONTS_DIR");
+        eprintln!("built without a waraq-fonts Japanese face: the Type 3 path is checked with WARAQ_FONTS_DIR");
         return;
     }
     rewritten.unwrap();
@@ -9450,12 +9450,12 @@ fn justified_text_in_the_type3_fallback_stretches_its_spaces() {
     for l in &lines[..lines.len() - 1] {
         assert!((l.rect[2] - rect[2]).abs() < 1.0, "{:?} spans {:?}, not {rect:?}", l.text, l.rect);
     }
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     assert!(ops.iter().any(|o| o.is("TJ")), "{ops:?}");
     assert!(ops.iter().filter(|o| o.is("Tw")).all(|o| o.operands.first().and_then(|n| n.as_f64()) == Some(0.0)), "{ops:?}");
 }
 
-/// Letters the page's font lacks are drawn with the Hebrew face from craft-fonts; a build
+/// Letters the page's font lacks are drawn with the Hebrew face from waraq-fonts; a build
 /// without it says so and changes nothing. Hebrew points are refused, not misdrawn.
 #[test]
 fn hebrew_letters_the_page_font_lacks_use_the_hebrew_face() {
@@ -9469,11 +9469,11 @@ fn hebrew_letters_the_page_font_lacks_use_the_hebrew_face() {
     // ע and ה aren't in the page's font.
     let typed = "שלום עולם, עמוד 12 (PDF)";
     let line = text::replace_line(&mut doc, 0, 0, typed);
-    if pdfcraft_fonts::document_hebrew_font(false).is_none() {
+    if pdfwaraq_fonts::document_hebrew_font(false).is_none() {
         let Err(EditError::Invalid(msg)) = line else { panic!("expected a clear error, got {line:?}") };
-        assert!(msg.contains("Hebrew fallback font") && msg.contains("CRAFT_FONTS_DIR"), "{msg}");
+        assert!(msg.contains("Hebrew fallback font") && msg.contains("WARAQ_FONTS_DIR"), "{msg}");
         assert_eq!(page_content_bytes(&doc, 0), before);
-        eprintln!("built without a craft-fonts Hebrew face: the Type 3 path is checked with CRAFT_FONTS_DIR");
+        eprintln!("built without a waraq-fonts Hebrew face: the Type 3 path is checked with WARAQ_FONTS_DIR");
         return;
     }
     assert_eq!(line.unwrap().substituted.as_deref(), Some("Noto Sans Hebrew Type3"));
@@ -9482,7 +9482,7 @@ fn hebrew_letters_the_page_font_lacks_use_the_hebrew_face() {
     let reopened = reopen(&doc);
     assert_eq!(text::text_lines(&reopened, 0).unwrap()[0].text, typed);
     // Every glyph has an outline, so nothing is drawn as a box.
-    let p = pdfcraft_model::pages(&reopened).swap_remove(0);
+    let p = pdfwaraq_model::pages(&reopened).swap_remove(0);
     let res = reopened.resolve(p.dict.get(b"Resources").unwrap());
     let fonts = reopened.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
     let font = reopened.resolve(fonts.as_dict().unwrap().get(b"PCHe").unwrap());
@@ -9490,7 +9490,7 @@ fn hebrew_letters_the_page_font_lacks_use_the_hebrew_face() {
     let procs = procs.as_dict().unwrap();
     assert_eq!(procs.iter().count(), typed.chars().collect::<std::collections::HashSet<_>>().len());
     for (_, glyph) in procs.iter() {
-        let pdfcraft_cos::Object::Stream(s) = &*reopened.resolve(glyph) else { panic!("glyph stream") };
+        let pdfwaraq_cos::Object::Stream(s) = &*reopened.resolve(glyph) else { panic!("glyph stream") };
         let path = String::from_utf8(s.decoded().unwrap()).unwrap();
         assert!(path.starts_with(|c: char| c.is_ascii_digit()) && path.contains(" d1"), "{path}");
     }
@@ -9543,10 +9543,10 @@ fn thai_headers_footers_and_watermarks_are_drawn_from_the_thai_face() {
         ..HeaderFooter::default()
     };
     let wm = Watermark { text: "ลับ ปั้น\nDRAFT".into(), ..Watermark::default() };
-    if pdfcraft_fonts::document_thai_font().is_none() {
+    if pdfwaraq_fonts::document_thai_font().is_none() {
         let mut doc = fixture();
         for err in [add_header_footer(&mut doc, &[0], &footer, false, &cx()).unwrap_err(), add_watermark(&mut doc, &[0], &wm, false).unwrap_err()] {
-            assert!(matches!(&err, EditError::Invalid(m) if m.contains("Thai") && m.contains("CRAFT_FONTS_DIR")), "{err:?}");
+            assert!(matches!(&err, EditError::Invalid(m) if m.contains("Thai") && m.contains("WARAQ_FONTS_DIR")), "{err:?}");
         }
         assert!(!doc.is_modified(), "nothing is written when the font is missing");
         assert_eq!((footer.first_undrawable(), wm.first_undrawable()), (Some('ห'), Some('ล')));
@@ -9561,7 +9561,7 @@ fn thai_headers_footers_and_watermarks_are_drawn_from_the_thai_face() {
     for page in 0..2 {
         let drawn = streams(&doc, page).concat();
         assert!(drawn.contains("/PCTh") && drawn.contains("(DRAFT) Tj") && !drawn.contains("(?"), "{drawn}");
-        let p = &pdfcraft_model::pages(&doc)[page];
+        let p = &pdfwaraq_model::pages(&doc)[page];
         let res = doc.resolve(p.dict.get(b"Resources").unwrap());
         let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().unwrap().clone();
         let thai: Vec<_> = fonts.iter().filter(|(k, _)| k.starts_with(b"PCTh")).map(|(k, v)| (k.clone(), v.clone())).collect();
@@ -9617,13 +9617,13 @@ fn page_text_the_standard_fonts_cant_draw_is_refused() {
     };
     add_header_footer(&mut doc, &[0], &hf("Left\r\n<<Bates Number#6#1#ACME-#>>"), true, &cx()).unwrap();
     assert!(add_header_footer(&mut doc, &[0], &hf("A\rB"), true, &cx()).unwrap_err().to_string().contains("U+000D"));
-    // Arabic is shaped with the craft-fonts Arabic face (#403): drawable when that face is built
+    // Arabic is shaped with the waraq-fonts Arabic face (#403): drawable when that face is built
     // in, refused (never written as `?`) when it isn't. Text left to the standard font still counts.
     let arabic = |text: &str| AddedText { rect: [72.0, 600.0, 300.0, 700.0], text: text.into(), ..AddedText::default() };
     // U+061C is in the Arabic block but is a direction mark that's dropped, not shaped: it never
     // makes text drawable, nor (with the face) undrawable.
     assert!(add_content(&mut doc, 0, &Content::Text(arabic("\u{061C}中"))).is_err());
-    if pdfcraft_fonts::arabic_has('م') {
+    if pdfwaraq_fonts::arabic_has('م') {
         add_content(&mut doc, 0, &Content::Text(arabic("مرحبا Hello"))).unwrap();
         add_content(&mut doc, 0, &Content::Text(arabic("\u{061C}Hello"))).unwrap();
         for text in ["مرحبا 中", "\u{061C}中"] {
@@ -9633,7 +9633,7 @@ fn page_text_the_standard_fonts_cant_draw_is_refused() {
     } else {
         // #403's own refusal says what's missing; the Add-text editor still keeps the draft.
         let err = add_content(&mut doc, 0, &Content::Text(arabic("مرحبا Hello"))).unwrap_err().to_string();
-        assert!(err.contains("CRAFT_FONTS_DIR"), "{err}");
+        assert!(err.contains("WARAQ_FONTS_DIR"), "{err}");
         assert_eq!(first_undrawable(&arabic("مرحبا Hello")), Some('م'));
         // An existing item may still take Arabic (#403 keeps it movable), but nothing else that
         // the standard font would write as `?`.
@@ -9645,22 +9645,22 @@ fn page_text_the_standard_fonts_cant_draw_is_refused() {
     }
 }
 
-fn xobject(doc: &Document, page: usize, name: &[u8]) -> Option<pdfcraft_cos::ObjRef> {
-    let p = &pdfcraft_model::pages(doc)[page];
+fn xobject(doc: &Document, page: usize, name: &[u8]) -> Option<pdfwaraq_cos::ObjRef> {
+    let p = &pdfwaraq_model::pages(doc)[page];
     let res = doc.resolve(p.dict.get(b"Resources")?);
     let xo = doc.resolve(res.as_dict()?.get(b"XObject")?);
     xo.as_dict()?.get(name).and_then(Object::as_ref)
 }
 
-fn annot_at(doc: &Document, page: usize, index: usize) -> pdfcraft_cos::ObjRef {
-    let p = &pdfcraft_model::pages(doc)[page];
+fn annot_at(doc: &Document, page: usize, index: usize) -> pdfwaraq_cos::ObjRef {
+    let p = &pdfwaraq_model::pages(doc)[page];
     let list = doc.resolve(p.dict.get(b"Annots").unwrap());
     list.as_array().unwrap()[index].as_ref().unwrap()
 }
 
 #[test]
 fn fill_sign_flatten_bakes_marks_keeps_other_comments_and_does_not_reuse_pcfl0() {
-    use pdfcraft_annot::{FillMark, Markup, Meta, NewAnnotation, Shape, Style, add_annotation, summaries};
+    use pdfwaraq_annot::{FillMark, Markup, Meta, NewAnnotation, Shape, Style, add_annotation, summaries};
     let mut doc = fixture();
     assert_eq!(flatten_fill_sign(&mut doc, &[0]).unwrap(), 0);
     assert!(!doc.is_modified(), "nothing to flatten leaves the file alone");
@@ -9681,7 +9681,7 @@ fn fill_sign_flatten_bakes_marks_keeps_other_comments_and_does_not_reuse_pcfl0()
     .unwrap();
     add(&mut doc, Shape::Mark { rect: [100.0, 100.0, 120.0, 120.0], mark: FillMark::Check }, "");
     add(&mut doc, Shape::Signature { strokes: vec![vec![[10.0, 50.0], [40.0, 80.0], [70.0, 50.0]]] }, "");
-    doc.update_dict(annot_at(&doc, 0, 2), |d| d.set(b"Subj".to_vec(), pdfcraft_cos::PdfString::text("Pencil"))).unwrap();
+    doc.update_dict(annot_at(&doc, 0, 2), |d| d.set(b"Subj".to_vec(), pdfwaraq_cos::PdfString::text("Pencil"))).unwrap();
     add(&mut doc, Shape::TypedSignature { rect: [20.0, 40.0, 90.0, 70.0], contours: vec![vec![[0.1, 0.2], [0.5, 0.9], [0.9, 0.2]]] }, "");
     add(&mut doc, Shape::TextMarkup { kind: Markup::Highlight, quads: vec![[20.0, 400.0, 80.0, 400.0, 20.0, 390.0, 80.0, 390.0]] }, "keep");
     add(&mut doc, Shape::TextBox { rect: [20.0, 300.0, 140.0, 340.0], font_size: 12.0 }, "Note");
@@ -9828,7 +9828,7 @@ fn reading_follows_form_xobjects() {
     // a page image.
     let own = images::page_images(&doc, 0).unwrap();
     assert_eq!(own.len(), 1, "{own:?}");
-    assert!(own[0].is_form && own[0].object == Some(pdfcraft_cos::ObjRef::new(6, 0)), "{own:?}");
+    assert!(own[0].is_form && own[0].object == Some(pdfwaraq_cos::ObjRef::new(6, 0)), "{own:?}");
 }
 
 /// A page's `/XObject` and a form's `/Resources` are read wherever they are stored, and a form with
@@ -10161,11 +10161,11 @@ fn added_thai_text_wraps_clusters_and_survives_reopen() {
     let t = AddedText {
         rect: [20.0, 100.0, 250.0, 300.0], text: "สวัสดี น้ำ ผู้ใช้ ปู่ ๑๒๓ Hello 123".into(), size: 16.0, ..AddedText::default()
     };
-    if pdfcraft_fonts::document_thai_font().is_none() {
+    if pdfwaraq_fonts::document_thai_font().is_none() {
         assert_eq!(first_undrawable(&t), Some('ส'));
         let before = list_added(&doc);
         let err = add_content(&mut doc, 0, &Content::Text(t)).unwrap_err().to_string();
-        assert!(err.contains("Thai") && err.contains("CRAFT_FONTS_DIR"), "{err}");
+        assert!(err.contains("Thai") && err.contains("WARAQ_FONTS_DIR"), "{err}");
         assert_eq!(list_added(&doc), before);
         return;
     }
@@ -10188,8 +10188,8 @@ fn added_thai_text_wraps_clusters_and_survives_reopen() {
 
 #[test]
 fn added_thai_text_wraps_between_dictionary_words() {
-    if pdfcraft_fonts::document_thai_font().is_none() {
-        eprintln!("skipping the Thai word wrapping checks: built without craft-fonts (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_thai_font().is_none() {
+        eprintln!("skipping the Thai word wrapping checks: built without waraq-fonts (set WARAQ_FONTS_DIR)");
         return;
     }
     let text = "การประปาส่วนภูมิภาคให้บริการน้ำประปาที่สะอาดแก่ประชาชนทั่วประเทศ";
@@ -10252,7 +10252,7 @@ fn group_moves_preserve_glyph_bytes_and_unselected_text_state() {
         let index = blocks.iter().position(|b| b.text.contains("Quoted")).unwrap_or(0);
         let selected: Vec<_> = blocks[index].lines.iter().map(|i| before[*i].text.clone()).collect();
         let glyph_bytes = |doc: &Document| {
-            pdfcraft_content::parse(&page_content_bytes(doc, 0))
+            pdfwaraq_content::parse(&page_content_bytes(doc, 0))
                 .ops
                 .iter()
                 .flat_map(|op| {
@@ -10293,7 +10293,7 @@ fn group_moves_preserve_glyph_bytes_and_unselected_text_state() {
 #[test]
 fn group_moves_preserve_small_offsets_under_large_transforms() {
     let mut doc = image_page();
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     let content = doc.add(Object::Stream(Stream::flate(
         Dict::new(),
         b"q 100000 0 0 100000 100 100 cm /Im0 Do Q q 10000 0 0 10000 0 0 cm BT /F1 0.00123456789 Tf 0.02 0.06 Td (Small) Tj 1 0 0 rg (Neighbour) Tj ET Q",
@@ -10350,7 +10350,7 @@ fn mixed_object_inventory_does_not_select_added_content_twice() {
 fn group_move_refusals_leave_the_object_graph_untouched() {
     let mut doc = image_page();
     let target = editable_objects(&doc, 0).unwrap()[0].target;
-    let original = pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap();
+    let original = pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap();
     for (targets, offset) in [
         (vec![], [1.0, 2.0]),
         (vec![target, target], [1.0, 2.0]),
@@ -10362,20 +10362,20 @@ fn group_move_refusals_leave_the_object_graph_untouched() {
         (vec![target; MAX_MOVE_OBJECTS + 1], [1.0, 2.0]),
     ] {
         assert!(move_objects(&mut doc, 0, &targets, offset).is_err());
-        assert_eq!(pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap(), original);
+        assert_eq!(pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap(), original);
     }
     let mut clipped = text_page("BT /F1 12 Tf 50 600 Td (Ordinary) Tj ET BT /F1 12 Tf 4 Tr 50 400 Td (Clipping) Tj ET");
     let targets = editable_objects(&clipped, 0).unwrap().iter().map(|o| o.target).collect::<Vec<_>>();
-    let original = pdfcraft_cos::write_full(&clipped, &SaveOptions::default()).unwrap();
+    let original = pdfwaraq_cos::write_full(&clipped, &SaveOptions::default()).unwrap();
     assert!(move_objects(&mut clipped, 0, &targets, [10.0, 5.0]).unwrap_err().to_string().contains("clipping"));
-    assert_eq!(pdfcraft_cos::write_full(&clipped, &SaveOptions::default()).unwrap(), original);
+    assert_eq!(pdfwaraq_cos::write_full(&clipped, &SaveOptions::default()).unwrap(), original);
 }
 
 #[test]
 fn added_and_native_objects_move_together_on_cropped_rotated_user_unit_pages() {
     for rotation in [0, 90, 180, 270] {
         let mut doc = image_page();
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             d.set(b"CropBox".to_vec(), Object::Array([10, 20, 500, 750].map(Object::Int).to_vec()));
             d.set(b"Rotate".to_vec(), Object::Int(rotation));
@@ -10412,7 +10412,7 @@ fn group_moves_keep_split_stream_tokens_and_shared_form_resources() {
         assert!(close(b.rect, [a.rect[0] + 30.0, a.rect[1] - 20.0, a.rect[2] + 30.0, a.rect[3] - 20.0]));
     }
     let joined = page_content_bytes(&doc, 0);
-    let ops = pdfcraft_content::parse(&joined).ops;
+    let ops = pdfwaraq_content::parse(&joined).ops;
     assert_eq!(ops.iter().find(|o| o.is("BDC")).unwrap().operands.len(), 2);
     assert!(ops.iter().any(|o| o.is("EMC")));
     // Two pages share a content stream and a Form; only one placement on one page moves.
@@ -10420,16 +10420,16 @@ fn group_moves_keep_split_stream_tokens_and_shared_form_resources() {
     let mut form = Dict::new();
     form.set(b"Subtype".to_vec(), Object::name("Form"));
     form.set(b"BBox".to_vec(), Object::Array([0, 0, 60, 30].map(Object::Int).to_vec()));
-    form.set(b"PrivateData".to_vec(), Object::String(pdfcraft_cos::PdfString::literal(b"retain this".to_vec())));
+    form.set(b"PrivateData".to_vec(), Object::String(pdfwaraq_cos::PdfString::literal(b"retain this".to_vec())));
     let artwork = doc.add(Object::Stream(Stream::flate(form, b"1 0 0 rg 0 0 60 30 re f")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Figure".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
     doc.set(
-        pdfcraft_cos::ObjRef::new(7, 0),
+        pdfwaraq_cos::ObjRef::new(7, 0),
         Object::Stream(Stream::flate(
             Dict::new(),
             b"q 1 0 0 1 40 80 cm /Figure Do Q q 1 0 0 1 300 400 cm /Figure Do Q BT /F1 9 Tf 40 160 Td (Caption) Tj ET",
@@ -10481,7 +10481,7 @@ fn justified_text_in_a_composite_font_fills_each_row_with_adjustments_after_its_
             ]))]),
         ),
     ]);
-    let p = pdfcraft_model::pages(&doc)[0].obj;
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
     let resources = Dict::from_iter([(b"Font".to_vec(), Object::Dict(Dict::from_iter([(b"F1".to_vec(), Object::Dict(font))])))]);
     doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(resources))).unwrap();
     let before = text::text_blocks(&doc, 0).unwrap()[0].clone();
@@ -10495,7 +10495,7 @@ fn justified_text_in_a_composite_font_fills_each_row_with_adjustments_after_its_
     // The source font shows the text, with its spaces, and the text reads as before, rewrapped.
     let flat = |s: &str| s.replace('\n', " ");
     assert_eq!(flat(&text::text_blocks(&doc, 0).unwrap()[0].editor_text), flat(&before.editor_text));
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     assert!(ops.iter().all(|o| !o.is("Tf") || o.operands.first().and_then(|n| n.as_name()) == Some(b"F1".as_slice())), "{ops:?}");
     assert!(ops.iter().any(|o| o.is("TJ")), "{ops:?}");
     assert!(ops.iter().filter(|o| o.is("Tw")).all(|o| o.operands.first().and_then(|n| n.as_f64()) == Some(0.0)), "{ops:?}");
@@ -10520,7 +10520,7 @@ fn group_moves_preserve_encoded_glyphs_and_refuse_vertical_cmaps() {
         Object::Array(vec![Object::Dict(Dict::from_iter([(b"Subtype".to_vec(), Object::name("CIDFontType2")), (b"DW".to_vec(), Object::Int(600))]))]),
     );
     // No external font asset: this synthetic font is enough to exercise raw CID bytes.
-    let p = pdfcraft_model::pages(&doc)[0].obj;
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
     let mut resources = Dict::new();
     let mut fonts = Dict::new();
     fonts.set(b"F1".to_vec(), Object::Dict(font.clone()));
@@ -10530,7 +10530,7 @@ fn group_moves_preserve_encoded_glyphs_and_refuse_vertical_cmaps() {
     assert!(!original.is_empty());
     move_objects(&mut doc, 0, &[ObjectTarget { kind: ObjectKind::Text, index: 0 }], [25.0, 15.0]).unwrap();
     let encoded =
-        |doc: &Document| pdfcraft_content::parse(&page_content_bytes(doc, 0)).ops.into_iter().find(|o| o.is("Tj")).unwrap().operands[0].clone();
+        |doc: &Document| pdfwaraq_content::parse(&page_content_bytes(doc, 0)).ops.into_iter().find(|o| o.is("Tj")).unwrap().operands[0].clone();
     assert_eq!(encoded(&doc).as_string().unwrap().bytes, [0, 65, 0, 66, 0, 67]);
     let after = text::text_lines(&doc, 0).unwrap();
     assert_eq!(original[0].text, after[0].text);
@@ -10541,7 +10541,7 @@ fn group_moves_preserve_encoded_glyphs_and_refuse_vertical_cmaps() {
     let ranges = b"1 begincodespacerange <0000> <FFFF> endcodespacerange 1 begincidrange <0000> <FFFF> 0 endcidrange";
     let vertical = doc.add(Object::Stream(Stream::flate(Dict::from_iter([(b"WMode".to_vec(), Object::Int(1))]), b"/WMode 1 def")));
     let vertical_program = doc.add(Object::Stream(Stream::flate(Dict::new(), b"/WMode 1 def")));
-    let missing = Object::Ref(pdfcraft_cos::ObjRef::new(999, 0));
+    let missing = Object::Ref(pdfwaraq_cos::ObjRef::new(999, 0));
     // A used CMap that gives `/WMode 1` by its dictionary, directly or by reference, ends the chain
     // before a CMap that is missing.
     let stops_by_dictionary = |doc: &mut Document, mode: Object| {
@@ -10550,7 +10550,7 @@ fn group_moves_preserve_encoded_glyphs_and_refuse_vertical_cmaps() {
     let stops_at_one = stops_by_dictionary(&mut doc, Object::Int(1));
     let stops_at_one_by_reference = stops_by_dictionary(&mut doc, Object::Ref(one));
     let stops = doc.add(Object::Stream(Stream::flate(
-        Dict::from_iter([(b"UseCMap".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(999, 0)))]),
+        Dict::from_iter([(b"UseCMap".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(999, 0)))]),
         &[b"/WMode 0 def ".as_slice(), ranges].concat(),
     )));
     let program = b"/WMode 1 def";
@@ -10598,10 +10598,10 @@ fn group_moves_preserve_encoded_glyphs_and_refuse_vertical_cmaps() {
         fonts.set(b"F1".to_vec(), Object::Dict(f));
         resources.set(b"Font".to_vec(), Object::Dict(fonts));
         doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(resources.clone()))).unwrap();
-        let before = pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap();
+        let before = pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap();
         let refused = move_objects(&mut doc, 0, &[ObjectTarget { kind: ObjectKind::Text, index: 0 }], [5.0, 5.0]).unwrap_err();
         assert!(refused.to_string().contains("vertical"), "{encoding:?}: {refused}");
-        assert_eq!(pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
+        assert_eq!(pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
     }
     // A chain that breaks before any CMap gives a writing mode is still refused, as on `main`: the
     // font's own CMap uses one that gives none, which uses one that is missing.
@@ -10612,10 +10612,10 @@ fn group_moves_preserve_encoded_glyphs_and_refuse_vertical_cmaps() {
     fonts.set(b"F1".to_vec(), Object::Dict(f));
     resources.set(b"Font".to_vec(), Object::Dict(fonts));
     doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(resources.clone()))).unwrap();
-    let before = pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap();
     let refused = move_objects(&mut doc, 0, &[ObjectTarget { kind: ObjectKind::Text, index: 0 }], [5.0, 5.0]).unwrap_err();
     assert!(refused.to_string().contains("invalid"), "{refused}");
-    assert_eq!(pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
 }
 
 #[test]
@@ -10627,12 +10627,12 @@ fn moving_added_content_after_page_rotation_preserves_streams_and_resources() {
         &Content::Text(added::AddedText { text: "Added label".into(), rect: [50.0, 300.0, 200.0, 330.0], ..Default::default() }),
     )
     .unwrap();
-    let p = pdfcraft_model::pages(&doc)[0].obj;
-    let resources = pdfcraft_model::pages(&doc)[0].dict.get(b"Resources").cloned();
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
+    let resources = pdfwaraq_model::pages(&doc)[0].dict.get(b"Resources").cloned();
     let item = added::list_added(&doc)[0].clone();
     let source = stream_bytes(&doc, &Object::Ref(item.obj)).unwrap();
     let content_after_cm = |bytes: &[u8]| {
-        let ops = pdfcraft_content::parse(bytes).ops;
+        let ops = pdfwaraq_content::parse(bytes).ops;
         bytes[ops[1].span.end..].to_vec()
     };
     for rotation in [90, 180, 270, 0] {
@@ -10658,7 +10658,7 @@ fn moving_added_content_after_page_rotation_preserves_streams_and_resources() {
         let current = added::list_added(&doc)[0].clone();
         let bytes = stream_bytes(&doc, &Object::Ref(current.obj)).unwrap();
         assert_eq!(content_after_cm(&bytes), content_after_cm(&source), "all drawing bytes after the placement, including glyphs, remain identical");
-        assert_eq!(pdfcraft_model::pages(&doc)[0].dict.get(b"Resources").cloned(), resources);
+        assert_eq!(pdfwaraq_model::pages(&doc)[0].dict.get(b"Resources").cloned(), resources);
         doc = reopen(&doc);
     }
 }
@@ -10672,7 +10672,7 @@ fn group_moves_of_shared_added_streams_change_only_the_selected_page() {
         &Content::Text(added::AddedText { text: "Shared added label".into(), rect: [40.0, 400.0, 240.0, 420.0], ..Default::default() }),
     )
     .unwrap();
-    let pages = pdfcraft_model::pages(&doc);
+    let pages = pdfwaraq_model::pages(&doc);
     let contents = pages[0].dict.get(b"Contents").cloned().unwrap();
     doc.update_dict(pages[1].obj, |d| d.set(b"Contents".to_vec(), contents)).unwrap();
     let doc = reopen(&doc);
@@ -10711,14 +10711,14 @@ fn group_selection_refuses_incomplete_content_and_resource_budget_overruns() {
         format!("{} BT /F1 12 Tf 40 400 Td (Target) Tj ET", "n ".repeat(100001)),
     ] {
         let mut doc = text_page(&data);
-        let before = pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap();
+        let before = pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap();
         assert!(editable_objects(&doc, 0).is_err());
         assert!(move_objects(&mut doc, 0, &[ObjectTarget { kind: ObjectKind::Text, index: 0 }], [10.0, 10.0]).is_err());
-        assert_eq!(pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
+        assert_eq!(pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
     }
     let mut doc = text_page("BT /F1 12 Tf 40 400 Td (Target) Tj ET");
-    let page = pdfcraft_model::pages(&doc)[0].obj;
-    doc.update_dict(page, |d| d.set(b"Contents".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(999999, 0)))).unwrap();
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
+    doc.update_dict(page, |d| d.set(b"Contents".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(999999, 0)))).unwrap();
     assert!(editable_objects(&doc, 0).is_err(), "a missing stream cannot produce a partial inventory");
     let mut filter = Dict::new();
     filter.set(b"Filter".to_vec(), Object::name("NotAFilter"));
@@ -10734,7 +10734,7 @@ fn group_selection_refuses_incomplete_content_and_resource_budget_overruns() {
 fn revealed_text_moves_on_top_only_when_painted_over() {
     let on_top_of = |doc: Document| {
         let block = text::text_blocks(&doc, 0).unwrap().remove(0);
-        let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
         let at = ops.iter().position(|o| o.is("BT")).unwrap();
         revealed_under_paint(&doc, 0, block.invisible, block.rect, &ops, at)
     };
@@ -10809,11 +10809,11 @@ fn an_ocr_rewrite_goes_on_top_of_paint_over_where_it_lands() {
     for (content, edit, style, scan) in cases {
         let mut doc = image_page_with(&format!("{content} {scan}"));
         let before = text::text_blocks(&doc, 0).unwrap().remove(0);
-        let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
         let at = ops.iter().position(|o| o.is("BT")).unwrap();
         assert!(!revealed_under_paint(&doc, 0, true, before.rect, &ops, at), "{edit:?}: the old box alone is clear of the scan");
         text::rewrite_block(&mut doc, 0, 0, Some(edit), style).unwrap();
-        let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
         let scan_at = ops.iter().position(|o| o.is("Do")).unwrap();
         let shows = ["Tj", "TJ", "'", "\""];
         assert!(ops.iter().skip(scan_at).any(|o| shows.iter().any(|s| o.is(s))), "{edit:?}: the rewrite is drawn over the scan");
@@ -10851,19 +10851,19 @@ fn an_ocr_rewrite_refused_on_top_leaves_the_document_as_it_was() {
 #[test]
 fn group_move_budget_refusals_keep_the_original_page_selectable() {
     let text = text_page(&format!("{} BT /F1 12 Tf 40 400 Td (Target) Tj ET", "n ".repeat(99_995)));
-    assert_eq!(pdfcraft_content::parse(&page_content_bytes(&text, 0)).ops.len(), 100_000);
+    assert_eq!(pdfwaraq_content::parse(&page_content_bytes(&text, 0)).ops.len(), 100_000);
     let mut image = image_page();
-    let page = pdfcraft_model::pages(&image)[0].obj;
+    let page = pdfwaraq_model::pages(&image)[0].obj;
     let bytes = format!("{} /Im0 Do {}", "q ".repeat(1024), "Q ".repeat(1024));
     let content = image.add(Object::Stream(Stream::flate(Dict::new(), bytes.as_bytes())));
     image.update_dict(page, |d| d.set(b"Contents".to_vec(), Object::Ref(content))).unwrap();
     for mut doc in [text, image] {
         let objects = editable_objects(&doc, 0).unwrap();
         assert_eq!(objects.len(), 1);
-        let before = pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap();
+        let before = pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap();
         let error = move_objects(&mut doc, 0, &[objects[0].target], [10.0, 5.0]).unwrap_err();
         assert!(error.to_string().contains("too many content operations") || error.to_string().contains("nested too deeply"), "{error}");
-        assert_eq!(pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
+        assert_eq!(pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
         assert_eq!(editable_objects(&doc, 0).unwrap(), objects, "refusal retains a usable inventory");
     }
 }
@@ -11062,7 +11062,7 @@ fn mixed_region_page() -> Document {
         f.set(b"Subtype".to_vec(), Object::name("Type1"));
         f.set(b"BaseFont".to_vec(), Object::name(base));
         f.set(b"Encoding".to_vec(), Object::name("WinAnsiEncoding"));
-        doc.set(pdfcraft_cos::ObjRef::new(obj, 0), Object::Dict(f));
+        doc.set(pdfwaraq_cos::ObjRef::new(obj, 0), Object::Dict(f));
     }
     let mut f = Dict::new();
     f.set(b"Type".to_vec(), Object::name("Font"));
@@ -11070,7 +11070,7 @@ fn mixed_region_page() -> Document {
     f.set(b"BaseFont".to_vec(), Object::name("Courier-Oblique"));
     f.set(b"Encoding".to_vec(), Object::name("WinAnsiEncoding"));
     let font = doc.add(Object::Dict(f));
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let mut resources = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     let mut fonts = doc.resolve(resources.get(b"Font").unwrap()).as_dict().unwrap().clone();
     fonts.set(b"F3".to_vec(), Object::Ref(font));
@@ -11095,7 +11095,7 @@ fn mixed_styles_and_matrix_sizes_form_visual_regions_without_merging_columns() {
 #[test]
 fn a_single_row_with_mixed_styles_grows_before_wrapping() {
     let mut doc = text_page("BT /F1 10 Tf 72 582 Td (Plain ) Tj /F2 10 Tf (bold) Tj /F1 10 Tf ( text.) Tj ET");
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |f| {
         *f = Dict::new();
         f.set(b"Type".to_vec(), Object::name("Font"));
         f.set(b"Subtype".to_vec(), Object::name("Type1"));
@@ -11299,7 +11299,7 @@ fn disjoint_style_ranges_preserve_unselected_runs_and_validate_utf8_atomically()
         let after = lines.iter().find(|l| l.text == word).unwrap();
         assert_eq!((after.size, after.color, &after.font, after.baseline()), (prior.size, prior.color, &prior.font, prior.baseline()));
     }
-    let before = pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap();
     let invalid = BlockStyle {
         ranges: vec![RangeStyle {
             range: 1..2,
@@ -11315,7 +11315,7 @@ fn disjoint_style_ranges_preserve_unselected_runs_and_validate_utf8_atomically()
         ..Default::default()
     };
     assert!(text::rewrite_block(&mut doc, 0, 1, Some("é bad"), &invalid).is_err());
-    assert_eq!(pdfcraft_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &SaveOptions::default()).unwrap(), before);
 }
 
 #[test]
@@ -11337,7 +11337,7 @@ fn centered_mixed_size_title_keeps_three_rows_when_changed() {
 #[test]
 fn image_selection_bounds_respect_clips_and_restore_graphics_state() {
     let mut doc = image_page();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let content = b"q 1 0 0 1 10 20 cm 20 30 100 80 re W* n q 1200 0 0 1400 -500 -600 cm /Im0 Do Q Q q 200 0 0 100 100 100 cm /Im0 Do Q q 0 0 10 10 re W n 100 0 0 100 200 200 cm /Im0 Do Q";
     let stream = doc.add(Object::Stream(Stream::flate(Dict::new(), content)));
     doc.update_dict(page.obj, |d| d.set(b"Contents".to_vec(), Object::Ref(stream))).unwrap();
@@ -11350,7 +11350,7 @@ fn image_selection_bounds_respect_clips_and_restore_graphics_state() {
     assert_eq!(objects.len(), 2, "hidden images cannot intercept selection");
     assert_eq!(objects[0].rect, before[0].visible_rect.unwrap());
     let offset = [12.0, 14.0];
-    images::change_image(&mut doc, 0, 0, &images::ImageChange::Transform(pdfcraft_content::Matrix::translate(offset[0], offset[1]).0)).unwrap();
+    images::change_image(&mut doc, 0, 0, &images::ImageChange::Transform(pdfwaraq_content::Matrix::translate(offset[0], offset[1]).0)).unwrap();
     let reopened = reopen(&doc);
     let after = images::page_images(&reopened, 0).unwrap();
     assert_eq!(after[0].visible_rect, Some([42.0, 64.0, 142.0, 144.0]), "an exclusive crop moves with the image even across nested graphics states");
@@ -11366,7 +11366,7 @@ fn image_selection_bounds_respect_clips_and_restore_graphics_state() {
 #[test]
 fn image_clip_path_and_graphics_state_continue_across_content_streams() {
     let mut doc = image_page();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let pieces: [&[u8]; 3] = [b"q 20 30 40 50 re W", b"n 1000 0 0 1000 -300 -400 cm /Im0 Do", b"Q q 50 0 0 50 100 200 cm /Im0 Do Q"];
     let refs: Vec<_> = pieces.into_iter().map(|b| Object::Ref(doc.add(Object::Stream(Stream::flate(Dict::new(), b))))).collect();
     doc.update_dict(page.obj, |d| d.set(b"Contents".to_vec(), Object::Array(refs))).unwrap();
@@ -11388,7 +11388,7 @@ fn image_clip_path_and_graphics_state_continue_across_content_streams() {
 #[test]
 fn cropped_image_resizing_moves_private_clips_and_keeps_shared_ones() {
     let mut doc = image_page();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let stream = doc.add(Object::Stream(Stream::flate(
         Dict::new(),
         b"q 30 170 130 80 re W* n 800 0 0 900 -300 -400 cm /Im0 Do Q BT /F1 12 Tf 30 130 Td (Caption) Tj ET",
@@ -11403,11 +11403,11 @@ fn cropped_image_resizing_moves_private_clips_and_keeps_shared_ones() {
         // The moved clip's `cm` is written with the content stream's number precision.
         let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.05);
         assert!(near(after.visible_rect.unwrap(), target), "{:?} vs {target:?}", after.visible_rect);
-        assert!(near(after.rect, pdfcraft_content::Matrix(transform).bbox(before.rect)), "full pixels use the same crop transform");
+        assert!(near(after.rect, pdfwaraq_content::Matrix(transform).bbox(before.rect)), "full pixels use the same crop transform");
         assert_eq!(after.object, before.object, "pixels are never resampled or replaced");
         assert_eq!(text::text_lines(&doc, 0).unwrap()[0].baseline(), [30.0, 130.0]);
     }
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let stream = doc.add(Object::Stream(Stream::flate(
         Dict::new(),
         b"q 30 170 130 80 re W n q 800 0 0 900 -300 -400 cm /Im0 Do Q BT /F1 12 Tf 40 200 Td (Shared caption) Tj ET Q",
@@ -11471,7 +11471,7 @@ fn private_image_crop_with_intervening_state_resizes_across_streams() {
     ];
     for pieces in variants {
         let mut doc = image_page();
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         let refs = pieces.iter().map(|b| Object::Ref(doc.add(Object::Stream(Stream::flate(Dict::new(), b))))).collect();
         doc.update_dict(page, |d| d.set(b"Contents".to_vec(), Object::Array(refs))).unwrap();
         let caption = text::text_lines(&doc, 0).unwrap();
@@ -11482,7 +11482,7 @@ fn private_image_crop_with_intervening_state_resizes_across_streams() {
             doc = reopen(&doc);
             let after = images::page_images(&doc, 0).unwrap()[0].clone();
             assert!(close(after.visible_rect.unwrap(), target), "the private crop follows the image without a literal operator pattern");
-            assert!(close(after.rect, pdfcraft_content::Matrix(transform).bbox(before.rect)));
+            assert!(close(after.rect, pdfwaraq_content::Matrix(transform).bbox(before.rect)));
             assert_eq!(after.object, before.object);
             assert_eq!(
                 text::text_lines(&doc, 0).unwrap().iter().map(|l| (&l.text, l.rect, l.baseline())).collect::<Vec<_>>(),
@@ -11495,13 +11495,13 @@ fn private_image_crop_with_intervening_state_resizes_across_streams() {
 /// [`image_page`] with `pieces` as its `/Contents` array and a Form /Fm0 drawing 72,500–172,600.
 fn split_image_page(pieces: &[&[u8]]) -> Document {
     let mut doc = image_page();
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     let mut form = Dict::new();
     form.set(b"Type".to_vec(), Object::name("XObject"));
     form.set(b"Subtype".to_vec(), Object::name("Form"));
     form.set(b"BBox".to_vec(), Object::Array([72, 500, 172, 600].map(Object::Int).to_vec()));
     let form = doc.add(Object::Stream(Stream::flate(form, b"0.5 g 72 500 100 100 re f")));
-    let image = doc.get(pdfcraft_model::pages(&doc)[0].obj);
+    let image = doc.get(pdfwaraq_model::pages(&doc)[0].obj);
     let mut res = image.as_dict().and_then(|d| d.get(b"Resources")).and_then(|r| r.as_dict().cloned()).unwrap();
     let mut xo = res.get(b"XObject").and_then(|x| x.as_dict().cloned()).unwrap();
     xo.set(b"Fm0".to_vec(), Object::Ref(form));
@@ -11563,7 +11563,7 @@ fn an_image_whose_operator_starts_the_next_stream_can_be_selected_moved_and_dele
 #[test]
 fn curved_image_clips_have_analytic_bounds_and_holes_do_not_capture_points() {
     let mut doc = image_page();
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     let bytes =
         b"q 0 0 m 0 200 100 200 100 0 c h W n 300 0 0 300 0 0 cm /Im0 Do Q q 100 100 100 100 re 125 125 50 50 re W* n 400 0 0 400 0 0 cm /Im0 Do Q";
     let content = doc.add(Object::Stream(Stream::flate(Dict::new(), bytes)));
@@ -11586,7 +11586,7 @@ fn marked_paragraph_boundaries_and_cross_stream_transforms_survive_rewrite() {
     let mut doc =
         text_page("/P << /MCID 0 >> BDC BT /F1 12 Tf 40 500 Td (One) Tj ET EMC /P << /MCID 1 >> BDC BT /F1 12 Tf 40 482 Td (Two) Tj ET EMC");
     assert_eq!(text::text_blocks(&doc, 0).unwrap().len(), 2, "distinct explicit paragraphs win over nearby geometry");
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     let parts: [&[u8]; 2] =
         [b"/P << /MCID 2 >> BDC BT /F1 12 Tf 40 500 Td (First row) Tj ET", b"q 1 0 0 1 10 12 cm BT /F1 12 Tf 30 470 Td (Second row) Tj ET Q EMC"];
     let refs = parts.iter().map(|p| Object::Ref(doc.add(Object::Stream(Stream::flate(Dict::new(), p))))).collect();
@@ -11832,7 +11832,7 @@ fn default_width_subset_paragraph_keeps_its_rows_when_a_word_is_added() {
     font.set(b"DescendantFonts".to_vec(), Object::Array(vec![Object::Dict(cid)]));
     font.set(b"ToUnicode".to_vec(), Object::Ref(to_unicode));
     let font = doc.add(Object::Dict(font));
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let mut resources = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     let mut fonts = doc.resolve(resources.get(b"Font").unwrap()).as_dict().unwrap().clone();
     fonts.set(b"F3".to_vec(), Object::Ref(font));
@@ -11950,7 +11950,7 @@ fn an_items_measured_face_is_the_face_it_is_written_as() {
 fn page_marks_and_added_content_preserve_fractional_user_unit_matrices() {
     for rotation in [0, 90] {
         let mut doc = fixture();
-        let page = pdfcraft_model::pages(&doc)[2].obj;
+        let page = pdfwaraq_model::pages(&doc)[2].obj;
         doc.update_dict(page, |d| {
             let bounds = Object::Array([0.0, 0.0, 0.1, 0.1].into_iter().map(Object::Real).collect());
             d.set(b"MediaBox".to_vec(), bounds.clone());
@@ -11970,7 +11970,7 @@ fn page_marks_and_added_content_preserve_fractional_user_unit_matrices() {
             let matching: Vec<_> = contents.iter().filter(|s| s.contains(marker)).collect();
             assert_eq!(matching.len(), 1, "{contents:?}");
             let stream = matching[0];
-            let parsed = pdfcraft_content::parse(stream.as_bytes());
+            let parsed = pdfwaraq_content::parse(stream.as_bytes());
             assert_eq!(parsed.skipped, 0);
             let cm = parsed.ops.iter().find(|op| op.is("cm")).unwrap();
             assert_eq!(cm.operands.len(), 6);
@@ -12106,19 +12106,19 @@ fn embedded_program_page(content: &str, base_font: &str) -> Document {
     font.set(b"LastChar".to_vec(), Object::Int(126));
     font.set(b"Widths".to_vec(), Object::Array((32..=126).map(|_| Object::Int(560)).collect()));
     font.set(b"FontDescriptor".to_vec(), Object::Dict(descriptor));
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     reopen(&doc)
 }
 
 /// The font programs and subtypes of the page's font resources.
 fn page_font_programs(doc: &Document) -> Vec<(Vec<u8>, Option<Vec<u8>>)> {
-    let page = pdfcraft_model::pages(doc).remove(0);
+    let page = pdfwaraq_model::pages(doc).remove(0);
     let resources = page.dict.get(b"Resources").and_then(|r| doc.resolve(r).as_dict().cloned()).unwrap_or_default();
     let fonts = resources.get(b"Font").and_then(|f| doc.resolve(f).as_dict().cloned()).unwrap_or_default();
     fonts
         .iter()
         .filter_map(|(_, f)| doc.resolve(f).as_dict().cloned())
-        .map(|f| (f.name(b"Subtype").unwrap_or_default().to_vec(), pdfcraft_fonts::pdf::embedded_sfnt(doc, &f)))
+        .map(|f| (f.name(b"Subtype").unwrap_or_default().to_vec(), pdfwaraq_fonts::pdf::embedded_sfnt(doc, &f)))
         .collect()
 }
 
@@ -12152,7 +12152,7 @@ fn turned_paragraph_takes_a_document_font_in_its_displayed_writing_direction() {
     let inter = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
     for (rotation, matrix) in [(90, "0 1 -1 0"), (180, "-1 0 0 -1"), (270, "0 -1 1 0")] {
         let mut doc = text_page(&format!("q 1 0 0 1 11 17 cm BT /F1 14 Tf {matrix} 240 360 Tm (Site survey) Tj ET Q"));
-        let page = pdfcraft_model::pages(&doc).remove(0);
+        let page = pdfwaraq_model::pages(&doc).remove(0);
         doc.update_dict(page.obj, |p| {
             p.set(b"Rotate".to_vec(), Object::Int(rotation));
             p.set(b"CropBox".to_vec(), Object::Array([20, 40, 550, 690].map(Object::Int).to_vec()));
@@ -12197,7 +12197,7 @@ fn a_shaped_run_is_one_text_object_with_each_glyph_where_shaping_put_it() {
     let style = text::BlockStyle { width: Some(400.0), resource: Some(resource), ..Default::default() };
     text::rewrite_block(&mut doc, 0, 0, Some(typed), &style).unwrap();
     assert_eq!(text::text_blocks(&reopen(&doc), 0).unwrap()[0].editor_text, typed);
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let start = ops.iter().position(|o| o.is("BDC")).unwrap();
     let end = start + ops[start..].iter().position(|o| o.is("EMC")).unwrap();
     let run = &ops[start..end];
@@ -12206,10 +12206,10 @@ fn a_shaped_run_is_one_text_object_with_each_glyph_where_shaping_put_it() {
     // Each glyph's origin, read back with the text-space displacements of ISO 32000-1 §9.4.4.
     let font = run.iter().find(|o| o.is("Tf")).unwrap();
     let (resource, size) = (font.operands[0].as_name().unwrap().to_vec(), font.operands[1].as_f64().unwrap());
-    let page = pdfcraft_model::pages(&doc).remove(0);
+    let page = pdfwaraq_model::pages(&doc).remove(0);
     let resources = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     let fonts = doc.resolve(resources.get(b"Font").unwrap()).as_dict().unwrap().clone();
-    let metrics = pdfcraft_fonts::pdf::Metrics::from_dict(&doc, doc.resolve(fonts.get(&resource).unwrap()).as_dict().unwrap());
+    let metrics = pdfwaraq_fonts::pdf::Metrics::from_dict(&doc, doc.resolve(fonts.get(&resource).unwrap()).as_dict().unwrap());
     let (mut x, mut rise, mut drawn) = (0.0, 0.0, Vec::new());
     for op in run {
         match op.op.as_slice() {
@@ -12232,7 +12232,7 @@ fn a_shaped_run_is_one_text_object_with_each_glyph_where_shaping_put_it() {
             _ => {}
         }
     }
-    let shaped = pdfcraft_fonts::source_shaping::shape(inter, typed).unwrap();
+    let shaped = pdfwaraq_fonts::source_shaping::shape(inter, typed).unwrap();
     assert_eq!(drawn.len(), shaped.glyphs.len());
     assert!(shaped.glyphs.iter().any(|g| g.position[1] != 0.0), "a mark is raised");
     for (glyph, (x, y)) in shaped.glyphs.iter().zip(&drawn) {
@@ -12246,9 +12246,9 @@ fn a_subset_program_is_not_trusted_for_new_characters_and_the_error_names_the_ch
     let mut doc = embedded_program_page("BT /F1 12 Tf 72 700 Td (Stable text) Tj ET", "ABCDEF+Inter-Regular");
     // The subset's own program is not trusted for a character: a fallback face draws it through a
     // generated font instead (the subset may map a code whose outline was dropped). The Japanese
-    // sans face leads the fallbacks when built with craft-fonts; the bundled Inter face otherwise.
+    // sans face leads the fallbacks when built with waraq-fonts; the bundled Inter face otherwise.
     let edit = text::rewrite_block(&mut doc, 0, 0, Some("Stable tőxt"), &text::BlockStyle::default()).unwrap();
-    let face = pdfcraft_fonts::document_japanese_font_for_style(false, false).map_or("Inter", |f| f.family);
+    let face = pdfwaraq_fonts::document_japanese_font_for_style(false, false).map_or("Inter", |f| f.family);
     assert_eq!(edit.substituted, Some(format!("{face} Type3")));
     assert_eq!(text::text_blocks(&reopen(&doc), 0).unwrap()[0].editor_text, "Stable tőxt");
     // A character no fallback face has is refused, named, and left as it was.
@@ -12291,8 +12291,8 @@ fn draft_layout_matches_the_paragraph_an_applied_edit_draws() {
 
 #[test]
 fn japanese_paragraphs_wrap_between_characters_without_closing_marks_at_a_row_start() {
-    if pdfcraft_fonts::document_japanese_font().is_none() {
-        eprintln!("skipping the Japanese wrapping checks: built without craft-fonts (set CRAFT_FONTS_DIR)");
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
+        eprintln!("skipping the Japanese wrapping checks: built without waraq-fonts (set WARAQ_FONTS_DIR)");
         return;
     }
     let text = "日本語の文章は単語の間に空白がないので、どの文字の間でも行を折り返せます。ただし「句読点」や小さい「っ」は行頭に来ません。";
@@ -12320,7 +12320,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
                 0 0.45 0.25 rg 60 540 240 180 re f BT /F1 20 Tf 1 1 1 rg 64 674 Td (Dalla teoria alla pratica:) Tj ET \
                 0 0.45 0.25 rg 60 540 240 180 re f BT /F1 24 Tf 1 1 1 rg 64 640 Td (gestire con metodo) Tj ET \
                 0 0.45 0.25 rg 60 540 240 180 re f BT /F1 24 Tf 1 1 1 rg 64 604 Td (un progetto complesso) Tj ET";
-    let shown_at = |ops: &[pdfcraft_content::Op], needle: &str| {
+    let shown_at = |ops: &[pdfwaraq_content::Op], needle: &str| {
         ops.iter()
             .position(|op| {
                 matches!(op.op.as_slice(), b"Tj" | b"TJ")
@@ -12332,7 +12332,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
     // 1. Editing the title rows emits all rewritten rows after all four background fills.
     let mut doc = text_page(card);
     assert_eq!(text::text_blocks(&doc, 0).unwrap().len(), 1);
-    let source_ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let source_ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let source_fills: Vec<usize> = source_ops.iter().enumerate().filter_map(|(i, op)| op.is("f").then_some(i)).collect();
     assert_eq!(source_fills.len(), 4);
     for (row, needle) in ["SEMINARIO", "pratica:", "metodo", "complesso"].iter().enumerate() {
@@ -12343,7 +12343,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
     text::rewrite_block(&mut doc, 0, 0, Some(edited), &text::BlockStyle::default()).unwrap();
     let doc = reopen(&doc);
     assert_eq!(text::text_blocks(&doc, 0).unwrap()[0].editor_text, edited);
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let fills: Vec<usize> = ops.iter().enumerate().filter_map(|(i, op)| op.is("f").then_some(i)).collect();
     assert_eq!(fills.len(), 4);
     assert!(
@@ -12358,7 +12358,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
     text::rewrite_block(&mut doc, 0, 0, Some(partial), &text::BlockStyle::default()).unwrap();
     let doc = reopen(&doc);
     assert_eq!(text::text_blocks(&doc, 0).unwrap()[0].editor_text, partial);
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let fills: Vec<usize> = ops.iter().enumerate().filter_map(|(i, op)| op.is("f").then_some(i)).collect();
     assert!(
         shown_at(&ops, "WORKSHOP") > fills[2]
@@ -12377,7 +12377,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
     let wrapped = text::text_blocks(&doc, 0).unwrap();
     assert!(wrapped[0].rows.len() > 4, "the long edit must wrap and push the suffix row down");
     assert_eq!(wrapped[0].text, wrapped_edit.replace('\n', " "));
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let last_fill = ops.iter().rposition(|op| op.is("f")).unwrap();
     assert!(
         shown_at(&ops, "approfondito") > last_fill && shown_at(&ops, "complesso") > last_fill,
@@ -12401,7 +12401,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
     )
     .unwrap();
     let doc = reopen(&doc);
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let last_fill = ops.iter().rposition(|op| op.is("f")).unwrap();
     assert!(
         shown_at(&ops, "Updated first") > last_fill && shown_at(&ops, "Side footer") > shown_at(&ops, "Updated first"),
@@ -12426,7 +12426,7 @@ fn rewritten_paragraph_is_drawn_after_backgrounds_between_its_rows() {
 /// have been restored when a probe XObject would draw. No external assets are involved.
 fn probe_states(doc: &Document) -> Vec<std::collections::BTreeMap<Vec<u8>, Vec<Object>>> {
     let bytes = streams(doc, 0);
-    let joined = pdfcraft_content::Pieces::join(&bytes);
+    let joined = pdfwaraq_content::Pieces::join(&bytes);
     let mut state = std::collections::BTreeMap::new();
     let mut stack = Vec::new();
     let mut probes = Vec::new();
@@ -12462,9 +12462,9 @@ fn new_marks_isolate_state_appended_after_old_wrappers() {
     for dirt in ["0.5 0 0 0.5 0 0 cm", "0 0 200 200 re W n", "50 Tz", "5 Tc 20 Tw", "3 Tr", "/Pattern cs"] {
         for tag in ["", "OCR", "Wrap"] {
             let mut doc = isolation_fixture(&[
-                ("Wrap", "q %PdfCraft\n"),
+                ("Wrap", "q %PDFWaraq\n"),
                 ("", "2 0 0 2 0 0 cm"),
-                ("Wrap", "Q %PdfCraft\n"),
+                ("Wrap", "Q %PDFWaraq\n"),
                 ("Added", "q /PCProbe Do Q"),
                 (tag, dirt),
             ]);
@@ -12501,7 +12501,7 @@ fn new_marks_close_wrapper_after_an_unterminated_comment() {
     // Check literal concatenation too: a separator must exist in the saved stream itself,
     // not just in the inspection parser, or the comment can swallow the closing Q.
     let bytes = streams(&doc, 0).concat();
-    let parsed = pdfcraft_content::parse(bytes.as_bytes());
+    let parsed = pdfwaraq_content::parse(bytes.as_bytes());
     assert_eq!(parsed.ops.iter().filter(|op| op.is("Q")).count(), 2);
     assert!(probe_states(&doc).last().unwrap().is_empty());
 }
@@ -12516,7 +12516,7 @@ fn new_marks_wrap_unbalanced_graphics_state_whole_without_changing_it() {
         place_tagged(&mut doc, &page, "Probe", b"q /PCProbe Do Q".to_vec(), false).unwrap();
         let after = streams(&doc, 0);
         assert_eq!(after.len(), 4, "{data}: {after:?}");
-        assert_eq!((after[0].as_str(), after[1].as_str()), ("q %PdfCraft\n", data), "{data}");
+        assert_eq!((after[0].as_str(), after[1].as_str()), ("q %PDFWaraq\n", data), "{data}");
         // A `q` the content leaves open is closed after it, so the mark starts clean. A stray
         // `Q` pops the wrapper itself: nothing placed after it can undo that.
         let probe = probe_states_lenient(&doc);
@@ -12527,7 +12527,7 @@ fn new_marks_wrap_unbalanced_graphics_state_whole_without_changing_it() {
 /// [`probe_states`] for unbalanced content: a `Q` with nothing saved leaves the state as is,
 /// as renderers do.
 fn probe_states_lenient(doc: &Document) -> Vec<std::collections::BTreeMap<Vec<u8>, Vec<Object>>> {
-    let joined = pdfcraft_content::Pieces::join(&streams(doc, 0));
+    let joined = pdfwaraq_content::Pieces::join(&streams(doc, 0));
     let mut state = std::collections::BTreeMap::new();
     let mut stack = Vec::new();
     let mut probes = Vec::new();
@@ -12555,9 +12555,9 @@ fn new_marks_preserve_cross_stream_operands_and_q_pairs() {
 #[test]
 fn removing_marks_keeps_wrappers_needed_by_later_external_content() {
     let mut doc = isolation_fixture(&[
-        ("Wrap", "q %PdfCraft\n"),
+        ("Wrap", "q %PDFWaraq\n"),
         ("", "2 0 0 2 0 0 cm"),
-        ("Wrap", "Q %PdfCraft\n"),
+        ("Wrap", "Q %PDFWaraq\n"),
         ("HeaderFooter", "q /PCProbe Do Q"),
         ("", "/PCProbe Do"),
     ]);
@@ -12573,7 +12573,7 @@ fn new_marks_wrap_unfinished_text_paths_and_operands_whole() {
         let page = page_list(&doc).remove(0);
         place_tagged(&mut doc, &page, "Probe", b"q /PCProbe Do Q".to_vec(), false).unwrap();
         // The behind-mark stays outside the wrapper and the content itself is untouched.
-        assert_eq!(streams(&doc, 0), ["q Q", "q %PdfCraft\n", data, "\nQ %PdfCraft\n", "q /PCProbe Do Q"], "{data}");
+        assert_eq!(streams(&doc, 0), ["q Q", "q %PDFWaraq\n", data, "\nQ %PDFWaraq\n", "q /PCProbe Do Q"], "{data}");
     }
 }
 
@@ -12582,7 +12582,7 @@ fn new_marks_do_not_reveal_cross_stream_comments() {
     let mut doc = isolation_fixture(&[("", "q 50 Tz % comment continues"), ("", "Q 20 Tc\nQ 5 Tw")]);
     stamp(&mut doc, 0, "Probe", b"q /PCProbe Do Q\n".to_vec()).unwrap();
     assert!(probe_states(&doc).last().unwrap().is_empty());
-    let joined = pdfcraft_content::Pieces::join(&streams(&doc, 0));
+    let joined = pdfwaraq_content::Pieces::join(&streams(&doc, 0));
     assert!(!joined.parse().ops.iter().any(|op| op.is("Tc")), "commented content must remain inert");
 }
 
@@ -12604,11 +12604,11 @@ fn removing_marks_does_not_strip_arbitrary_wrap_tagged_content() {
 #[test]
 fn removing_marks_strips_nested_trailing_wrapper_pairs() {
     let mut doc = isolation_fixture(&[
-        ("Wrap", "q %PdfCraft\n"),
-        ("Wrap", "q %PdfCraft\n"),
+        ("Wrap", "q %PDFWaraq\n"),
+        ("Wrap", "q %PDFWaraq\n"),
         ("", "2 0 0 2 0 0 cm"),
-        ("Wrap", "Q %PdfCraft\n"),
-        ("Wrap", "Q %PdfCraft\n"),
+        ("Wrap", "Q %PDFWaraq\n"),
+        ("Wrap", "Q %PDFWaraq\n"),
         ("HeaderFooter", "q Q"),
     ]);
     assert_eq!(remove_marks(&mut doc, &[0], MarkKind::HeaderFooter).unwrap(), 1);
@@ -12856,7 +12856,7 @@ fn flattening_comments_keeps_annotations_that_are_not_comments() {
     let mut objs: Vec<&str> = vec!["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", &page, form, &content];
     objs.extend(annots.iter().map(String::as_str));
     let left = |doc: &Document| -> Vec<String> {
-        let p = &pdfcraft_model::pages(doc)[0];
+        let p = &pdfwaraq_model::pages(doc)[0];
         let Some(a) = p.dict.get(b"Annots").map(|a| doc.resolve(a)) else { return Vec::new() };
         a.as_array()
             .unwrap()
@@ -13091,15 +13091,15 @@ fn a_text_session_commits_what_a_rewrite_writes_whatever_it_laid_out_before() {
     let mut by_rewrite = text_page(page);
     text::rewrite_block(&mut by_rewrite, 0, 0, Some(text), style).unwrap();
     assert_eq!(
-        pdfcraft_cos::write_full(&by_session, &SaveOptions::default()).unwrap(),
-        pdfcraft_cos::write_full(&by_rewrite, &SaveOptions::default()).unwrap(),
+        pdfwaraq_cos::write_full(&by_session, &SaveOptions::default()).unwrap(),
+        pdfwaraq_cos::write_full(&by_rewrite, &SaveOptions::default()).unwrap(),
         "the commit writes what a rewrite writes"
     );
     // A document changed since the session opened isn't written to.
-    let before = pdfcraft_cos::write_full(&by_session, &SaveOptions::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&by_session, &SaveOptions::default()).unwrap();
     let refused = session.commit(&mut by_session, Some("Again"), &BlockStyle::default());
     assert!(matches!(&refused, Err(EditError::Invalid(m)) if m.contains("changed while it was being edited")), "{refused:?}");
-    assert_eq!(pdfcraft_cos::write_full(&by_session, &SaveOptions::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&by_session, &SaveOptions::default()).unwrap(), before);
     assert!(session.is_current(&doc) && !session.is_current(&by_session));
 }
 
@@ -13136,7 +13136,7 @@ fn shown_states(doc: &Document) -> Vec<(String, bool, bool, f64)> {
     let (mut oc, mut marks) = (0usize, Vec::new());
     let (mut gs, mut tz, mut stack) = (false, 100.0, Vec::new());
     let mut out = Vec::new();
-    for op in pdfcraft_content::parse(joined.as_bytes()).ops {
+    for op in pdfwaraq_content::parse(joined.as_bytes()).ops {
         match op.op.as_slice() {
             b"BDC" | b"BMC" => {
                 let layer = op.name(0) == Some(b"OC".as_slice());
@@ -13239,7 +13239,7 @@ fn vertical_page(content: &str) -> Document {
             (b"DW".to_vec(), Object::Int(1000)),
         ]))]),
     );
-    let p = pdfcraft_model::pages(&doc)[0].obj;
+    let p = pdfwaraq_model::pages(&doc)[0].obj;
     let helvetica = Dict::from_iter([
         (b"Type".to_vec(), Object::name("Font")),
         (b"Subtype".to_vec(), Object::name("Type1")),
@@ -13291,7 +13291,7 @@ fn make_cmap_cyclic(doc: &mut Document) {
             b"1 begincodespacerange <0000> <ffff> endcodespacerange",
         )),
     );
-    let p = pdfcraft_model::pages(doc)[0].obj;
+    let p = pdfwaraq_model::pages(doc)[0].obj;
     doc.update_dict(p, |d| {
         if let Some(Object::Dict(res)) = d.get_mut(b"Resources")
             && let Some(Object::Dict(fonts)) = res.get_mut(b"Font")
@@ -13649,7 +13649,7 @@ fn editing_glyphless_ocr_text_substitutes_a_visible_font() {
             (b"DescendantFonts".to_vec(), Object::Array(vec![Object::Dict(cid_font)])),
             (b"ToUnicode".to_vec(), Object::Ref(unicode)),
         ]);
-        let p = pdfcraft_model::pages(&doc)[0].obj;
+        let p = pdfwaraq_model::pages(&doc)[0].obj;
         let fonts = Dict::from_iter([(b"F0".to_vec(), Object::Dict(font))]);
         doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Dict(fonts))])))).unwrap();
         doc
@@ -13753,7 +13753,7 @@ fn editing_glyphless_ocr_text_substitutes_a_visible_font() {
         (b"DescendantFonts".to_vec(), Object::Array(vec![Object::Dict(alias_cid)])),
         (b"ToUnicode".to_vec(), Object::Ref(alias_tu)),
     ]);
-    let p = pdfcraft_model::pages(&ws_doc)[0].obj;
+    let p = pdfwaraq_model::pages(&ws_doc)[0].obj;
     let fonts = Dict::from_iter([(b"F0".to_vec(), Object::Dict(alias_font)), (b"WS".to_vec(), Object::Dict(ws_font))]);
     ws_doc.update_dict(p, |d| d.set(b"Resources".to_vec(), Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Dict(fonts))])))).unwrap();
     let editor_resources: Vec<_> = text::text_editor_fonts(&ws_doc, 0).unwrap().into_iter().map(|f| f.resource).collect();
@@ -13803,7 +13803,7 @@ fn split_subset_source_keeps_calibrated_advance() {
             (b"BaseFont".to_vec(), Object::name("Helvetica")),
         ])),
     );
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| d.set(b"Resources".to_vec(), Object::Dict(Dict::from_iter([(b"Font".to_vec(), Object::Dict(fonts))])))).unwrap();
     let before = text::text_lines(&doc, 0).unwrap();
     assert_eq!(before[0].text, "AB");
@@ -13829,7 +13829,7 @@ mod proptests {
 
         #[test]
         fn prop_is_entire_page_wrapped_arbitrary_bytes(bytes in proptest::collection::vec(any::<u8>(), 0..2048)) {
-            let pieces = pdfcraft_content::Pieces::join(&[&bytes]);
+            let pieces = pdfwaraq_content::Pieces::join(&[&bytes]);
             let ops = pieces.parse().ops;
             let _ = images::is_entire_page_wrapped(&ops);
         }
@@ -13840,7 +13840,7 @@ mod proptests {
             start in 0usize..50,
             end in 0usize..50,
         ) {
-            let pieces = pdfcraft_content::Pieces::join(&[&bytes]);
+            let pieces = pdfwaraq_content::Pieces::join(&[&bytes]);
             let ops = pieces.parse().ops;
             let scan_start = start.min(ops.len());
             let scan_end = end.min(ops.len()).max(scan_start);
@@ -14151,7 +14151,7 @@ fn a_field_reached_again_by_a_shorter_path_is_pruned_there() {
     let objs: Vec<&str> = objs.iter().map(String::as_str).collect();
     let mut doc = build(&objs);
     assert_eq!(flatten(&mut doc, &[0], false, true).unwrap(), 1);
-    let shared_ref = pdfcraft_cos::ObjRef::new(u32::try_from(shared).unwrap(), 0);
+    let shared_ref = pdfwaraq_cos::ObjRef::new(u32::try_from(shared).unwrap(), 0);
     let kids = doc.resolve(doc.get(shared_ref).as_dict().unwrap().get(b"Kids").unwrap()).as_array().unwrap().len();
     assert_eq!(kids, 0, "the off-page widget is pruned along the short path");
 }
@@ -14250,7 +14250,7 @@ fn reading_images_stops_at_the_page_record_limit() {
         .collect();
         let mut inner = doc.add(Stream::from_raw(image, vec![0]));
         let draws = "/X Do ".repeat(20);
-        let resources = |inner: pdfcraft_cos::ObjRef| -> Dict {
+        let resources = |inner: pdfwaraq_cos::ObjRef| -> Dict {
             let xobjects: Dict = [(b"X".to_vec(), Object::Ref(inner))].into_iter().collect();
             [(b"XObject".to_vec(), Object::Dict(xobjects))].into_iter().collect()
         };
@@ -14301,7 +14301,7 @@ fn a_flatten_refused_on_a_later_page_changes_nothing() {
         "<< /Type /Annot /Subtype /Square /Rect [10 10 50 50] /F 4 /AP << /N 9 0 R >> >>",
         "<< /Type /XObject /Subtype /Form /BBox [0 0 40 40] /Length 0 >>\nstream\n\nendstream",
     ]);
-    let first = pdfcraft_cos::ObjRef::new(3, 0);
+    let first = pdfwaraq_cos::ObjRef::new(3, 0);
     let before = (*doc.get(first)).clone();
     assert!(matches!(flatten(&mut doc, &[0, 1], true, false), Err(EditError::Invalid(_))));
     assert_eq!((*doc.get(first)).clone(), before, "the first page keeps its comment and content");
@@ -14345,9 +14345,9 @@ fn arrange_preserves_leaked_color_and_text_state() {
 
     // Pixel test: 0 0 10 10 re f still fills red [255, 0, 0] after arrange
     let pdf_bytes = write_incremental(&doc, &SaveOptions::default()).unwrap();
-    let mut renderer = pdfcraft_render::PageRenderer::new(Arc::new(pdf_bytes), pdfcraft_render::RenderConfig::default());
+    let mut renderer = pdfwaraq_render::PageRenderer::new(Arc::new(pdf_bytes), pdfwaraq_render::RenderConfig::default());
     let page =
-        renderer.render(pdfcraft_render::RenderRequest { page: 0, kind: pdfcraft_render::RequestKind::Pixels, scale: 1.0, ..Default::default() });
+        renderer.render(pdfwaraq_render::RenderRequest { page: 0, kind: pdfwaraq_render::RequestKind::Pixels, scale: 1.0, ..Default::default() });
     let idx = (((page.height - 5) * page.width + 5) * 4) as usize;
     assert_eq!(page.rgba[idx..idx + 3], [255, 0, 0], "point (5, 5 from bottom) inside 10x10 rect fills red");
 }
@@ -14362,10 +14362,10 @@ fn arrange_preserves_inherited_drawing_state_for_stencil_and_form() {
 
     // Render before move:
     let pdf_before = write_incremental(&doc, &SaveOptions::default()).unwrap();
-    let mut renderer_before = pdfcraft_render::PageRenderer::new(Arc::new(pdf_before), pdfcraft_render::RenderConfig::default());
-    let page_before = renderer_before.render(pdfcraft_render::RenderRequest {
+    let mut renderer_before = pdfwaraq_render::PageRenderer::new(Arc::new(pdf_before), pdfwaraq_render::RenderConfig::default());
+    let page_before = renderer_before.render(pdfwaraq_render::RenderRequest {
         page: 0,
-        kind: pdfcraft_render::RequestKind::Pixels,
+        kind: pdfwaraq_render::RequestKind::Pixels,
         scale: 1.0,
         ..Default::default()
     });
@@ -14385,10 +14385,10 @@ fn arrange_preserves_inherited_drawing_state_for_stencil_and_form() {
 
     // Render after reopen and verify stencil remains red:
     let pdf_after = write_incremental(&doc, &SaveOptions::default()).unwrap();
-    let mut renderer_after = pdfcraft_render::PageRenderer::new(Arc::new(pdf_after), pdfcraft_render::RenderConfig::default());
-    let page_after = renderer_after.render(pdfcraft_render::RenderRequest {
+    let mut renderer_after = pdfwaraq_render::PageRenderer::new(Arc::new(pdf_after), pdfwaraq_render::RenderConfig::default());
+    let page_after = renderer_after.render(pdfwaraq_render::RenderRequest {
         page: 0,
-        kind: pdfcraft_render::RequestKind::Pixels,
+        kind: pdfwaraq_render::RequestKind::Pixels,
         scale: 1.0,
         ..Default::default()
     });
@@ -14400,10 +14400,10 @@ fn arrange_preserves_inherited_drawing_state_for_stencil_and_form() {
     let mut form_doc = form_page_with(form_content);
 
     let form_pdf_before = write_incremental(&form_doc, &SaveOptions::default()).unwrap();
-    let mut form_renderer_before = pdfcraft_render::PageRenderer::new(Arc::new(form_pdf_before), pdfcraft_render::RenderConfig::default());
-    let form_page_before = form_renderer_before.render(pdfcraft_render::RenderRequest {
+    let mut form_renderer_before = pdfwaraq_render::PageRenderer::new(Arc::new(form_pdf_before), pdfwaraq_render::RenderConfig::default());
+    let form_page_before = form_renderer_before.render(pdfwaraq_render::RenderRequest {
         page: 0,
-        kind: pdfcraft_render::RequestKind::Pixels,
+        kind: pdfwaraq_render::RequestKind::Pixels,
         scale: 1.0,
         ..Default::default()
     });
@@ -14414,10 +14414,10 @@ fn arrange_preserves_inherited_drawing_state_for_stencil_and_form() {
     let form_doc = reopen(&form_doc);
 
     let form_pdf_after = write_incremental(&form_doc, &SaveOptions::default()).unwrap();
-    let mut form_renderer_after = pdfcraft_render::PageRenderer::new(Arc::new(form_pdf_after), pdfcraft_render::RenderConfig::default());
-    let form_page_after = form_renderer_after.render(pdfcraft_render::RenderRequest {
+    let mut form_renderer_after = pdfwaraq_render::PageRenderer::new(Arc::new(form_pdf_after), pdfwaraq_render::RenderConfig::default());
+    let form_page_after = form_renderer_after.render(pdfwaraq_render::RenderRequest {
         page: 0,
-        kind: pdfcraft_render::RequestKind::Pixels,
+        kind: pdfwaraq_render::RequestKind::Pixels,
         scale: 1.0,
         ..Default::default()
     });
@@ -14763,13 +14763,13 @@ struct Painted {
 
 fn painted_shows(doc: &Document) -> Vec<Painted> {
     let (_, ops) = joined_ops(doc);
-    let p = &pdfcraft_model::pages(doc)[0];
+    let p = &pdfwaraq_model::pages(doc)[0];
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let ext = res.as_dict().unwrap().get(b"ExtGState").map(|g| doc.resolve(g).as_dict().cloned().unwrap()).unwrap_or_default();
     let mut state = Painted { text: String::new(), render_mode: 0, stroke: Vec::new(), line_width: 1.0, gs: Vec::new() };
     let mut stack = Vec::new();
     let mut out = Vec::new();
-    let show = |op: &pdfcraft_content::Op| String::from_utf8_lossy(&pdfcraft_content::serialize_ops(std::slice::from_ref(op))).trim().to_string();
+    let show = |op: &pdfwaraq_content::Op| String::from_utf8_lossy(&pdfwaraq_content::serialize_ops(std::slice::from_ref(op))).trim().to_string();
     for op in ops {
         match op.op.as_slice() {
             b"q" => stack.push(state.clone()),
@@ -15217,13 +15217,13 @@ fn spaces_and_indents_in_a_subset_without_a_space_glyph_round_trip_across_edits(
     // Two subsets of the same face (/F2 holds 'a' only, /F3 holds 'b' only, neither has ' '):
     // spaces adopt their neighbour's subset on the row so no space is stranded in a glyph-less run.
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (a) Tj /F1 12 Tf ( ) Tj /F3 12 Tf (b) Tj ET");
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |f| {
         f.set(b"FirstChar".to_vec(), Object::Int(97));
         f.set(b"LastChar".to_vec(), Object::Int(97));
         f.set(b"Widths".to_vec(), Object::Array(vec![Object::Int(500)]));
     })
     .unwrap();
-    doc.update_dict(pdfcraft_cos::ObjRef::new(7, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(7, 0), |f| {
         f.set(b"FirstChar".to_vec(), Object::Int(98));
         f.set(b"LastChar".to_vec(), Object::Int(98));
         f.set(b"Widths".to_vec(), Object::Array(vec![Object::Int(520)]));
@@ -15378,7 +15378,7 @@ startxref
         assert_eq!(text::replace_block(&mut doc, 0, 0, "ab ba").unwrap().substituted, None, "{subtype}");
         // Every byte the text-showing operators draw (strings inside `TJ` arrays too) and every
         // `TJ` adjustment, read from the saved content rather than matched as text.
-        let ops = pdfcraft_content::parse(&page_content_bytes(&reopen(&doc), 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&reopen(&doc), 0)).ops;
         let mut shown: Vec<u8> = Vec::new();
         let mut adjustments: Vec<f64> = Vec::new();
         // How many bytes had been drawn when each adjustment came: the gap must sit between the words.
@@ -15426,7 +15426,7 @@ fn image_exclusive_scope_resets_path_on_scope_exit() {
 fn content_units_does_not_swallow_subsequent_units_on_standalone_gs() {
     // /GS0 gs followed by Q and subsequent images must isolate each Do unit properly
     let content = "q /GS0 gs Q q 200 0 0 100 100 100 cm /Im0 Do Q q 10 0 0 10 300 300 cm /Im0 Do Q";
-    let pieces = pdfcraft_content::Pieces::join(&[content.as_bytes()]);
+    let pieces = pdfwaraq_content::Pieces::join(&[content.as_bytes()]);
     let ops = pieces.parse().ops;
     let units = images::content_units(&ops, 0, ops.len());
     assert_eq!(units.len(), 2);
@@ -15442,7 +15442,7 @@ fn inline_image(data: char) -> String {
 /// XObject moved out of its `q`/`Q` wrapper shows as a bare `Do `.
 fn painted(doc: &Document) -> Vec<String> {
     let mut at = vec![String::new()];
-    pdfcraft_content::parse(&page_content_bytes(doc, 0))
+    pdfwaraq_content::parse(&page_content_bytes(doc, 0))
         .ops
         .iter()
         .filter_map(|op| match op.op.as_slice() {
@@ -15483,7 +15483,7 @@ fn content_units_keep_each_top_level_inline_image_to_itself() {
         inline_image('c'),
         inline_image('d')
     );
-    let ops = pdfcraft_content::parse(content.as_bytes()).ops;
+    let ops = pdfwaraq_content::parse(content.as_bytes()).ops;
     let units = images::content_units(&ops, 0, ops.len());
     assert_eq!(units, [0..1, 1..5, 5..6, 6..7, 7..11, 11..12]);
 }
@@ -15492,7 +15492,7 @@ fn content_units_keep_each_top_level_inline_image_to_itself() {
 fn content_units_keep_a_nested_inline_image_inside_its_enclosing_unit() {
     // A `BI` inside `q`/`Q` or a marked-content sequence stays part of that sequence's unit.
     let content = format!("q {} Q /Span << /MCID 0 >> BDC {} EMC {}", inline_image('a'), inline_image('b'), inline_image('c'));
-    let ops = pdfcraft_content::parse(content.as_bytes()).ops;
+    let ops = pdfwaraq_content::parse(content.as_bytes()).ops;
     let units = images::content_units(&ops, 0, ops.len());
     assert_eq!(units, [0..3, 3..6, 6..7]);
 }
@@ -15573,10 +15573,10 @@ fn different_inline_soft_masks_have_distinct_identities() {
     dict2.set(b"SMask".to_vec(), Object::Dict(mask2));
 
     let mut state1 = images::EffectiveGState::default();
-    state1.merge_dict(&dict1, &doc, pdfcraft_content::Matrix::IDENTITY);
+    state1.merge_dict(&dict1, &doc, pdfwaraq_content::Matrix::IDENTITY);
 
     let mut state2 = images::EffectiveGState::default();
-    state2.merge_dict(&dict2, &doc, pdfcraft_content::Matrix::IDENTITY);
+    state2.merge_dict(&dict2, &doc, pdfwaraq_content::Matrix::IDENTITY);
 
     assert!(state1.visually_differs(&state2), "two different inline soft masks must visually differ");
 }
@@ -15584,12 +15584,12 @@ fn different_inline_soft_masks_have_distinct_identities() {
 #[test]
 fn is_entire_page_wrapped_with_nested_scopes() {
     let wrapped = "q 1 0 0 1 0 0 cm q 0 0 10 10 re f Q 200 0 0 100 100 100 cm /Im0 Do Q";
-    let pieces = pdfcraft_content::Pieces::join(&[wrapped.as_bytes()]);
+    let pieces = pdfwaraq_content::Pieces::join(&[wrapped.as_bytes()]);
     let ops = pieces.parse().ops;
     assert!(images::is_entire_page_wrapped(&ops), "page wrapped in outer q...Q with inner nested q...Q is wrapped");
 
     let unwrapped = "q 1 0 0 1 0 0 cm Q q 200 0 0 100 100 100 cm /Im0 Do Q";
-    let pieces2 = pdfcraft_content::Pieces::join(&[unwrapped.as_bytes()]);
+    let pieces2 = pdfwaraq_content::Pieces::join(&[unwrapped.as_bytes()]);
     let ops2 = pieces2.parse().ops;
     assert!(!images::is_entire_page_wrapped(&ops2), "page with two separate top-level q...Q scopes is not wrapped");
 }
@@ -15644,7 +15644,7 @@ fn remove_crop_preserves_cm_before_extgstate() {
     let bytes = page_content_bytes(&doc, 0);
     let s = String::from_utf8_lossy(&bytes);
     assert!(s.contains("W n"), "the author clipping path must remain: {s}");
-    assert!(!s.contains("PdfCraftImageCrop"), "the editor crop must be removed: {s}");
+    assert!(!s.contains("PdfWaraqImageCrop"), "the editor crop must be removed: {s}");
     // Verify that the initial cm appears before /GS0 gs
     let cm_pos = s.find("2 0 0 2 0 0 cm").expect("cm must be preserved");
     let gs_pos = s.find("/GS0 gs").expect("gs must be preserved");
@@ -15680,7 +15680,7 @@ fn variation_source_letters_and_selectors_survive_paragraph_save() {
     for font in ["F1", "F2"] {
         for replacement in ["a\u{FE0F}", "ab\u{FE00}", "a\u{FE0F}b\u{FE00}"] {
             let mut doc = text_page(&format!("BT /{font} 12 Tf 72 700 Td (ab) Tj ET"));
-            let fonts = page_fonts(&doc, &pdfcraft_model::pages(&doc)[0]);
+            let fonts = page_fonts(&doc, &pdfwaraq_model::pages(&doc)[0]);
             let original_font = doc.resolve(fonts.get(font.as_bytes()).unwrap()).as_dict().unwrap().clone();
             let mut explicit = doc.clone();
             let style = text::BlockStyle { width: Some(100.0), align: Some(added::Align::Center), char_spacing: Some(2.0), ..Default::default() };
@@ -15693,7 +15693,7 @@ fn variation_source_letters_and_selectors_survive_paragraph_save() {
             assert_eq!(lines.len(), 1, "{font}: {replacement:?}");
             assert_eq!(lines[0].text, replacement, "{font}");
             assert!(close(lines[0].rect, expected[0].rect), "{font}: {:?} != {:?}", lines[0].rect, expected[0].rect);
-            let fonts = page_fonts(&doc, &pdfcraft_model::pages(&doc)[0]);
+            let fonts = page_fonts(&doc, &pdfwaraq_model::pages(&doc)[0]);
             assert_eq!(doc.resolve(fonts.get(font.as_bytes()).unwrap()).as_dict(), Some(&original_font), "the source font is unchanged");
         }
     }
@@ -15879,7 +15879,7 @@ fn a_curved_clip_and_a_straight_one_through_the_same_points_are_not_one_block() 
 fn ungroup_renames_every_kind_of_resource() {
     let tag = |s: &str| {
         let mut d = Dict::new();
-        d.set(b"Tag".to_vec(), Object::String(pdfcraft_cos::PdfString { bytes: s.as_bytes().to_vec(), hex: false }));
+        d.set(b"Tag".to_vec(), Object::String(pdfwaraq_cos::PdfString { bytes: s.as_bytes().to_vec(), hex: false }));
         Object::Dict(d)
     };
     let categories = ["Font", "XObject", "ExtGState", "ColorSpace", "Pattern", "Shading", "Properties"];
@@ -15899,7 +15899,7 @@ fn ungroup_renames_every_kind_of_resource() {
     }
     let content = b"/G gs /C cs /Pattern cs /P scn /S sh /OC /M BDC EMC /Art Do BT /F1 9 Tf (x) Tj ET BI /CS /C /W 1 /H 1 /BPC 8 ID \x00 EI";
     let (mut doc, _) = page_with_form(&[("Resources", Object::Dict(form_res))], content, "", None);
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         for (k, v) in page_res.iter() {
             d.set(k.clone(), v.clone());
         }
@@ -15908,11 +15908,11 @@ fn ungroup_renames_every_kind_of_resource() {
     let mut doc = reopen(&doc);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).unwrap();
     let doc = reopen(&doc);
-    let page = pdfcraft_model::pages(&doc).into_iter().next().unwrap();
+    let page = pdfwaraq_model::pages(&doc).into_iter().next().unwrap();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let contents = doc.resolve(page.dict.get(b"Contents").unwrap());
     let Object::Stream(s) = contents.as_ref() else { panic!("one content stream") };
-    let ops = pdfcraft_content::parse(&s.decoded().unwrap()).ops;
+    let ops = pdfwaraq_content::parse(&s.decoded().unwrap()).ops;
     let lookup = |cat: &str, name: &[u8]| {
         let d = doc.resolve(res.get(cat.as_bytes()).unwrap()).as_dict().cloned().unwrap();
         d.get(name).map(|o| doc.resolve(o).as_ref().clone())
@@ -15960,7 +15960,7 @@ fn ungroup_renames_every_kind_of_resource() {
 fn ungroup_renames_the_name_operand_the_renderer_reads() {
     let tag = |s: &str| {
         let mut d = Dict::new();
-        d.set(b"Tag".to_vec(), Object::String(pdfcraft_cos::PdfString { bytes: s.as_bytes().to_vec(), hex: false }));
+        d.set(b"Tag".to_vec(), Object::String(pdfwaraq_cos::PdfString { bytes: s.as_bytes().to_vec(), hex: false }));
         Object::Dict(d)
     };
     let categories = ["Font", "XObject", "ExtGState", "ColorSpace", "Pattern", "Shading", "Properties"];
@@ -15979,7 +15979,7 @@ fn ungroup_renames_the_name_operand_the_renderer_reads() {
     }
     let content = b"0 /G gs 1 /C cs /Pattern cs 0.5 /P scn 0 /S sh /X /OC /M BDC EMC /X /OC /M DP 0 /Inner Do BT /X /F1 9 Tf (x) Tj ET";
     let (mut doc, art) = page_with_form(&[("Resources", Object::Dict(form_res))], content, "", None);
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         for (k, v) in page_res.iter() {
             d.set(k.clone(), v.clone());
         }
@@ -15992,18 +15992,18 @@ fn ungroup_renames_the_name_operand_the_renderer_reads() {
     let mut doc = reopen(&doc);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).unwrap();
     let doc = reopen(&doc);
-    let page = pdfcraft_model::pages(&doc).into_iter().next().unwrap();
+    let page = pdfwaraq_model::pages(&doc).into_iter().next().unwrap();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let contents = doc.resolve(page.dict.get(b"Contents").unwrap());
     let Object::Stream(s) = contents.as_ref() else { panic!("one content stream") };
-    let ops = pdfcraft_content::parse(&s.decoded().unwrap()).ops;
+    let ops = pdfwaraq_content::parse(&s.decoded().unwrap()).ops;
     let lookup = |cat: &str, name: &[u8]| {
         let d = doc.resolve(res.get(cat.as_bytes()).unwrap()).as_dict().cloned().unwrap();
         d.get(name).map(|o| doc.resolve(o).as_ref().clone())
     };
     // The operand each of the form's operators is drawn with, counted from the end as the
     // renderer does (the page's own `/Art Do` and `/F1 9 Tf` have no surplus and are skipped).
-    let from_end = |op: &pdfcraft_content::Op, back: usize| op.operands.len().checked_sub(back + 1).and_then(|i| op.name(i)).map(<[u8]>::to_vec);
+    let from_end = |op: &pdfwaraq_content::Op, back: usize| op.operands.len().checked_sub(back + 1).and_then(|i| op.name(i)).map(<[u8]>::to_vec);
     let used: Vec<(&str, Vec<u8>)> = ops
         .iter()
         .filter(|op| op.operands.len() >= if op.is("Tf") || op.is("BDC") || op.is("DP") { 3 } else { 2 })
@@ -16131,17 +16131,17 @@ fn ungroup_carries_the_placement_into_the_patterns_it_selects() {
     let (mut doc, artwork) = form_with(own.clone());
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).unwrap();
     let doc = reopen(&doc);
-    let page = pdfcraft_model::pages(&doc).into_iter().next().unwrap();
+    let page = pdfwaraq_model::pages(&doc).into_iter().next().unwrap();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let table = doc.resolve(res.get(b"Pattern").unwrap()).as_dict().cloned().unwrap();
     let Object::Stream(s) = doc.resolve(page.dict.get(b"Contents").unwrap()).as_ref().clone() else { panic!("one content stream") };
     let selected: Vec<Vec<u8>> =
-        pdfcraft_content::parse(&s.decoded().unwrap()).ops.iter().filter(|o| o.is("scn")).filter_map(|o| o.name(0).map(<[u8]>::to_vec)).collect();
+        pdfwaraq_content::parse(&s.decoded().unwrap()).ops.iter().filter(|o| o.is("scn")).filter_map(|o| o.name(0).map(<[u8]>::to_vec)).collect();
     assert_eq!(selected.len(), 2, "{selected:?}");
     assert!(selected[0] == selected[1] && selected[0] != b"P", "both selections use one copy: {selected:?}");
     let copy = doc.resolve(table.get(&selected[0]).unwrap()).as_dict().cloned().unwrap();
     // [1 0 0 1 3 4], then the form's Matrix [2 0 0 2 0 0], then the page's `1 0 0 1 40 80 cm`.
-    let matrix = copy.get(b"Matrix").and_then(Object::as_array).and_then(|a| pdfcraft_content::Matrix::from_operands(a));
+    let matrix = copy.get(b"Matrix").and_then(Object::as_array).and_then(|a| pdfwaraq_content::Matrix::from_operands(a));
     assert_eq!(matrix.map(|m| m.0), Some([2.0, 0.0, 0.0, 2.0, 46.0, 88.0]));
     assert_eq!(table.iter().filter(|(k, _)| k.starts_with(b"PCUgPat")).count(), 1, "one copy");
     let Object::Stream(form) = doc.get(artwork).as_ref().clone() else { panic!("the form") };
@@ -16164,9 +16164,9 @@ fn ungroup_carries_the_placement_into_the_patterns_it_selects() {
 fn ungrouped_content_keeps_the_forms_matrix_and_clip() {
     let content = b"0 0 1 rg -50 -50 300 300 re f";
     let page_ops = |doc: &Document| {
-        let page = pdfcraft_model::pages(doc).into_iter().next().unwrap();
+        let page = pdfwaraq_model::pages(doc).into_iter().next().unwrap();
         let Object::Stream(s) = doc.resolve(page.dict.get(b"Contents").unwrap()).as_ref().clone() else { panic!("one stream") };
-        pdfcraft_content::parse(&s.decoded().unwrap()).ops
+        pdfwaraq_content::parse(&s.decoded().unwrap()).ops
     };
     let (mut doc, _) = page_with_form(&[], content, "", None);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).unwrap();
@@ -16195,7 +16195,7 @@ fn ungrouped_content_keeps_the_forms_matrix_and_clip() {
 /// (PDF 1.1) draws with the page's as they are.
 #[test]
 fn ungroup_merges_resources_without_duplicates_or_clashes() {
-    let courier = Object::Ref(pdfcraft_cos::ObjRef::new(8, 0));
+    let courier = Object::Ref(pdfwaraq_cos::ObjRef::new(8, 0));
     let mut times = Dict::new();
     times.set(b"BaseFont".to_vec(), Object::name("Times-Roman"));
     let mut fonts = Dict::new();
@@ -16206,7 +16206,7 @@ fn ungroup_merges_resources_without_duplicates_or_clashes() {
     let content = b"BT /F1 9 Tf (a) Tj /F2 9 Tf (b) Tj ET";
     let (mut doc, _) = page_with_form(&[("Resources", Object::Dict(res))], content, "", None);
     // The page already uses PCUg1 for another font.
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut f = Dict::new();
         f.set(b"F1".to_vec(), courier.clone());
         f.set(b"F2".to_vec(), Object::name("PageF2"));
@@ -16216,7 +16216,7 @@ fn ungroup_merges_resources_without_duplicates_or_clashes() {
     .unwrap();
     let mut doc = reopen(&doc);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).unwrap();
-    let page = pdfcraft_model::pages(&doc).into_iter().next().unwrap();
+    let page = pdfwaraq_model::pages(&doc).into_iter().next().unwrap();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let fonts = doc.resolve(res.get(b"Font").unwrap()).as_dict().cloned().unwrap();
     let names: Vec<String> = fonts.iter().map(|(k, _)| String::from_utf8_lossy(k).into_owned()).collect();
@@ -16225,7 +16225,7 @@ fn ungroup_merges_resources_without_duplicates_or_clashes() {
     assert_eq!(fonts.get(b"PCUg2"), Some(&Object::Dict(times)), "the form's F2 under the next free name");
     let Object::Stream(s) = doc.resolve(page.dict.get(b"Contents").unwrap()).as_ref().clone() else { panic!("one stream") };
     let used: Vec<Vec<u8>> =
-        pdfcraft_content::parse(&s.decoded().unwrap()).ops.iter().filter(|o| o.is("Tf")).filter_map(|o| o.name(0).map(<[u8]>::to_vec)).collect();
+        pdfwaraq_content::parse(&s.decoded().unwrap()).ops.iter().filter(|o| o.is("Tf")).filter_map(|o| o.name(0).map(<[u8]>::to_vec)).collect();
     assert!(used.contains(&b"F1".to_vec()) && used.contains(&b"PCUg2".to_vec()), "{used:?}");
 
     // No resources of its own: nothing to merge or rename.
@@ -16313,8 +16313,8 @@ fn ungroup_follows_the_graphics_state_at_the_do() {
     // The gs in an earlier content stream of the page.
     let (mut doc, _) = page_with_form(&[("Group", group("Transparency"))], b"0 0 1 1 re f", "", Some(states.clone()));
     let first = doc.add(Object::Stream(Stream::flate(Dict::new(), b"/Mul gs")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |d| {
-        d.set(b"Contents".to_vec(), Object::Array(vec![Object::Ref(first), Object::Ref(pdfcraft_cos::ObjRef::new(7, 0))]));
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |d| {
+        d.set(b"Contents".to_vec(), Object::Array(vec![Object::Ref(first), Object::Ref(pdfwaraq_cos::ObjRef::new(7, 0))]));
     })
     .unwrap();
     let mut doc = reopen(&doc);
@@ -16323,9 +16323,9 @@ fn ungroup_follows_the_graphics_state_at_the_do() {
     // own stream it ran past the Do to the Q after it, and missed the Multiply it is drawn with.
     let (mut doc, _) = page_with_form(&[("Group", group("Transparency"))], b"0 0 1 1 re f", "", Some(states.clone()));
     let first = doc.add(Object::Stream(Stream::flate(Dict::new(), b"0 0 m 1 1 l n")));
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Mul gs /Art Do Q 0 0 m")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |d| {
-        d.set(b"Contents".to_vec(), Object::Array(vec![Object::Ref(first), Object::Ref(pdfcraft_cos::ObjRef::new(7, 0))]));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Mul gs /Art Do Q 0 0 m")));
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |d| {
+        d.set(b"Contents".to_vec(), Object::Array(vec![Object::Ref(first), Object::Ref(pdfwaraq_cos::ObjRef::new(7, 0))]));
     })
     .unwrap();
     let mut doc = reopen(&doc);
@@ -16383,13 +16383,13 @@ fn ungroup_looks_for_blend_modes_where_they_are_used() {
         form.set(b"Group".to_vec(), Object::Dict(group.clone()));
         form.set(b"Resources".to_vec(), Object::Dict(res));
         let artwork = doc.add(Object::Stream(Stream::flate(form, form_content)));
-        doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+        doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
             let mut xo = Dict::new();
             xo.set(b"Art".to_vec(), Object::Ref(artwork));
             d.set(b"XObject".to_vec(), Object::Dict(xo));
         })
         .unwrap();
-        doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+        doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
         let mut doc = reopen(&doc);
         images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).is_ok()
     };
@@ -16410,13 +16410,13 @@ fn ungroup_built(content: &[u8], build: impl FnOnce(&mut Document, &mut Dict)) -
     form.set(b"BBox".to_vec(), Object::Array([0, 0, 100, 50].map(Object::Int).to_vec()));
     build(&mut doc, &mut form);
     let artwork = doc.add(Object::Stream(Stream::flate(form, content)));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
     let mut doc = reopen(&doc);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).map(|_| ())
 }
@@ -16522,13 +16522,13 @@ fn ungroup_art(content: &[u8], group: bool, build: impl FnOnce(&mut Document) ->
     }
     form.set(b"Resources".to_vec(), Object::Dict(res));
     let artwork = doc.add(Object::Stream(Stream::flate(form, content)));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
     let mut doc = reopen(&doc);
     images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).map(|_| ())
 }
@@ -16642,14 +16642,14 @@ fn ungroup_refuses_nested_content_that_inherits_renamed_resources() {
     outer.set(b"Subtype".to_vec(), Object::name("Form"));
     outer.set(b"BBox".to_vec(), Object::Array([0, 0, 100, 50].map(Object::Int).to_vec()));
     let outer = doc.add(Object::Stream(Stream::flate(outer, b"/N Do")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(outer));
         xo.set(b"N".to_vec(), Object::Ref(inner));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
     let mut doc = reopen(&doc);
     let art = images::page_images(&doc, 0).unwrap().iter().position(|i| i.name == "Art").unwrap();
     images::change_image(&mut doc, 0, art, &images::ImageChange::Ungroup).unwrap();
@@ -16722,7 +16722,7 @@ fn ungroup_looks_for_blend_modes_in_patterns() {
 fn ungroup_reads_each_nested_form_once_and_within_a_ceiling() {
     // Six levels, each drawing the one below ten times: 10^6 reads without the cache.
     let shared = ungroup_art(&b"/F Do ".repeat(10), true, |doc| {
-        let mut below: Option<pdfcraft_cos::ObjRef> = None;
+        let mut below: Option<pdfwaraq_cos::ObjRef> = None;
         for _ in 0..6 {
             let mut d = Dict::new();
             d.set(b"Subtype".to_vec(), Object::name("Form"));
@@ -16809,13 +16809,13 @@ fn ungroup_refuses_a_group_drawing_an_unreadable_form() {
         form.set(b"Group".to_vec(), Object::Dict(group));
         form.set(b"Resources".to_vec(), Object::Dict(res));
         let artwork = doc2.add(Object::Stream(Stream::flate(form, b"/Inner Do")));
-        doc2.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+        doc2.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
             let mut xo = Dict::new();
             xo.set(b"Art".to_vec(), Object::Ref(artwork));
             d.set(b"XObject".to_vec(), Object::Dict(xo));
         })
         .unwrap();
-        doc2.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+        doc2.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
         (reopen(&doc2), artwork)
     };
     let r = images::change_image(&mut with_group, 0, 0, &images::ImageChange::Ungroup);
@@ -16831,7 +16831,7 @@ fn ungroup_keeps_a_forms_layer_and_refuses_tagged_content() {
     let mut doc = fixture();
     let mut ocg = Dict::new();
     ocg.set(b"Type".to_vec(), Object::name("OCG"));
-    ocg.set(b"Name".to_vec(), Object::String(pdfcraft_cos::PdfString { bytes: b"Walls".to_vec(), hex: false }));
+    ocg.set(b"Name".to_vec(), Object::String(pdfwaraq_cos::PdfString { bytes: b"Walls".to_vec(), hex: false }));
     let layer = doc.add(Object::Dict(ocg));
     let base = reopen(&doc);
     let ops_after = |reuse: bool| {
@@ -16841,7 +16841,7 @@ fn ungroup_keeps_a_forms_layer_and_refuses_tagged_content() {
         form.set(b"BBox".to_vec(), Object::Array([0, 0, 100, 50].map(Object::Int).to_vec()));
         form.set(b"OC".to_vec(), Object::Ref(layer));
         let artwork = doc.add(Object::Stream(Stream::flate(form, b"0 0 1 rg 0 0 10 10 re f")));
-        doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+        doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
             let mut xo = Dict::new();
             xo.set(b"Art".to_vec(), Object::Ref(artwork));
             d.set(b"XObject".to_vec(), Object::Dict(xo));
@@ -16852,15 +16852,15 @@ fn ungroup_keeps_a_forms_layer_and_refuses_tagged_content() {
             }
         })
         .unwrap();
-        doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+        doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
         let mut doc = reopen(&doc);
         images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup).unwrap();
         let doc = reopen(&doc);
-        let page = pdfcraft_model::pages(&doc).into_iter().next().unwrap();
+        let page = pdfwaraq_model::pages(&doc).into_iter().next().unwrap();
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
         let props = doc.resolve(res.get(b"Properties").unwrap()).as_dict().cloned().unwrap();
         let Object::Stream(s) = doc.resolve(page.dict.get(b"Contents").unwrap()).as_ref().clone() else { panic!("one stream") };
-        (pdfcraft_content::parse(&s.decoded().unwrap()).ops, props)
+        (pdfwaraq_content::parse(&s.decoded().unwrap()).ops, props)
     };
     for reuse in [false, true] {
         let (ops, props) = ops_after(reuse);
@@ -16887,13 +16887,13 @@ fn ungroup_keeps_a_forms_layer_and_refuses_tagged_content() {
     form.set(b"BBox".to_vec(), Object::Array([0, 0, 100, 50].map(Object::Int).to_vec()));
     form.set(b"StructParent".to_vec(), Object::Int(3));
     let artwork = doc.add(Object::Stream(Stream::flate(form, b"0 0 1 1 re f")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
     let mut doc = reopen(&doc);
     let r = images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup);
     assert!(matches!(r, Err(EditError::Invalid(ref m)) if m.contains("tagged")), "{r:?}");
@@ -16920,13 +16920,13 @@ fn ungroup_refuses_a_group_drawing_a_partly_unreadable_form() {
     form.set(b"Group".to_vec(), Object::Dict(group));
     form.set(b"Resources".to_vec(), Object::Dict(res));
     let artwork = doc.add(Object::Stream(Stream::flate(form, b"/Inner Do")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(6, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(6, 0), |d| {
         let mut xo = Dict::new();
         xo.set(b"Art".to_vec(), Object::Ref(artwork));
         d.set(b"XObject".to_vec(), Object::Dict(xo));
     })
     .unwrap();
-    doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
+    doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(Stream::flate(Dict::new(), b"q /Art Do Q")));
     let mut doc = reopen(&doc);
     let r = images::change_image(&mut doc, 0, 0, &images::ImageChange::Ungroup);
     assert!(matches!(r, Err(EditError::Invalid(ref m)) if m.contains("blend")), "{r:?}");
@@ -16937,16 +16937,16 @@ fn ungroup_refuses_a_group_drawing_a_partly_unreadable_form() {
 /// through the font's ToUnicode CMap.
 #[test]
 fn stamp_with_fonts_registers_the_planned_type3_faces() {
-    if without_craft_fonts("stamp_with_fonts_registers_the_planned_type3_faces") {
+    if without_waraq_fonts("stamp_with_fonts_registers_the_planned_type3_faces") {
         return;
     }
     let mut doc = text_page("BT /F2 12 Tf 72 700 Td (ab) Tj ET");
-    let mut plan = pdfcraft_fonts::TextPlan::for_words(["日本"]);
+    let mut plan = pdfwaraq_fonts::TextPlan::for_words(["日本"]);
     assert_eq!(plan.missing(), 0);
     stamp_with_fonts(&mut doc, 0, "OCR", &mut plan, |p| {
         let codes: Vec<u8> = p.encoding(0).iter().map(|&(_, c)| c).collect();
         let mut c = format!("BT 3 Tr /PCHelv 1 Tf\n/{} 1 Tf 100 700 Td ", p.fonts[0].name).into_bytes();
-        c.extend_from_slice(&pdfcraft_fonts::literal(&codes));
+        c.extend_from_slice(&pdfwaraq_fonts::literal(&codes));
         c.extend_from_slice(b" Tj ET");
         c
     })
@@ -16957,7 +16957,7 @@ fn stamp_with_fonts_registers_the_planned_type3_faces() {
     let lines = text::text_lines(&reopened, 0).unwrap();
     assert!(lines.iter().any(|l| l.text.contains("日本")), "{lines:?}");
     // A second stamp on the same page takes the next free name; the first layer's font stands.
-    let mut second = pdfcraft_fonts::TextPlan::for_words(["語"]);
+    let mut second = pdfwaraq_fonts::TextPlan::for_words(["語"]);
     stamp_with_fonts(&mut doc, 0, "OCR", &mut second, |p| format!("BT 3 Tr /{} 1 Tf 100 600 Td (\u{1}) Tj ET", p.fonts[0].name).into_bytes())
         .unwrap();
     assert_eq!(second.fonts[0].name, format!("{}1", plan.fonts[0].name));
@@ -16966,7 +16966,7 @@ fn stamp_with_fonts_registers_the_planned_type3_faces() {
 /// A Type3 face built for page 1 is reused on page 2, but page 2 already has a font under the
 /// name page 1 gave it: page 2's own font keeps its name, and the shared face is registered on
 /// page 2 under a free one that the plan carries for page 2's content. (The plan is written out
-/// by hand, so this runs without the craft-fonts build input.)
+/// by hand, so this runs without the waraq-fonts build input.)
 #[test]
 fn a_reused_type3_face_never_replaces_a_later_page_s_font_of_the_same_name() {
     let mut doc = build(&[
@@ -16978,32 +16978,32 @@ fn a_reused_type3_face_never_replaces_a_later_page_s_font_of_the_same_name() {
         &stream("", "BT /PCOcr 12 Tf 72 700 Td (own) Tj ET"),
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     ]);
-    let glyph = pdfcraft_fonts::GlyphOutline { contours: vec![vec![[0.1, 0.0], [0.9, 0.0], [0.5, 0.8]]], width: 1.0, bbox: [0.1, 0.0, 0.9, 0.8] };
-    let mut plan = pdfcraft_fonts::TextPlan::default();
-    plan.fonts.push(pdfcraft_fonts::PlannedType3 { family: "Test", glyphs: vec![('日', glyph)], name: String::new(), object: None });
-    let draw = |p: &pdfcraft_fonts::TextPlan| format!("BT 3 Tr /{} 1 Tf 100 600 Td (\u{1}) Tj ET", p.fonts[0].name).into_bytes();
+    let glyph = pdfwaraq_fonts::GlyphOutline { contours: vec![vec![[0.1, 0.0], [0.9, 0.0], [0.5, 0.8]]], width: 1.0, bbox: [0.1, 0.0, 0.9, 0.8] };
+    let mut plan = pdfwaraq_fonts::TextPlan::default();
+    plan.fonts.push(pdfwaraq_fonts::PlannedType3 { family: "Test", glyphs: vec![('日', glyph)], name: String::new(), object: None });
+    let draw = |p: &pdfwaraq_fonts::TextPlan| format!("BT 3 Tr /{} 1 Tf 100 600 Td (\u{1}) Tj ET", p.fonts[0].name).into_bytes();
     stamp_with_fonts(&mut doc, 0, "OCR", &mut plan, draw).unwrap();
     assert_eq!(plan.fonts[0].name, "PCOcr", "free on page 1");
     let face = plan.fonts[0].object.expect("built once");
     stamp_with_fonts(&mut doc, 1, "OCR", &mut plan, draw).unwrap();
     assert_ne!(plan.fonts[0].name, "PCOcr", "page 2 already has a PCOcr");
-    let page2 = &pdfcraft_model::pages(&doc)[1];
+    let page2 = &pdfwaraq_model::pages(&doc)[1];
     let res = doc.resolve(page2.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap());
     let fonts = fonts.as_dict().unwrap();
-    assert_eq!(fonts.get(b"PCOcr").and_then(|o| o.as_ref()), Some(pdfcraft_cos::ObjRef::new(7, 0)), "page 2's own font keeps its name");
+    assert_eq!(fonts.get(b"PCOcr").and_then(|o| o.as_ref()), Some(pdfwaraq_cos::ObjRef::new(7, 0)), "page 2's own font keeps its name");
     assert_eq!(fonts.get(plan.fonts[0].name.as_bytes()).and_then(|o| o.as_ref()), Some(face), "the shared face, under a free name");
     assert_eq!(plan.fonts[0].object, Some(face), "still built once");
 }
 
 #[test]
 fn planned_type3_charproc_has_valid_metrics_and_encloses_its_ink() {
-    let glyph = pdfcraft_fonts::GlyphOutline {
+    let glyph = pdfwaraq_fonts::GlyphOutline {
         contours: vec![vec![[-0.1001, -0.2001], [0.9001, 1.1001]]],
         width: 0.8,
         bbox: [-0.1001, -0.2001, 0.9001, 1.1001],
     };
-    let parsed = pdfcraft_content::parse(&text::glyph_path(&glyph));
+    let parsed = pdfwaraq_content::parse(&text::glyph_path(&glyph));
     assert_eq!(parsed.skipped, 0);
     let metrics = &parsed.ops[0];
     assert!(metrics.is("d1"));
@@ -17047,16 +17047,16 @@ fn remove_crop_refuses_an_unmarked_author_clip_without_changes() {
     assert_eq!(page_content_bytes(&doc, 0), before);
 }
 
-/// A PdfCraft crop marker whose clip is written as `W q Q n` is still recorded on the image, but
+/// A PDFWaraq crop marker whose clip is written as `W q Q n` is still recorded on the image, but
 /// scope detection does not treat that path as a removable crop. The error says the crop cannot
 /// be removed, not that none exists.
 #[test]
 fn remove_crop_reports_a_recorded_crop_it_cannot_strip() {
-    let mut doc = image_page_with("q /PdfCraftImageCrop MP 100 100 50 50 re W q Q n 200 0 0 100 100 100 cm /Im0 Do Q");
+    let mut doc = image_page_with("q /PdfWaraqImageCrop MP 100 100 50 50 re W q Q n 200 0 0 100 100 100 cm /Im0 Do Q");
     assert!(images::page_images(&doc, 0).unwrap()[0].has_editor_crop());
     let before = page_content_bytes(&doc, 0);
     let err = remove_crop(&mut doc, 0, 0).unwrap_err().to_string();
-    assert!(err.contains("cannot be safely removed") && !err.contains("has no PdfCraft crop"), "{err}");
+    assert!(err.contains("cannot be safely removed") && !err.contains("has no PDFWaraq crop"), "{err}");
     assert_eq!(page_content_bytes(&doc, 0), before);
 }
 
@@ -17076,7 +17076,7 @@ fn arrange_refuses_unrestorable_extended_print_state() {
         ("HT", Object::name("Default")),
     ] {
         let mut doc = image_page_with("q 100 0 0 100 50 50 cm /Im0 Do Q /Print gs BT /F1 12 Tf 20 700 Td (Text) Tj ET");
-        let page = pdfcraft_model::pages(&doc)[0].clone();
+        let page = pdfwaraq_model::pages(&doc)[0].clone();
         let mut resources = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
         resources.set(
             b"ExtGState".to_vec(),
@@ -17108,7 +17108,7 @@ fn arrange_keeps_implicit_device_spaces_before_sc_and_scn() {
                 arrange(&mut doc, 0, 0, images::ArrangeOrder::BringToFront).unwrap();
                 let doc = reopen(&doc);
                 let bytes = page_content_bytes(&doc, 0);
-                let ops = pdfcraft_content::parse(&bytes).ops;
+                let ops = pdfwaraq_content::parse(&bytes).ops;
                 let do_index = ops.iter().rposition(|op| op.is("Do")).unwrap();
                 let start = ops[..do_index].iter().rposition(|op| op.is("q")).unwrap();
                 let relocated = &ops[start..do_index];
@@ -17130,7 +17130,7 @@ fn arrange_keeps_implicit_device_spaces_before_sc_and_scn() {
 fn arrange_restores_initial_rendering_intent_from_ri_and_gs() {
     for selection in ["/Saturation ri", "/Print gs"] {
         let mut doc = image_page_with(&format!("q 100 0 0 100 50 50 cm /Im0 Do Q {selection} BT /F1 12 Tf 20 700 Td (Text) Tj ET"));
-        let page = pdfcraft_model::pages(&doc)[0].clone();
+        let page = pdfwaraq_model::pages(&doc)[0].clone();
         let mut resources = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
         resources.set(
             b"ExtGState".to_vec(),
@@ -17157,7 +17157,7 @@ fn editor_crop_moves_with_repeated_group_translation() {
     let mut count = 0;
     for iteration in 0..20 {
         images::translate_images(&mut doc, 0, &[0], [1.0, -2.0]).unwrap();
-        let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+        let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
         if iteration == 0 {
             count = ops.len();
         }
@@ -17232,7 +17232,7 @@ fn editor_crop_group_move_keeps_an_outer_author_clip_fixed() {
     let mut operators = 0;
     for i in 0..20 {
         images::translate_images(&mut doc, 0, &[0], [1.0, -2.0]).unwrap();
-        let count = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops.len();
+        let count = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops.len();
         if i == 0 {
             operators = count;
         }
@@ -17253,8 +17253,8 @@ fn editor_crop_group_move_keeps_an_outer_author_clip_fixed() {
 
 fn review_state_raster(doc: &Document) -> Vec<u8> {
     let bytes = write_full(doc, &SaveOptions::default()).unwrap();
-    let mut renderer = pdfcraft_render::PageRenderer::new(Arc::new(bytes), Default::default());
-    renderer.render(pdfcraft_render::RenderRequest { page: 0, scale: 1.0, ..Default::default() }).rgba.to_vec()
+    let mut renderer = pdfwaraq_render::PageRenderer::new(Arc::new(bytes), Default::default());
+    renderer.render(pdfwaraq_render::RenderRequest { page: 0, scale: 1.0, ..Default::default() }).rgba.to_vec()
 }
 
 #[test]
@@ -17264,9 +17264,9 @@ fn review_arrange_form_keeps_inherited_text_spacing() {
         let later = if later_spacing { "BT 12 Tc ET" } else { "" };
         let content = format!("q {initial} q 1 0 0 1 20 20 cm /Fm0 Do Q Q {later} q 0 0 1 rg 200 200 5 5 re f Q");
         let mut doc = form_page_with(&content);
-        let form = pdfcraft_cos::ObjRef::new(6, 0);
+        let form = pdfwaraq_cos::ObjRef::new(6, 0);
         let dict = doc.get(form).as_dict().unwrap().clone();
-        doc.set(form, Object::Stream(pdfcraft_cos::Stream::from_raw(dict, b"BT /F1 20 Tf 0 15 Td (ABC) Tj ET".to_vec())));
+        doc.set(form, Object::Stream(pdfwaraq_cos::Stream::from_raw(dict, b"BT /F1 20 Tf 0 15 Td (ABC) Tj ET".to_vec())));
         let doc_before = reopen(&doc);
         let before = review_state_raster(&doc_before);
         assert!(before.as_chunks::<4>().0.iter().any(|p| p[0] == 0 && p[1] == 0 && p[2] == 0), "the Form actually paints text");
@@ -17329,13 +17329,13 @@ fn review_soft_masks_sharing_a_group_keep_distinct_configurations() {
     let mask = |subtype: &str| {
         Dict::from_iter([(
             b"SMask".to_vec(),
-            Object::Dict(Dict::from_iter([(b"S".to_vec(), Object::name(subtype)), (b"G".to_vec(), Object::Ref(pdfcraft_cos::ObjRef::new(8, 0)))])),
+            Object::Dict(Dict::from_iter([(b"S".to_vec(), Object::name(subtype)), (b"G".to_vec(), Object::Ref(pdfwaraq_cos::ObjRef::new(8, 0)))])),
         )])
     };
     let mut alpha = images::EffectiveGState::default();
     let mut luminosity = images::EffectiveGState::default();
-    alpha.merge_dict(&mask("Alpha"), &doc, pdfcraft_content::Matrix::IDENTITY);
-    luminosity.merge_dict(&mask("Luminosity"), &doc, pdfcraft_content::Matrix::IDENTITY);
+    alpha.merge_dict(&mask("Alpha"), &doc, pdfwaraq_content::Matrix::IDENTITY);
+    luminosity.merge_dict(&mask("Luminosity"), &doc, pdfwaraq_content::Matrix::IDENTITY);
     assert!(alpha.visually_differs(&luminosity), "a shared group does not make Alpha and Luminosity the same mask");
     for (key, value) in [
         (b"BC".to_vec(), Object::Array(vec![Object::Real(0.5)])),
@@ -17352,7 +17352,7 @@ fn review_soft_masks_sharing_a_group_keep_distinct_configurations() {
         let Object::Dict(definition) = changed.get_mut(b"SMask").unwrap() else { panic!("mask dictionary") };
         definition.set(key, value);
         let mut state = images::EffectiveGState::default();
-        state.merge_dict(&changed, &doc, pdfcraft_content::Matrix::IDENTITY);
+        state.merge_dict(&changed, &doc, pdfwaraq_content::Matrix::IDENTITY);
         assert!(state.visually_differs(&luminosity), "mask backdrop and transfer function belong to its definition");
     }
 }
@@ -17516,9 +17516,9 @@ E",
 #[test]
 fn dropped_advances_past_the_text_budget_keep_none_rather_than_refuse() {
     let doc = text_page("BT /F1 12 Tf 72 700 Td (Drop) Tj [-20000] TJ (Far) Tj ET");
-    let ops = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops;
     let drop: std::collections::HashSet<usize> = ops.iter().position(|o| o.is("Tj")).into_iter().collect();
-    let page = pdfcraft_model::pages(&doc)[0].dict.clone();
+    let page = pdfwaraq_model::pages(&doc)[0].dict.clone();
     let res = page.get(b"Resources").map(|r| doc.resolve(r)).and_then(|r| r.as_dict().cloned()).unwrap_or_default();
     assert_eq!(text::dropped_advances_within(&doc, &ops, &res, &drop, None).len(), 1, "the advance Far relies on");
     assert!(text::dropped_advances_within(&doc, &ops, &res, &drop, Some(2)).is_empty(), "too much text to read: none");
@@ -17547,13 +17547,13 @@ fn image_editing_frame_keeps_page_edge_outside_explicit_clips() {
     for (prefix, expected) in [
         ("", [-30.0, -20.0, 70.0, 80.0]),
         ("-10 -5 60 65 re W n ", [-10.0, -5.0, 50.0, 60.0]),
-        ("/PdfCraftImageCrop MP -10 -5 60 65 re W n ", [-10.0, -5.0, 50.0, 60.0]),
+        ("/PdfWaraqImageCrop MP -10 -5 60 65 re W n ", [-10.0, -5.0, 50.0, 60.0]),
     ] {
         let doc = image_page_with(&format!("q {prefix}100 0 0 100 -30 -20 cm /Im0 Do Q"));
         for doc in [&doc, &reopen(&doc)] {
             let im = images::page_images(doc, 0).unwrap().remove(0);
             assert_eq!(im.frame_rect(), Some(expected));
-            assert_eq!(im.has_editor_crop(), prefix.starts_with("/PdfCraftImageCrop"));
+            assert_eq!(im.has_editor_crop(), prefix.starts_with("/PdfWaraqImageCrop"));
             assert_eq!(im.visible_rect.unwrap()[0..2], [0.0, 0.0]);
             assert!(!im.contains([-5.0, 10.0]), "out-of-page pixels stay unselectable");
             assert!(im.contains([10.0, 10.0]));
@@ -17566,7 +17566,7 @@ fn explicit_builtin_thai_replaces_an_unavailable_source_without_installing_a_fon
     let mut doc = text_page("BT /F1 16 Tf 50 700 Td (A) Tj ET BT /F2 12 Tf 50 600 Td (ab) Tj ET");
     let cmap =
         doc.add(Object::Stream(Stream::flate(Dict::new(), b"1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <41> <0E19> endbfchar")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(5, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(5, 0), |f| {
         f.set(b"BaseFont".to_vec(), Object::name("ABCDEF+UnavailableThai"));
         f.set(b"ToUnicode".to_vec(), Object::Ref(cmap));
         f.set(b"FirstChar".to_vec(), Object::Int(65));
@@ -17577,7 +17577,7 @@ fn explicit_builtin_thai_replaces_an_unavailable_source_without_installing_a_fon
     let before = text::text_lines(&doc, 0).unwrap();
     let choice = text::text_editor_fonts(&doc, 0).unwrap().into_iter().find(|f| f.resource == "builtin:thai");
     let style = text::BlockStyle { resource: Some("builtin:thai".into()), ..Default::default() };
-    if pdfcraft_fonts::document_thai_font().is_none() {
+    if pdfwaraq_fonts::document_thai_font().is_none() {
         assert!(choice.is_none());
         assert!(text::rewrite_block(&mut doc, 0, 0, Some("น้ำ"), &style).is_err());
         assert_eq!(text::text_lines(&doc, 0).unwrap()[0].text, before[0].text);
@@ -17618,10 +17618,10 @@ fn explicit_builtin_thai_replaces_an_unavailable_source_without_installing_a_fon
 
 #[test]
 fn existing_thai_subset_uses_shaped_matching_face_without_embedding_variable_font() {
-    // The matching full face is the optional craft-fonts input; CI builds with it.
-    if pdfcraft_fonts::document_thai_font().is_none() {
+    // The matching full face is the optional waraq-fonts input; CI builds with it.
+    if pdfwaraq_fonts::document_thai_font().is_none() {
         eprintln!(
-            "skipping existing_thai_subset_uses_shaped_matching_face_without_embedding_variable_font: built without craft-fonts (set CRAFT_FONTS_DIR to run it)"
+            "skipping existing_thai_subset_uses_shaped_matching_face_without_embedding_variable_font: built without waraq-fonts (set WARAQ_FONTS_DIR to run it)"
         );
         return;
     }
@@ -17630,7 +17630,7 @@ fn existing_thai_subset_uses_shaped_matching_face_without_embedding_variable_fon
     let mut doc = text_page("BT /F1 16 Tf 50 700 Td (A) Tj ET BT /F2 12 Tf 50 600 Td (ab) Tj ET");
     let cmap =
         doc.add(Object::Stream(Stream::flate(Dict::new(), b"1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <41> <0E19> endbfchar")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(5, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(5, 0), |f| {
         f.set(b"BaseFont".to_vec(), Object::name("ABCDEF+NotoSansThai-Regular"));
         f.set(b"ToUnicode".to_vec(), Object::Ref(cmap));
     })
@@ -17657,9 +17657,9 @@ fn existing_thai_subset_uses_shaped_matching_face_without_embedding_variable_fon
 /// edit is refused, unchanged, until a replacement is chosen explicitly.
 #[test]
 fn a_bold_thai_subset_is_not_completed_with_the_regular_bundled_face() {
-    if pdfcraft_fonts::document_thai_font().is_none() {
+    if pdfwaraq_fonts::document_thai_font().is_none() {
         eprintln!(
-            "skipping a_bold_thai_subset_is_not_completed_with_the_regular_bundled_face: built without craft-fonts (set CRAFT_FONTS_DIR to run it)"
+            "skipping a_bold_thai_subset_is_not_completed_with_the_regular_bundled_face: built without waraq-fonts (set WARAQ_FONTS_DIR to run it)"
         );
         return;
     }
@@ -17668,17 +17668,17 @@ fn a_bold_thai_subset_is_not_completed_with_the_regular_bundled_face() {
         doc.add(Object::Stream(Stream::flate(Dict::new(), b"1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <41> <0E19> endbfchar")));
     let mut descriptor = Dict::new();
     descriptor.set(b"FontWeight".to_vec(), Object::Int(700));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(5, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(5, 0), |f| {
         f.set(b"BaseFont".to_vec(), Object::name("ABCDEF+NotoSansThai"));
         f.set(b"ToUnicode".to_vec(), Object::Ref(cmap));
         f.set(b"FontDescriptor".to_vec(), Object::Dict(descriptor));
     })
     .unwrap();
     assert!(text::text_lines(&doc, 0).unwrap()[0].bold, "the descriptor makes the source bold");
-    let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     let error = text::rewrite_block(&mut doc, 0, 0, Some("ผู้ใช้"), &text::BlockStyle::default()).expect_err("no silent Regular completion");
     assert!(!error.to_string().is_empty());
-    assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before, "a refused edit changes nothing");
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before, "a refused edit changes nothing");
 }
 
 /// A complete program of the family in another style (bold, by its descriptor) can't complete a
@@ -17686,16 +17686,16 @@ fn a_bold_thai_subset_is_not_completed_with_the_regular_bundled_face() {
 /// drawn in the bold program instead.
 #[test]
 fn a_complete_program_in_another_style_does_not_keep_the_bundled_thai_face_out() {
-    if pdfcraft_fonts::document_thai_font().is_none() {
+    if pdfwaraq_fonts::document_thai_font().is_none() {
         eprintln!(
-            "skipping a_complete_program_in_another_style_does_not_keep_the_bundled_thai_face_out: built without craft-fonts (set CRAFT_FONTS_DIR to run it)"
+            "skipping a_complete_program_in_another_style_does_not_keep_the_bundled_thai_face_out: built without waraq-fonts (set WARAQ_FONTS_DIR to run it)"
         );
         return;
     }
     let mut doc = text_page("BT /F1 16 Tf 50 700 Td (A) Tj ET");
     let cmap =
         doc.add(Object::Stream(Stream::flate(Dict::new(), b"1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <41> <0E19> endbfchar")));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(5, 0), |f| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(5, 0), |f| {
         f.set(b"BaseFont".to_vec(), Object::name("ABCDEF+NotoSansThai"));
         f.set(b"ToUnicode".to_vec(), Object::Ref(cmap));
     })
@@ -17708,18 +17708,18 @@ fn a_complete_program_in_another_style_does_not_keep_the_bundled_thai_face_out()
     descriptor.set(b"FontWeight".to_vec(), Object::Int(700));
     descendant.set(b"FontDescriptor".to_vec(), Object::Dict(descriptor));
     bold.set(b"DescendantFonts".to_vec(), Object::Array(descendants));
-    doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(bold));
+    doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(bold));
     let edited = text::rewrite_block(&mut doc, 0, 0, Some("ผู้ใช้"), &text::BlockStyle::default()).expect("completed with the bundled face");
-    assert_eq!(edited.substituted.as_deref(), pdfcraft_fonts::document_thai_font().map(|f| f.family));
+    assert_eq!(edited.substituted.as_deref(), pdfwaraq_fonts::document_thai_font().map(|f| f.family));
 }
 
 #[test]
 fn grouped_source_text_preparation_edits_original_operators_without_changing_shared_forms() {
     let mut doc = page_with_forms("q 1 0 0 1 12 20 cm /Body Do Q", &[("Body".into(), "BT /F1 14 Tf 40 500 Td (Original body) Tj ET".into())]);
-    let original_form = doc.get(pdfcraft_cos::ObjRef::new(7, 0)).clone();
-    let first = pdfcraft_model::pages(&doc)[0].clone();
+    let original_form = doc.get(pdfwaraq_cos::ObjRef::new(7, 0)).clone();
+    let first = pdfwaraq_model::pages(&doc)[0].clone();
     let second = doc.add(Object::Dict(first.dict.clone()));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(2, 0), |d| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(2, 0), |d| {
         d.set(b"Kids".to_vec(), Object::Array(vec![Object::Ref(first.obj), Object::Ref(second)]));
         d.set(b"Count".to_vec(), Object::Int(2));
     })
@@ -17732,12 +17732,12 @@ fn grouped_source_text_preparation_edits_original_operators_without_changing_sha
     assert!((block.rect[0] - 52.0).abs() < 0.01, "placement must survive preparation: {block:?}");
     rewrite_block(&mut doc, 0, index, Some("Changed body"), &BlockStyle::default()).unwrap();
     assert!(
-        !text::glyph_text_lines(&doc, &pdfcraft_model::pages(&doc)[0]).unwrap().iter().any(|l| l.text.contains("Original body")),
+        !text::glyph_text_lines(&doc, &pdfwaraq_model::pages(&doc)[0]).unwrap().iter().any(|l| l.text.contains("Original body")),
         "old glyphs must be removed, not covered"
     );
     assert!(text::text_blocks(&doc, 0).unwrap().iter().any(|b| b.text == "Changed body"));
     assert!(text::reading_blocks(&doc, 1).unwrap().iter().any(|b| b.text == "Original body"));
-    assert_eq!(doc.get(pdfcraft_cos::ObjRef::new(7, 0)), original_form);
+    assert_eq!(doc.get(pdfwaraq_cos::ObjRef::new(7, 0)), original_form);
     assert_eq!(text::forms::prepare(&mut doc, 0).unwrap().expanded, 0);
 }
 
@@ -17749,8 +17749,8 @@ fn grouped_text_preparation_refuses_the_form_that_would_pass_the_resource_limit(
         "/A Do /B Do",
         &[("A".into(), "BT /X 14 Tf 40 500 Td (a) Tj ET".into()), ("B".into(), "BT /F1 14 Tf 40 400 Td (b) Tj ET".into())],
     );
-    let helvetica = Object::Ref(pdfcraft_cos::ObjRef::new(5, 0));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |page| {
+    let helvetica = Object::Ref(pdfwaraq_cos::ObjRef::new(5, 0));
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |page| {
         let Some(Object::Dict(mut resources)) = page.get(b"Resources").cloned() else { panic!("fixture") };
         let Some(Object::Dict(mut fonts)) = resources.get(b"Font").cloned() else { panic!("fixture") };
         // With F1, the 4 096 the limit allows.
@@ -17763,13 +17763,13 @@ fn grouped_text_preparation_refuses_the_form_that_would_pass_the_resource_limit(
     .unwrap();
     // A names Helvetica /X, which the page doesn't: merging it adds a name. B's /F1 is the page's.
     for (object, name) in [(7, "X"), (8, "F1")] {
-        let Object::Stream(mut form) = doc.get(pdfcraft_cos::ObjRef::new(object, 0)).as_ref().clone() else { panic!("fixture") };
+        let Object::Stream(mut form) = doc.get(pdfwaraq_cos::ObjRef::new(object, 0)).as_ref().clone() else { panic!("fixture") };
         let mut fonts = Dict::new();
         fonts.set(name.as_bytes().to_vec(), helvetica.clone());
         let mut resources = Dict::new();
         resources.set(b"Font".to_vec(), Object::Dict(fonts));
         form.dict.set(b"Resources".to_vec(), Object::Dict(resources));
-        doc.set(pdfcraft_cos::ObjRef::new(object, 0), Object::Stream(form));
+        doc.set(pdfwaraq_cos::ObjRef::new(object, 0), Object::Stream(form));
     }
     let prepared = text::forms::prepare(&mut doc, 0).unwrap();
     assert_eq!(prepared.expanded, 1);
@@ -17790,20 +17790,20 @@ fn grouped_text_preparation_keeps_unsafe_compositing_paths_and_malformed_forms_i
         let mut doc = page_with_forms(page_ops, &[("Body".into(), form_ops.into())]);
         if !extra.is_empty() {
             let additions = build(&[&format!("<< {extra} >>")]);
-            let fields = additions.get(pdfcraft_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
-            let form = doc.get(pdfcraft_cos::ObjRef::new(7, 0));
+            let fields = additions.get(pdfwaraq_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
+            let form = doc.get(pdfwaraq_cos::ObjRef::new(7, 0));
             let Object::Stream(mut s) = form.as_ref().clone() else { panic!("fixture") };
             for (k, v) in fields.iter() {
                 s.dict.set(k.clone(), v.clone());
             }
-            doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(s));
+            doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(s));
         }
-        let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+        let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
         let result = text::forms::prepare(&mut doc, 0).unwrap();
         assert_eq!(result.expanded, 0, "unsafe input {page_ops}, {form_ops}, {extra}");
         let [refused] = result.refused.as_slice() else { panic!("one refusal for {page_ops}, {form_ops}, {extra}: {:?}", result.refused) };
         assert!(refused.starts_with("Body: "), "the refusal names the group: {refused}");
-        assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before);
+        assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before);
     }
 }
 
@@ -17828,9 +17828,9 @@ fn grouped_text_with_a_surplus_resource_operand_renames_the_operand_drawn() {
         ];
         let mut doc = build(&objs.iter().map(String::as_str).collect::<Vec<_>>());
         assert_eq!(text::forms::prepare(&mut doc, 0).unwrap().expanded, 1, "{body}");
-        let page = &pdfcraft_model::pages(&doc)[0];
+        let page = &pdfwaraq_model::pages(&doc)[0];
         let xobjects = page.dict.get(b"Resources").and_then(|r| doc.dict(r)).and_then(|r| r.get(b"XObject").and_then(|x| doc.dict(x))).unwrap();
-        for op in pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops.iter().filter(|op| op.is("Do")) {
+        for op in pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops.iter().filter(|op| op.is("Do")) {
             assert!(xobjects.contains(op.last_name().unwrap()), "every drawn name resolves: {op:?}");
         }
     }
@@ -17862,10 +17862,10 @@ fn grouped_image_artwork_is_not_prepared() {
     for forms in [vec![("Logo", image)], vec![("Logo", "/Inner Do"), ("Inner", image)]] {
         let forms: Vec<(String, String)> = forms.into_iter().map(|(n, b)| (n.to_string(), b.to_string())).collect();
         let mut doc = page_with_forms("/Logo Do", &forms);
-        let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+        let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
         let result = text::forms::prepare(&mut doc, 0).unwrap();
         assert_eq!((result.expanded, result.refused.len()), (0, 0), "{forms:?}");
-        assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before, "{forms:?}");
+        assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before, "{forms:?}");
     }
     let forms = [("Logo".to_string(), "/Inner Do".to_string()), ("Inner".to_string(), "BT /F1 14 Tf 40 500 Td (inner) Tj ET".to_string())];
     let mut doc = page_with_forms("/Logo Do", &forms);
@@ -17884,21 +17884,21 @@ fn grouped_text_at_says_which_artwork_preparation_would_open() {
         ("Knock".to_string(), "BT /F1 14 Tf 40 400 Td (kept) Tj ET".to_string()),
     ];
     let mut doc = page_with_forms("/Body Do /Logo Do /Knock Do q 10 0 0 10 0 0 cm /Im Do Q", &forms);
-    let r = pdfcraft_cos::ObjRef::new(9, 0);
+    let r = pdfwaraq_cos::ObjRef::new(9, 0);
     let Object::Stream(mut s) = doc.get(r).as_ref().clone() else { panic!("fixture") };
     s.dict.set(
         b"Group".to_vec(),
-        Object::Dict(build(&["<< /S /Transparency /K true >>"]).get(pdfcraft_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone()),
+        Object::Dict(build(&["<< /S /Transparency /K true >>"]).get(pdfwaraq_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone()),
     );
     doc.set(r, Object::Stream(s));
-    let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     let images = images::page_images(&doc, 0).unwrap();
     let at = |name: &str| images.iter().position(|i| i.name == name).unwrap();
     let says = |name: &str| text::forms::grouped_text_at(&doc, 0, at(name)).unwrap();
     assert!(says("Body"));
     assert!(!says("Logo") && !says("Knock") && !says("Im"));
     assert!(!text::forms::grouped_text_at(&doc, 0, images.len()).unwrap(), "no such picture");
-    assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before);
 }
 
 /// Artwork and groups refused for what they are (knockout groups, content that restores more
@@ -17916,10 +17916,10 @@ fn artwork_and_refused_groups_count_once_against_the_placement_limit() {
         let mut doc = page_with_forms(&content, &forms);
         // Forms are objects 7 onwards, in order: the refused groups follow the 10 logos.
         for i in 0..30u32 {
-            let r = pdfcraft_cos::ObjRef::new(7 + 10 + i, 0);
+            let r = pdfwaraq_cos::ObjRef::new(7 + 10 + i, 0);
             let Object::Stream(mut s) = doc.get(r).as_ref().clone() else { panic!("fixture") };
             if knockout {
-                let group = build(&["<< /S /Transparency /K true >>"]).get(pdfcraft_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
+                let group = build(&["<< /S /Transparency /K true >>"]).get(pdfwaraq_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
                 s.dict.set(b"Group".to_vec(), Object::Dict(group));
             }
             doc.set(r, Object::Stream(s));
@@ -17942,9 +17942,9 @@ fn a_page_do_with_an_operand_too_many_settles_no_form() {
         ("Parent".to_string(), "/A Do".to_string()),
     ];
     let mut doc = page_with_forms("/A /B Do\n/Parent Do", &forms);
-    let r = pdfcraft_cos::ObjRef::new(8, 0);
+    let r = pdfwaraq_cos::ObjRef::new(8, 0);
     let Object::Stream(mut s) = doc.get(r).as_ref().clone() else { panic!("fixture") };
-    let group = build(&["<< /S /Transparency /K true >>"]).get(pdfcraft_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
+    let group = build(&["<< /S /Transparency /K true >>"]).get(pdfwaraq_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
     s.dict.set(b"Group".to_vec(), Object::Dict(group));
     doc.set(r, Object::Stream(s));
     let result = text::forms::prepare(&mut doc, 0).unwrap();
@@ -17998,7 +17998,7 @@ fn a_group_refused_where_it_is_drawn_counts_once_against_the_placement_limit() {
     let result = text::forms::prepare(&mut doc, 0).unwrap_or_else(|e| panic!("each placement is read once ({e})"));
     assert_eq!(result.expanded, 2, "Parent, then the Shared it draws opaque: {:?}", result.refused);
     assert!(result.refused.iter().any(|r| r.starts_with("Shared: ") && r.contains("translucent")), "{:?}", result.refused);
-    let drawn = pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops.iter().filter(|op| op.is("Do")).count();
+    let drawn = pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops.iter().filter(|op| op.is("Do")).count();
     assert_eq!(drawn, 33, "the translucent placements stay grouped");
 }
 
@@ -18070,12 +18070,12 @@ fn grouped_text_under_a_non_utf8_resource_name_is_prepared() {
 fn grouped_text_in_an_rgb_group_needs_a_page_that_blends_in_rgb() {
     for page_space in [None, Some("DeviceRGB"), Some("DeviceCMYK")] {
         let mut doc = page_with_forms("/Body Do", &[("Body".into(), "0 0 0 1 k BT /F1 14 Tf 40 500 Td (body) Tj ET".into())]);
-        let group = |cs: &str| build(&[&format!("<< /S /Transparency /CS /{cs} >>")]).get(pdfcraft_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
-        let Object::Stream(mut s) = doc.get(pdfcraft_cos::ObjRef::new(7, 0)).as_ref().clone() else { panic!("fixture") };
+        let group = |cs: &str| build(&[&format!("<< /S /Transparency /CS /{cs} >>")]).get(pdfwaraq_cos::ObjRef::new(1, 0)).as_dict().unwrap().clone();
+        let Object::Stream(mut s) = doc.get(pdfwaraq_cos::ObjRef::new(7, 0)).as_ref().clone() else { panic!("fixture") };
         s.dict.set(b"Group".to_vec(), Object::Dict(group("DeviceRGB")));
-        doc.set(pdfcraft_cos::ObjRef::new(7, 0), Object::Stream(s));
+        doc.set(pdfwaraq_cos::ObjRef::new(7, 0), Object::Stream(s));
         if let Some(cs) = page_space {
-            doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |d| d.set(b"Group".to_vec(), Object::Dict(group(cs)))).unwrap();
+            doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |d| d.set(b"Group".to_vec(), Object::Dict(group(cs)))).unwrap();
         }
         let result = text::forms::prepare(&mut doc, 0).unwrap();
         if page_space == Some("DeviceCMYK") {
@@ -18101,7 +18101,7 @@ fn grouped_legacy_thai_map_repair_follows_every_block_of_the_damaged_map() {
     // ฮา: codes 259 and 263, which the second block maps to "6@" again.
     let mut doc = page_with_forms("/Body Do", &[("Body".into(), "BT /F1 14 Tf 40 500 Td <01030107> Tj ET".into())]);
     let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &legacy_thai_program(), damaged);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     let result = text::forms::prepare(&mut doc, 0).unwrap();
     assert_eq!((result.expanded, result.repaired_fonts), (1, 1));
     let lines = text::text_lines(&doc, 0).unwrap();
@@ -18121,15 +18121,15 @@ fn legacy_thai_map_repair_needs_no_grouped_text() {
     // ฮา: codes 259 and 263, drawn by the page itself.
     let mut doc = page_with_forms("BT /F1 14 Tf 40 500 Td <01030107> Tj ET", &[]);
     let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &legacy_thai_program(), damaged);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     let result = text::forms::prepare(&mut doc, 0).unwrap();
     assert_eq!((result.expanded, result.repaired_fonts), (0, 1));
     assert!(text::text_lines(&doc, 0).unwrap().iter().any(|l| l.text == "ฮา"));
     assert!(doc.repair_log().iter().any(|l| l.contains("THSarabunPSK")), "{:?}", doc.repair_log());
     // Repaired once: the map no longer has the damage, and nothing else is to be done.
-    let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     assert_eq!(text::forms::prepare(&mut doc, 0).unwrap().repaired_fonts, 0);
-    assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before);
 }
 
 /// A Thai run whose glyphs a subsetter split across two subsets of the face is kept in that
@@ -18144,9 +18144,9 @@ fn editing_legacy_thai_shapes_a_run_across_subsets_of_the_same_face() {
     drop_sfnt_glyph(&mut without_kho_khai, 215);
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let first = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &without_kho_khwai, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(first));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(first));
     let second = legacy_thai_font(&mut doc, "GHIJKL+THSarabunPSK", &without_kho_khai, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(second));
+    doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(second));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     let edited = text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).expect("the face's subsets together have every glyph");
     assert_eq!(edited.substituted, None);
@@ -18162,11 +18162,11 @@ fn editing_legacy_thai_shapes_a_run_across_subsets_of_the_same_face() {
     drop_sfnt_glyph(&mut neither, 219);
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let only = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &neither, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(only));
-    let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(only));
+    let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     let error = text::rewrite_block(&mut doc, 0, 0, Some("กฆ"), &style).unwrap_err().to_string();
     assert!(error.contains("THSarabunPSK") && error.contains("load the complete original font"), "{error}");
-    assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before, "a refused edit changes nothing");
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before, "a refused edit changes nothing");
 }
 
 /// A space no subset of the face encodes is the gap the source font's text-space fallback gives
@@ -18175,11 +18175,11 @@ fn editing_legacy_thai_shapes_a_run_across_subsets_of_the_same_face() {
 fn an_unencoded_space_in_legacy_thai_takes_the_source_space_fallback() {
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &legacy_thai_program(), LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     text::rewrite_block(&mut doc, 0, 0, Some("ก ก"), &style).unwrap();
     // After the first ก (500 units), the second starts 330 units further: the gap.
-    let gaps: Vec<f64> = pdfcraft_content::parse(&page_content_bytes(&doc, 0))
+    let gaps: Vec<f64> = pdfwaraq_content::parse(&page_content_bytes(&doc, 0))
         .ops
         .iter()
         .filter(|op| op.is("TJ"))
@@ -18199,9 +18199,9 @@ fn legacy_thai_subsets_are_read_within_one_budget_per_edit() {
     let fixture = |extra: &dyn Fn(&mut Document) -> Object| {
         let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
         let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &large, LEGACY_THAI_UNICODE);
-        doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+        doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
         let names: Vec<_> = (0..8).map(|i| (format!("T{i}").into_bytes(), extra(&mut doc))).collect();
-        doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |page| {
+        doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |page| {
             let Some(Object::Dict(mut resources)) = page.get(b"Resources").cloned() else { panic!("fixture") };
             let Some(Object::Dict(mut fonts)) = resources.get(b"Font").cloned() else { panic!("fixture") };
             for (name, font) in names {
@@ -18215,18 +18215,18 @@ fn legacy_thai_subsets_are_read_within_one_budget_per_edit() {
     };
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     // Eight more names of F1's object: 108 MiB if each name decoded its own copy.
-    let mut aliases = fixture(&|_| Object::Ref(pdfcraft_cos::ObjRef::new(5, 0)));
+    let mut aliases = fixture(&|_| Object::Ref(pdfwaraq_cos::ObjRef::new(5, 0)));
     text::rewrite_block(&mut aliases, 0, 0, Some("กขค"), &style).expect("the aliases share one program");
     assert_eq!(text::text_lines(&reopen(&aliases), 0).unwrap().iter().map(|l| l.text.as_str()).collect::<String>(), "กขค");
     // Eight more font objects over the program: each is read, and together they are too many.
     let mut distinct = fixture(&|doc| {
-        let font = doc.get(pdfcraft_cos::ObjRef::new(5, 0)).as_ref().clone();
+        let font = doc.get(pdfwaraq_cos::ObjRef::new(5, 0)).as_ref().clone();
         Object::Ref(doc.add(font))
     });
-    let before = pdfcraft_cos::write_full(&distinct, &Default::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&distinct, &Default::default()).unwrap();
     let error = text::rewrite_block(&mut distinct, 0, 0, Some("กขค"), &style).unwrap_err().to_string();
     assert!(error.contains("THSarabunPSK") && error.contains("MiB") && error.contains("choose a replacement font"), "{error}");
-    assert_eq!(pdfcraft_cos::write_full(&distinct, &Default::default()).unwrap(), before, "a refused edit changes nothing");
+    assert_eq!(pdfwaraq_cos::write_full(&distinct, &Default::default()).unwrap(), before, "a refused edit changes nothing");
 }
 
 /// An edit whose THSarabunPSK subset spends the edit's allowance to the byte goes through: only a
@@ -18243,7 +18243,7 @@ fn a_thai_edit_that_spends_its_allowance_to_the_byte_goes_through() {
         unicode.resize(unicode_len, b' ');
         let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
         let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &program, &unicode);
-        doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+        doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
         let style = BlockStyle { width: Some(400.0), ..Default::default() };
         text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).map(|_| ()).map_err(|e| e.to_string())
     };
@@ -18264,14 +18264,14 @@ fn a_font_of_the_face_unread_on_its_own_once_the_allowance_is_spent_still_refuse
     unicode.resize(256, b' ');
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &program, &unicode);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     // Not a subset, so its metrics read no program, only the ToUnicode.
     let mut other = legacy_thai_font(&mut doc, "THSarabunPSK", &legacy_thai_program(), LEGACY_THAI_UNICODE);
     let mut dict = Dict::new();
     dict.set(b"Filter".to_vec(), Object::name("NoSuchFilter"));
     other.set(b"ToUnicode".to_vec(), Object::Ref(doc.add(Object::Stream(Stream::from_raw(dict, Vec::new())))));
     let other = doc.add(Object::Dict(other));
-    doc.update_dict(pdfcraft_cos::ObjRef::new(3, 0), |page| {
+    doc.update_dict(pdfwaraq_cos::ObjRef::new(3, 0), |page| {
         let Some(Object::Dict(mut resources)) = page.get(b"Resources").cloned() else { panic!("fixture") };
         let Some(Object::Dict(mut fonts)) = resources.get(b"Font").cloned() else { panic!("fixture") };
         fonts.set(b"F2".to_vec(), Object::Ref(other));
@@ -18298,7 +18298,7 @@ fn a_thai_subset_with_mark_positioning_is_shaped_with_its_own_layout() {
     }
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &program, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     let edited = text::rewrite_block(&mut doc, 0, 0, Some("ปู่"), &style).expect("its own layout positions the marks");
     assert_eq!(edited.substituted, None);
@@ -18323,9 +18323,9 @@ fn a_legacy_subset_is_completed_by_a_positioned_face_of_the_same_family() {
     }
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let legacy = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &without_kho_khwai, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(legacy));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(legacy));
     let full = legacy_thai_font(&mut doc, "THSarabunPSK", &complete, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(full));
+    doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(full));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     let edited = text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).expect("the complete face has ค");
     assert_eq!(edited.substituted, None);
@@ -18370,14 +18370,14 @@ fn a_legacy_subset_is_completed_by_a_complete_program_it_cannot_reuse_in_place()
     let complete = with_legacy_thai_cmap(include_bytes!("../../../assets/fonts/Inter-Regular.ttf").to_vec());
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let legacy = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &without_kho_khwai, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(legacy));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(legacy));
     let mut full = legacy_thai_font(&mut doc, "THSarabunPSK", &complete, LEGACY_THAI_UNICODE);
     let encoding = doc.add(Object::Stream(Stream::flate(
         Dict::new(),
         b"begincmap 1 begincodespacerange <0000> <FFFF> endcodespacerange 1 begincidrange <0000> <FFFF> 0 endcidrange endcmap",
     )));
     full.set(b"Encoding".to_vec(), Object::Ref(encoding));
-    doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(full));
+    doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(full));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     let edited = text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).expect("the complete program shapes what the subset lacks");
     assert_eq!(edited.substituted, None);
@@ -18385,7 +18385,7 @@ fn a_legacy_subset_is_completed_by_a_complete_program_it_cannot_reuse_in_place()
     let lines = text::text_lines(&doc, 0).unwrap();
     assert_eq!(lines.iter().map(|l| l.text.as_str()).collect::<String>(), "กขค");
     assert!(
-        lines.iter().all(|l| pdfcraft_fonts::embedding::face_key(&l.base_font) == "thsarabunpsk"),
+        lines.iter().all(|l| pdfwaraq_fonts::embedding::face_key(&l.base_font) == "thsarabunpsk"),
         "the same face throughout: {:?}",
         lines.iter().map(|l| &l.base_font).collect::<Vec<_>>()
     );
@@ -18404,7 +18404,7 @@ fn a_complete_program_that_may_not_be_embedded_is_passed_over() {
     restricted[fs_type..fs_type + 2].copy_from_slice(&2u16.to_be_bytes());
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let legacy = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &without_kho_khwai, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(legacy));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(legacy));
     let encoding = doc.add(Object::Stream(Stream::flate(
         Dict::new(),
         b"begincmap 1 begincodespacerange <0000> <FFFF> endcodespacerange 1 begincidrange <0000> <FFFF> 0 endcidrange endcmap",
@@ -18412,7 +18412,7 @@ fn a_complete_program_that_may_not_be_embedded_is_passed_over() {
     for (object, program) in [(6, &restricted), (7, &complete)] {
         let mut full = legacy_thai_font(&mut doc, "THSarabunPSK", program, LEGACY_THAI_UNICODE);
         full.set(b"Encoding".to_vec(), Object::Ref(encoding));
-        doc.set(pdfcraft_cos::ObjRef::new(object, 0), Object::Dict(full));
+        doc.set(pdfwaraq_cos::ObjRef::new(object, 0), Object::Dict(full));
     }
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).expect("the program that may be embedded shapes the span");
@@ -18438,14 +18438,14 @@ fn a_complete_program_takes_the_whole_span_only_in_the_source_style() {
             descendant.set(b"FontDescriptor".to_vec(), Object::Dict(descriptor));
             legacy.set(b"DescendantFonts".to_vec(), Object::Array(descendants));
         }
-        doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(legacy));
+        doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(legacy));
         let mut full = legacy_thai_font(&mut doc, "THSarabunPSK", &complete, LEGACY_THAI_UNICODE);
         let encoding = doc.add(Object::Stream(Stream::flate(
             Dict::new(),
             b"begincmap 1 begincodespacerange <0000> <FFFF> endcodespacerange 1 begincidrange <0000> <FFFF> 0 endcidrange endcmap",
         )));
         full.set(b"Encoding".to_vec(), Object::Ref(encoding));
-        doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(full));
+        doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(full));
         doc
     };
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
@@ -18456,9 +18456,9 @@ fn a_complete_program_takes_the_whole_span_only_in_the_source_style() {
     assert!(shown_codes(&doc).iter().all(|(font, _)| font != "F1" && font != "F2"), "{:?}", shown_codes(&doc));
     let mut doc = fixture(true);
     assert!(text::text_lines(&doc, 0).unwrap()[0].bold, "the descriptor makes the subset bold");
-    let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     assert!(text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).is_err(), "no Regular program for bold text");
-    assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before);
 }
 
 /// Exporters set the descriptor's Italic flag on upright faces (seen on a THSarabunPSK header
@@ -18478,9 +18478,9 @@ fn an_italic_flag_alone_does_not_separate_subsets_of_one_face() {
         descriptor.set(b"ItalicAngle".to_vec(), Object::Int(angle));
         descendant.set(b"FontDescriptor".to_vec(), Object::Dict(descriptor));
         flagged.set(b"DescendantFonts".to_vec(), Object::Array(descendants));
-        doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(flagged));
+        doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(flagged));
         let upright = legacy_thai_font(&mut doc, "GHIJKL+THSarabunPSK", &legacy_thai_program(), LEGACY_THAI_UNICODE);
-        doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(upright));
+        doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(upright));
         let style = BlockStyle { width: Some(400.0), ..Default::default() };
         let edited = text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style);
         assert_eq!(edited.is_ok(), completes, "ItalicAngle {angle}: {:?}", edited.err());
@@ -18500,12 +18500,12 @@ fn editing_legacy_thai_needs_only_the_glyphs_the_text_uses() {
     }
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &sparse, LEGACY_THAI_UNICODE);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
-    let before = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    let before = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     let error = text::rewrite_block(&mut doc, 0, 0, Some("ปู่"), &style).unwrap_err().to_string();
     assert!(error.contains("contextual mark") && error.contains("U+0E48"), "{error}");
-    assert_eq!(pdfcraft_cos::write_full(&doc, &Default::default()).unwrap(), before);
+    assert_eq!(pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap(), before);
     let edited = text::rewrite_block(&mut doc, 0, 0, Some("กขค"), &style).expect("every glyph this text needs is in the subset");
     assert_eq!(edited.substituted, None);
     let doc = reopen(&doc);
@@ -18523,9 +18523,9 @@ fn editing_legacy_thai_skips_a_subset_whose_glyph_is_empty() {
     drop_sfnt_glyph(&mut empty_a, 36);
     let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
     let first = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &empty_a, &unicode);
-    doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(first));
+    doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(first));
     let second = legacy_thai_font(&mut doc, "GHIJKL+THSarabunPSK", &legacy_thai_program(), &unicode);
-    doc.set(pdfcraft_cos::ObjRef::new(6, 0), Object::Dict(second));
+    doc.set(pdfwaraq_cos::ObjRef::new(6, 0), Object::Dict(second));
     let style = BlockStyle { width: Some(400.0), ..Default::default() };
     text::rewrite_block(&mut doc, 0, 0, Some("กA"), &style).unwrap();
     let doc = reopen(&doc);
@@ -18539,7 +18539,7 @@ fn editing_legacy_thai_skips_a_subset_whose_glyph_is_empty() {
 fn shown_codes(doc: &Document) -> Vec<(String, Vec<u8>)> {
     let mut font = String::new();
     let mut shown = Vec::new();
-    for op in pdfcraft_content::parse(&page_content_bytes(doc, 0)).ops {
+    for op in pdfwaraq_content::parse(&page_content_bytes(doc, 0)).ops {
         if op.is("Tf") {
             font = String::from_utf8_lossy(op.name(0).unwrap_or_default()).into_owned();
         }
@@ -18652,7 +18652,7 @@ fn editing_legacy_thai_keeps_the_embedded_face_weight_size_spacing_and_paint_aft
         font.set(b"Encoding".to_vec(), Object::name("Identity-H"));
         font.set(b"DescendantFonts".to_vec(), Object::Array(vec![Object::Dict(descendant)]));
         font.set(b"ToUnicode".to_vec(), Object::Ref(unicode));
-        doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font.clone()));
+        doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font.clone()));
         let before = text::text_lines(&doc, 0).unwrap()[0].clone();
         let fonts = page_font_programs(&doc);
         let style = BlockStyle { width: Some(400.0), ..Default::default() };
@@ -18670,7 +18670,7 @@ fn editing_legacy_thai_keeps_the_embedded_face_weight_size_spacing_and_paint_aft
             assert_eq!(after.baseline(), before.baseline());
         }
         let mut settings = std::collections::BTreeMap::new();
-        for op in pdfcraft_content::parse(&page_content_bytes(&doc, 0)).ops {
+        for op in pdfwaraq_content::parse(&page_content_bytes(&doc, 0)).ops {
             if matches!(op.op.as_slice(), b"Tc" | b"Tw" | b"Tz" | b"Ts" | b"Tr" | b"w") {
                 settings.insert(op.op.clone(), op.num(0).unwrap());
             }
@@ -18695,7 +18695,7 @@ fn editing_legacy_thai_keeps_the_embedded_face_weight_size_spacing_and_paint_aft
         let chosen = BlockStyle { resource: Some("F1".into()), width: Some(400.0), ..Default::default() };
         text::rewrite_block(&mut explicit, 0, 0, Some("กี้ น้ำ"), &chosen).expect("selecting the existing source font from the menu must work too");
         assert_eq!(text::text_lines(&reopen(&explicit), 0).unwrap()[0].base_font, before.base_font);
-        assert_eq!(doc.get(pdfcraft_cos::ObjRef::new(5, 0)).as_dict(), Some(&font));
+        assert_eq!(doc.get(pdfwaraq_cos::ObjRef::new(5, 0)).as_dict(), Some(&font));
         let Object::Stream(saved) = doc.get(raw).as_ref().clone() else { panic!("fixture font") };
         assert_eq!(saved.decoded().unwrap(), program);
         assert_eq!(page_font_programs(&doc), fonts, "no replacement font program may be added");
@@ -18749,15 +18749,15 @@ fn unicode_row_breaks_break_the_row_instead_of_needing_a_glyph() {
 #[test]
 fn thai_paragraphs_break_the_row_on_unicode_row_breaks() {
     let rows = |doc: &Document| -> Vec<String> { text::text_lines(&reopen(doc), 0).unwrap().into_iter().map(|l| l.text).collect() };
-    let thai_face = pdfcraft_fonts::document_thai_font().is_some();
+    let thai_face = pdfwaraq_fonts::document_thai_font().is_some();
     if !thai_face {
-        eprintln!("thai_paragraphs_break_the_row_on_unicode_row_breaks: built without craft-fonts, so only the legacy subset is checked");
+        eprintln!("thai_paragraphs_break_the_row_on_unicode_row_breaks: built without waraq-fonts, so only the legacy subset is checked");
     }
     for separator in ['\u{2028}', '\u{001C}'] {
         let draft = format!("กข{separator}ค");
         let mut doc = text_page("BT /F1 16 Tf 50 650 Td <00d6> Tj ET");
         let font = legacy_thai_font(&mut doc, "ABCDEF+THSarabunPSK", &legacy_thai_program(), LEGACY_THAI_UNICODE);
-        doc.set(pdfcraft_cos::ObjRef::new(5, 0), Object::Dict(font));
+        doc.set(pdfwaraq_cos::ObjRef::new(5, 0), Object::Dict(font));
         let style = BlockStyle { width: Some(400.0), ..Default::default() };
         text::rewrite_block(&mut doc, 0, 0, Some(&draft), &style).unwrap_or_else(|e| panic!("legacy U+{:04X}: {e}", u32::from(separator)));
         assert_eq!(rows(&doc), ["กข", "ค"], "legacy U+{:04X}", u32::from(separator));
@@ -18773,7 +18773,7 @@ fn thai_paragraphs_break_the_row_on_unicode_row_breaks() {
             Dict::new(),
             b"1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <41> <0E19> endbfchar",
         )));
-        doc.update_dict(pdfcraft_cos::ObjRef::new(5, 0), |f| {
+        doc.update_dict(pdfwaraq_cos::ObjRef::new(5, 0), |f| {
             f.set(b"BaseFont".to_vec(), Object::name("ABCDEF+NotoSansThai-Regular"));
             f.set(b"ToUnicode".to_vec(), Object::Ref(cmap));
         })
@@ -18825,7 +18825,7 @@ fn add_form(doc: &mut Document, name: &[u8], body: &[u8], xobjects: Dict) -> Obj
     }
     dict.set(b"Resources".to_vec(), Object::Dict(resources));
     let form = doc.add(Object::Stream(Stream::flate(dict, body)));
-    let page = pdfcraft_model::pages(doc)[0].obj;
+    let page = pdfwaraq_model::pages(doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         let mut names = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap_or_default();
@@ -18847,7 +18847,7 @@ fn private_page(private: &[u8]) -> (Document, ObjRef) {
 
 /// The page's `/ExtGState` gains `name` with `entries`.
 fn add_extgstate(doc: &mut Document, name: &[u8], entries: Dict) {
-    let page = pdfcraft_model::pages(doc)[0].obj;
+    let page = pdfwaraq_model::pages(doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         let mut states = resources.get(b"ExtGState").and_then(Object::as_dict).cloned().unwrap_or_default();
@@ -18966,7 +18966,7 @@ fn a_shading_painted_through_scn_does_not_keep_the_image() {
     // /Pattern names a Type 2 pattern, not the shading dictionary itself. Its shading has no
     // ExtGState and cannot consume an XObject, so the positive cleanup assertion stays unchanged.
     let pattern = doc.add(Object::Dict(Dict::from_iter([(b"PatternType".to_vec(), Object::Int(2)), (b"Shading".to_vec(), Object::Ref(shading))])));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         resources.set(b"Pattern".to_vec(), Object::Dict(Dict::from_iter([(b"P1".to_vec(), Object::Ref(pattern))])));
@@ -18984,7 +18984,7 @@ fn a_page_drawing_something_that_is_not_an_xobject_keeps_the_image() {
     const PRIVATE: &[u8] = b"PRIVATE_NOT_A_STREAM_IMAGE";
     let (mut doc, _target) = private_page(PRIVATE);
     let not_a_stream = doc.add(Object::Dict(Dict::from_iter([(b"Type".to_vec(), Object::name("Font"))])));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         let mut names = resources.get(b"XObject").and_then(Object::as_dict).cloned().unwrap_or_default();
@@ -19002,7 +19002,7 @@ fn a_page_drawing_something_that_is_not_an_xobject_keeps_the_image() {
 fn annots_that_are_not_an_array_keep_the_image() {
     const PRIVATE: &[u8] = b"PRIVATE_ANNOTS_IMAGE";
     let (mut doc, _target) = private_page(PRIVATE);
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| d.set(b"Annots".to_vec(), Object::Int(1))).unwrap();
     assert!(payload_after_delete(&mut doc, PRIVATE), "unreadable /Annots must keep the image");
 }
@@ -19016,7 +19016,7 @@ fn an_indirect_xobject_dictionary_is_rewritten_so_an_unused_image_still_goes() {
     // An orphan dictionary, referenced by nothing the census reads, naming the image.
     let orphan =
         doc.add(Object::Dict(Dict::from_iter([(b"XObject".to_vec(), Object::Dict(Dict::from_iter([(b"Unused".to_vec(), Object::Ref(target))])))])));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         resources.set(b"Properties".to_vec(), Object::Dict(Dict::from_iter([(b"L9".to_vec(), Object::Ref(orphan))])));
@@ -19037,7 +19037,7 @@ fn more_aliases_than_the_rewrite_will_stage_keeps_the_image() {
         aliases.set(format!("Unused{index}").into_bytes(), Object::Ref(target));
     }
     let orphan = doc.add(Object::Dict(Dict::from_iter([(b"XObject".to_vec(), Object::Dict(aliases))])));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         resources.set(b"Properties".to_vec(), Object::Dict(Dict::from_iter([(b"L9".to_vec(), Object::Ref(orphan))])));
@@ -19060,7 +19060,7 @@ fn annotation_appearances_are_walked_and_the_unreadable_ones_keep_the_image() {
     let states = doc.add(Object::Dict(Dict::from_iter([(b"N".to_vec(), Object::Ref(drawing)), (b"On".to_vec(), Object::Ref(drawing))])));
     let selected = doc.add(Object::Array(vec![Object::Ref(states)]));
     let annot = doc.add(Object::Dict(Dict::from_iter([(b"AP".to_vec(), Object::Dict(Dict::from_iter([(b"N".to_vec(), Object::Ref(selected))])))])));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| d.set(b"Annots".to_vec(), Object::Array(vec![Object::Ref(annot)]))).unwrap();
     assert!(payload_after_delete(&mut doc, PRIVATE), "an appearance that draws the image keeps it");
 
@@ -19075,7 +19075,7 @@ fn annotation_appearances_are_walked_and_the_unreadable_ones_keep_the_image() {
             Object::Dict(Dict::from_iter([(b"Resources".to_vec(), Object::Dict(Dict::new()))]))
         };
         let annot = doc.add(Object::Dict(Dict::from_iter([(b"AP".to_vec(), Object::Dict(Dict::from_iter([(b"N".to_vec(), state)])))])));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| d.set(b"Annots".to_vec(), Object::Array(vec![Object::Ref(annot)]))).unwrap();
         assert!(payload_after_delete(&mut doc, KEPT), "{label} must keep the image");
     }
@@ -19117,7 +19117,7 @@ fn alternate_arrays_naming_the_image_are_rewritten_through_references() {
         ]),
         vec![0u8; 8],
     )));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
         resources.set(
@@ -19164,7 +19164,7 @@ fn type3_glyph_programs_are_walked_and_a_broken_one_keeps_the_image() {
             font_dict.set(key.to_vec(), value);
         }
         let font = doc.add(Object::Dict(font_dict));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap_or_default();
             let mut fonts = resources.get(b"Font").and_then(Object::as_dict).cloned().unwrap_or_default();
@@ -19186,7 +19186,7 @@ fn another_page_with_contents_that_are_not_a_stream_keeps_the_image() {
     let (mut doc, _target) = private_page(PRIVATE);
     add_blank_page(&mut doc, None);
     let not_a_stream = doc.add(Object::Int(1));
-    let second = pdfcraft_model::pages(&doc)[1].obj;
+    let second = pdfwaraq_model::pages(&doc)[1].obj;
     doc.update_dict(second, |d| d.set(b"Contents".to_vec(), Object::Ref(not_a_stream))).unwrap();
     assert!(payload_after_delete(&mut doc, PRIVATE), "a page with unreadable /Contents must keep the image");
 }
@@ -19203,7 +19203,7 @@ fn census_retains_images_drawn_by_each_widget_icon() {
             (b"FT".to_vec(), Object::name("Btn")),
             (b"MK".to_vec(), Object::Ref(mk)),
         ]));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| d.set(b"Annots".to_vec(), Object::Array(vec![annotation]))).unwrap();
         assert!(payload_after_delete(&mut doc, PRIVATE), "widget icon {key:?} lost its image");
         let saved = reopen(&doc);
@@ -19231,7 +19231,7 @@ fn census_retains_images_in_shading_pattern_soft_masks() {
             pattern.set(b"PatternType".to_vec(), kind);
         }
         let pattern = Object::Dict(pattern);
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
             resources.set(b"Pattern".to_vec(), Object::Dict(Dict::from_iter([(b"P".to_vec(), pattern)])));
@@ -19264,7 +19264,7 @@ fn census_keeps_inherited_type3_glyph_scope_but_prunes_with_a_private_font_scope
         }
         let font = doc.add(Object::Dict(font));
         let form = add_form(&mut doc, b"TextForm", b"BT (A) Tj ET", Dict::from_iter([(b"GlyphImg".to_vec(), Object::Ref(target))]));
-        let page = pdfcraft_model::pages(&doc)[0].obj;
+        let page = pdfwaraq_model::pages(&doc)[0].obj;
         doc.update_dict(page, |d| {
             let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
             resources.set(b"Font".to_vec(), Object::Dict(Dict::from_iter([(b"T3".to_vec(), Object::Ref(font))])));
@@ -19292,7 +19292,7 @@ fn census_does_not_use_a_corrupt_streams_tolerated_prefix_as_a_nonuse_proof() {
     assert_eq!(stream.decoded().unwrap(), b"q Q\n");
     assert!(stream.decoded_strict().is_err());
     let content = doc.add(Object::Stream(stream));
-    let page = pdfcraft_model::pages(&doc)[1].obj;
+    let page = pdfwaraq_model::pages(&doc)[1].obj;
     doc.update_dict(page, |d| d.set(b"Contents".to_vec(), Object::Ref(content))).unwrap();
     assert!(payload_after_delete(&mut doc, PRIVATE), "corruption cannot authorize destructive cleanup");
 }
@@ -19312,7 +19312,7 @@ fn census_retains_images_drawn_by_tiling_patterns_with_indirect_types() {
         ]),
         b"/TileImg Do",
     )));
-    let page = pdfcraft_model::pages(&doc)[0].obj;
+    let page = pdfwaraq_model::pages(&doc)[0].obj;
     doc.update_dict(page, |d| {
         let mut resources = d.get(b"Resources").and_then(Object::as_dict).cloned().unwrap();
         resources.set(b"Pattern".to_vec(), Object::Dict(Dict::from_iter([(b"P".to_vec(), Object::Ref(pattern))])));

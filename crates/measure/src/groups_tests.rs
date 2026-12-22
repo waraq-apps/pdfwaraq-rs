@@ -1,8 +1,8 @@
 use super::*;
 use crate::{Kind, NewMeasurement, Scale, add, distance};
-use pdfcraft_annot::Style;
-use pdfcraft_cos::{SaveOptions, write_full};
-use pdfcraft_testkit::Pdf;
+use pdfwaraq_annot::Style;
+use pdfwaraq_cos::{SaveOptions, write_full};
+use pdfwaraq_testkit::Pdf;
 use std::sync::Arc;
 
 fn doc(catalog_extra: &str, extra: &[&str]) -> Document {

@@ -2,8 +2,8 @@
 //! is converted as a copy for the pages being converted, and the resource dictionary they
 //! share is not changed.
 
-use pdfcraft_cos::{Document, ObjRef, Object, Stream};
-use pdfcraft_edit::{ColourTarget, ConvertColours, convert_colours};
+use pdfwaraq_cos::{Document, ObjRef, Object, Stream};
+use pdfwaraq_edit::{ColourTarget, ConvertColours, convert_colours};
 use std::sync::Arc;
 
 /// A document of `objs` (object k is `k + 1 0 obj`; object 1 is the catalog). A `{stream:...}`
@@ -59,7 +59,7 @@ fn two_pages() -> Document {
 }
 
 fn form_of(doc: &Document, page: usize, name: &[u8]) -> ObjRef {
-    let p = pdfcraft_model::pages(doc).swap_remove(page);
+    let p = pdfwaraq_model::pages(doc).swap_remove(page);
     let res = doc.resolve(p.dict.get(b"Resources").unwrap());
     let xo = doc.resolve(res.as_dict().unwrap().get(b"XObject").unwrap());
     xo.as_dict().unwrap().get(name).and_then(Object::as_ref).unwrap()
@@ -151,7 +151,7 @@ fn a_spot_colour_with_no_exponential_tint_is_converted_by_default() {
     let mut doc = page_of(SPOT_RES, SPOT_CONTENT, &[SAMPLED, CALC]);
     let done = convert_colours(&mut doc, &[0], &ConvertColours::default(), &mut no_images).unwrap();
     assert!(done.colours > 0);
-    let page = pdfcraft_model::pages(&doc).swap_remove(0);
+    let page = pdfwaraq_model::pages(&doc).swap_remove(0);
     let now = page.dict.get(b"Contents").and_then(Object::as_ref).unwrap();
     assert!(!stream_text(&doc, now).contains("cs"), "{}", stream_text(&doc, now));
 }

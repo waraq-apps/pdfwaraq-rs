@@ -1,8 +1,8 @@
 //! `model_add` embeds a U3D or PRC model as a 3D annotation (ISO 32000-2 §13.6.2) with a poster,
 //! end to end: the tool, the saved file, undo, and the refusals.
 
-use pdfcraft_automation::{Automation, Content, ToolError};
-use pdfcraft_cos::{Dict, Document, Object, Stream};
+use pdfwaraq_automation::{Automation, Content, ToolError};
+use pdfwaraq_cos::{Dict, Document, Object, Stream};
 use serde_json::{Value, json};
 
 fn tool(a: &mut Automation, name: &str, args: Value) -> Value {
@@ -13,8 +13,8 @@ fn tool(a: &mut Automation, name: &str, args: Value) -> Value {
 }
 
 fn png(w: u32, h: u32) -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_u8(w, h, craft_image_codecs::ChannelLayout::Rgb, vec![90; (w * h * 3) as usize]).unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    let img = waraq_image_codecs::Image::from_u8(w, h, waraq_image_codecs::ChannelLayout::Rgb, vec![90; (w * h * 3) as usize]).unwrap();
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 fn stream(doc: &Document, obj: &Object) -> Stream {
@@ -27,7 +27,7 @@ fn stream(doc: &Document, obj: &Object) -> Stream {
 /// The 3D annotations on the first page of the saved file.
 fn saved_3d(dir: &std::path::Path) -> (Document, Vec<Dict>) {
     let doc = Document::open(std::sync::Arc::new(std::fs::read(dir.join("out.pdf")).unwrap())).unwrap();
-    let page = &pdfcraft_model::pages(&doc)[0];
+    let page = &pdfwaraq_model::pages(&doc)[0];
     let list = page.dict.get(b"Annots").map(|a| doc.resolve(a).as_array().cloned().unwrap()).unwrap_or_default();
     let found = list.iter().map(|o| doc.resolve(o).as_dict().unwrap().clone()).filter(|d| d.name(b"Subtype") == Some(&b"3D"[..])).collect();
     (doc, found)

@@ -1,8 +1,8 @@
-//! PDF/A output-intent policy stays here; ICC v2 bytes come from craft-cms.
+//! PDF/A output-intent policy stays here; ICC v2 bytes come from waraq-cms.
 //! Keep v2.1 rather than substituting the shared v4 built-in profile.
 
 pub fn srgb() -> Vec<u8> {
-    craft_cms_v2::builtin::srgb_v2()
+    waraq_cms_v2::builtin::srgb_v2()
 }
 
 #[cfg(test)]

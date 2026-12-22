@@ -4,29 +4,29 @@
 //! is a tabbed parameter dialog the app's dialog host shows; [`edited`] maps its values back to
 //! the comment's properties.
 
-use craft::host::{PickRequest, Picked};
-use craft::theme::Srgba;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogId, DialogResult, StackDialog};
-use craft::ui::patterns::form_dialogs::{
+use waraq::host::{PickRequest, Picked};
+use waraq::theme::Srgba;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogId, DialogResult, StackDialog};
+use waraq::ui::patterns::form_dialogs::{
     DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, PropertiesDialog, PropertiesTab, PropertyRow, SharedRows,
 };
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::value_drag::SliderScale;
-use pdfcraft_engine::{BorderShape, CommentProps, Edit, LineEnding, NoteIcon};
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::value_drag::SliderScale;
+use pdfwaraq_engine::{BorderShape, CommentProps, Edit, LineEnding, NoteIcon};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::colour_picker::PickerHost;
 use crate::comments::{RecentColours, border_choice, fill_choice, palette};
 
 /// A comment colour as the dialog's field value.
-fn field_colour(c: pdfcraft_engine::Rgb) -> FieldValue {
+fn field_colour(c: pdfwaraq_engine::Rgb) -> FieldValue {
     FieldValue::Color(c.map(|v| v as f32))
 }
 
 /// A dialog field's colour as the comment's. Each channel is the decimal the `f32` shows (its shortest form), not
 /// its binary widening: a colour the dialog opened with or was given (0.18) comes back as itself, not 0.18000000715.
-fn rgb(c: [f32; 3]) -> pdfcraft_engine::Rgb {
+fn rgb(c: [f32; 3]) -> pdfwaraq_engine::Rgb {
     c.map(|v| v.to_string().parse().unwrap_or(f64::from(v)))
 }
 
@@ -218,7 +218,7 @@ enum Optional {
 }
 
 /// Keeps `choice` under `key`; no colour removes the value.
-fn set_optional(fields: &mut DialogFields, key: &str, choice: Option<pdfcraft_engine::Rgb>) {
+fn set_optional(fields: &mut DialogFields, key: &str, choice: Option<pdfwaraq_engine::Rgb>) {
     match choice {
         Some(c) => fields.set(key, field_colour(c)),
         None => {
@@ -297,7 +297,7 @@ fn comment_props_dialog<'b>(
     let appearance =
         if o.restylable { appearance } else { appearance.read_only(Some(tl!("This comment's appearance can't be changed yet.").into())) };
 
-    let modified = o.modified.as_deref().map(pdfcraft_render::pretty_date).unwrap_or_else(|| "—".into());
+    let modified = o.modified.as_deref().map(pdfwaraq_render::pretty_date).unwrap_or_else(|| "—".into());
     let general = PropertiesTab::new(
         tl!("General"),
         vec![
@@ -330,7 +330,7 @@ fn comment_props_dialog<'b>(
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Attach file: ask for a file and attach it at `at`, on the document the pick started on.
     pub fn attach_file_comment(&mut self, page: usize, at: [f64; 2]) {
         let target = self.pick_target(self.active_ids().map(|(_, id)| id));
@@ -357,8 +357,8 @@ impl PdfCraftApp {
     /// Add a file attachment comment at `at` on `page` of the active document.
     fn add_attachment_comment(&mut self, ctx: &egui::Context, page: usize, at: [f64; 2], file: String, data: Vec<u8>) {
         let tool = crate::comments::CommentTool::Attach;
-        let shape = pdfcraft_engine::Shape::Attachment { at, icon: pdfcraft_engine::AttachIcon::PushPin, file, data };
-        let edit = Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
+        let shape = pdfwaraq_engine::Shape::Attachment { at, icon: pdfwaraq_engine::AttachIcon::PushPin, file, data };
+        let edit = Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
             page,
             shape,
             style: self.comment_prefs.style(tool),
@@ -433,13 +433,13 @@ impl PdfCraftApp {
     }
 
     /// Give every selected comment of the active document `color`, as one undo step.
-    pub fn colour_selected_comments(&mut self, ctx: &egui::Context, color: pdfcraft_engine::Rgb) {
+    pub fn colour_selected_comments(&mut self, ctx: &egui::Context, color: pdfwaraq_engine::Rgb) {
         self.colour_selection(ctx, color, |_| true);
     }
 
     /// Give the selected comments that `only` picks `color`, as one undo step: those whose look can
     /// change and that aren't locked (a locked one would refuse the whole step).
-    pub(crate) fn colour_selection(&mut self, ctx: &egui::Context, color: pdfcraft_engine::Rgb, only: impl Fn(&pdfcraft_render::Annotation) -> bool) {
+    pub(crate) fn colour_selection(&mut self, ctx: &egui::Context, color: pdfwaraq_engine::Rgb, only: impl Fn(&pdfwaraq_render::Annotation) -> bool) {
         self.restyle_selection(
             ctx,
             only,
@@ -454,8 +454,8 @@ impl PdfCraftApp {
     pub(crate) fn fill_selection(
         &mut self,
         ctx: &egui::Context,
-        fill: Option<pdfcraft_engine::Rgb>,
-        only: impl Fn(&pdfcraft_render::Annotation) -> bool,
+        fill: Option<pdfwaraq_engine::Rgb>,
+        only: impl Fn(&pdfwaraq_render::Annotation) -> bool,
     ) {
         let has = |c: &CommentProps| match (c.fill, fill) {
             (Some(a), Some(b)) => crate::comments::colours::same_colour(&a, &b),
@@ -471,7 +471,7 @@ impl PdfCraftApp {
     fn restyle_selection(
         &mut self,
         ctx: &egui::Context,
-        only: impl Fn(&pdfcraft_render::Annotation) -> bool,
+        only: impl Fn(&pdfwaraq_render::Annotation) -> bool,
         takes: impl Fn(&CommentProps) -> bool,
         edit: impl Fn(usize, usize) -> Edit,
     ) {
@@ -508,7 +508,7 @@ impl PdfCraftApp {
         let me = doc.info.annotations.iter().find(|a| a.page == page && a.index == index && !a.is_reply());
         // Every state change set on it, including a reviewer's later ones, which reply to their
         // earlier (ISO 32000-2 §12.5.6.3).
-        let states = pdfcraft_render::ReviewStates::new(&doc.info.annotations);
+        let states = pdfwaraq_render::ReviewStates::new(&doc.info.annotations);
         let history: Vec<(String, String)> = me
             .map(|a| states.history(a))
             .unwrap_or_default()
@@ -572,8 +572,8 @@ impl PdfCraftApp {
 
 /// The border shape `p` draws: a Thickness of 0 takes an oval or a circle away with the line, as
 /// the toolbar's Border ▸ None does.
-fn drawn_border_shape(p: &CommentProps) -> Option<pdfcraft_engine::BorderShape> {
-    p.border_shape.map(|s| if p.width.is_some_and(|w| w <= 0.0) { pdfcraft_engine::BorderShape::Rectangle } else { s })
+fn drawn_border_shape(p: &CommentProps) -> Option<pdfwaraq_engine::BorderShape> {
+    p.border_shape.map(|s| if p.width.is_some_and(|w| w <= 0.0) { pdfwaraq_engine::BorderShape::Rectangle } else { s })
 }
 
 /// Which of the comment's parts show an opacity of their own: (its fill, its text). A text box's

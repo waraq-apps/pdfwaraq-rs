@@ -4,16 +4,16 @@
 //! The framework's [`FileWatch`] looks at the files and reads a changed one once it ends like a
 //! whole PDF; this module decides what a new version does to its document. A clean document is
 //! reloaded in place, keeping its tab, page, zoom and scroll; one with unsaved changes gets a
-//! notice instead. PdfCraft's own saves record the file's version on the watch
+//! notice instead. PDFWaraq's own saves record the file's version on the watch
 //! (`SaveFlow::written`), so they never reload.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use craft::platform::watch::{Changed, FileStamp, FileWatch, ReadPolicy};
-use pdfcraft_engine::DocId;
+use waraq::platform::watch::{Changed, FileStamp, FileWatch, ReadPolicy};
+use pdfwaraq_engine::DocId;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// How much of the end of a changed file is read first to see whether it is a whole PDF: a file
 /// still being written then costs one small read.
@@ -26,7 +26,7 @@ pub(crate) fn document_watch(watch: FileWatch<DocId>) -> FileWatch<DocId> {
     watch.read(ReadPolicy::Whole { tail: TAIL, complete: Arc::new(|end: &[u8]| end.windows(5).any(|w| w == b"%%EOF")) })
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Each pass: reload what the notice bar's Reload asked for, tell the watch which files are
     /// open (it sends nothing when the list is the one sent last), and act on the new versions
     /// it found. Nothing here reads the frame's input: the reload request and the changes are
@@ -160,7 +160,7 @@ mod tests {
     use std::sync::Arc;
     use std::time::{Duration, SystemTime};
 
-    use craft::host::{AppInfo, Host, ManualJobs, NoPickFiles, Wake};
+    use waraq::host::{AppInfo, Host, ManualJobs, NoPickFiles, Wake};
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
@@ -195,7 +195,7 @@ mod tests {
 
     impl TempDir {
         fn new(test: &str, bytes: &[u8]) -> (Self, String) {
-            let dir = std::env::temp_dir().join(format!("pdfcraft-watch-{test}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("pdfwaraq-watch-{test}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join("thesis.pdf").to_string_lossy().into_owned();
@@ -220,24 +220,24 @@ mod tests {
     /// The app with `path` open, on a host whose files go to the disk without a picker and whose
     /// jobs run between frames, watching through an inline watch: each pass looks once.
     struct Rig {
-        h: Harness<'static, PdfCraftApp>,
+        h: Harness<'static, PdfWaraqApp>,
         jobs: Arc<ManualJobs>,
     }
 
     impl Rig {
         fn new(path: &str) -> Self {
             let jobs = Arc::new(ManualJobs::new());
-            let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+            let info = AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
             let host = Arc::new(Host::builder(info).jobs(jobs.clone()).files(Arc::new(NoPickFiles::default())).build());
-            let (intake, _) = craft::platform::open::FileIntake::new(Wake::none());
-            let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
+            let (intake, _) = waraq::platform::open::FileIntake::new(Wake::none());
+            let clipboard = waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
             // PLAN: assumed `AppServices::new(wake, clipboard, recovery_dir, update_source, intake, watch)` (L-207, pdf-hub-w1)
             let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
             let path = path.to_owned();
             let h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-                crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+                crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
                 {
-                    let mut app = PdfCraftApp::with_host(host, services);
+                    let mut app = PdfWaraqApp::with_host(host, services);
                     app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                     app.open_path(&path);
                     app
@@ -256,11 +256,11 @@ mod tests {
             }
         }
 
-        fn app(&mut self) -> &mut PdfCraftApp {
+        fn app(&mut self) -> &mut PdfWaraqApp {
             self.h.state_mut()
         }
 
-        fn doc(&self) -> &pdfcraft_engine::Document {
+        fn doc(&self) -> &pdfwaraq_engine::Document {
             let app = self.h.state();
             app.session.get(app.views[0].id).unwrap()
         }
@@ -321,7 +321,7 @@ mod tests {
 
         let app = r.app();
         app.views[0].select_pages(&[0]);
-        app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
+        app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
         // B is on disk, not the A the document came from: Save asks first (#2166), and the
         // user saves C over it.
         assert!(!app.save_active(&egui::Context::default(), SaveTarget::InPlace), "asks before writing over B");

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use pdfcraft_cos::{SaveOptions, write_full};
+use pdfwaraq_cos::{SaveOptions, write_full};
 
 use super::*;
 
@@ -22,15 +22,15 @@ fn media(d: &Dict) -> Vec<f64> {
 
 /// A tiny PNG: 4×2 RGBA with one transparent pixel, 144 dpi.
 fn png_bytes(alpha: bool) -> Vec<u8> {
-    let layout = if alpha { craft_image_codecs::ChannelLayout::Rgba } else { craft_image_codecs::ChannelLayout::Rgb };
+    let layout = if alpha { waraq_image_codecs::ChannelLayout::Rgba } else { waraq_image_codecs::ChannelLayout::Rgb };
     let n = if alpha { 4 } else { 3 };
     let mut data = vec![200u8; 8 * n];
     if alpha {
         data[3] = 0;
     }
-    let mut img = craft_image_codecs::Image::from_u8(4, 2, layout, data).unwrap();
+    let mut img = waraq_image_codecs::Image::from_u8(4, 2, layout, data).unwrap();
     img.meta.dpi = Some((144.0, 144.0));
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// A minimal baseline JPEG header (SOI, JFIF at 300 dpi, SOF0 3×2 RGB, EOI). Only the headers
@@ -152,7 +152,7 @@ fn text_keeps_leading_spaces_and_tabs() {
 }
 
 /// Text Helvetica can't draw is refused with its line and character, never set as `?`; text
-/// PdfCraft generates writes such characters as [U+XXXX] and says so.
+/// PDFWaraq generates writes such characters as [U+XXXX] and says so.
 #[test]
 fn text_helvetica_cannot_draw_is_refused_or_escaped() {
     let err = from_text("notes", "Café —\tok\r\n\u{c}第二页 notes", LETTER, 11.0).unwrap_err();
@@ -193,7 +193,7 @@ fn page_text(doc: &Document, page: &Dict) -> Vec<String> {
     let res = doc.resolve(page.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let fonts = doc.resolve(res.get(b"Font").unwrap()).as_dict().cloned().unwrap();
     let font = doc.resolve(fonts.get(b"F1").unwrap()).as_dict().cloned().unwrap();
-    let metrics = pdfcraft_fonts::pdf::Metrics::from_dict(doc, &font);
+    let metrics = pdfwaraq_fonts::pdf::Metrics::from_dict(doc, &font);
     let Object::Stream(s) = &*doc.resolve(page.get(b"Contents").unwrap()) else { panic!("no content stream") };
     let content = String::from_utf8_lossy(&s.decoded().unwrap()).into_owned();
     content
@@ -230,7 +230,7 @@ fn text_with_cyrillic_is_set_in_the_bundled_face() {
     // Each line fits between the margins in Inter's widths, and long lines wrap.
     let lines: Vec<String> = p.iter().flat_map(|page| page_text(&doc, page)).collect();
     assert!(lines.len() > 120, "{} lines", lines.len());
-    assert!(lines.iter().all(|l| pdfcraft_fonts::inter_width(l, 11.0) <= 612.0 - 144.0 + 1e-6), "{lines:?}");
+    assert!(lines.iter().all(|l| pdfwaraq_fonts::inter_width(l, 11.0) <= 612.0 - 144.0 + 1e-6), "{lines:?}");
     let joined = lines.join(" ");
     assert!(joined.contains("Ред 0: Жълтата дюля") && joined.contains("Ред 119:"), "{joined}");
     assert!(joined.contains("    Таб, „кавички“, № 5 и Ελληνικά"), "a tab is four spaces: {joined}");
@@ -244,7 +244,7 @@ fn text_with_cyrillic_is_set_in_the_bundled_face() {
 }
 
 /// Text the bundled face can't draw all of keeps the Helvetica way: refused, naming the first
-/// character neither face draws, or, for text PdfCraft generates, escaped as before. Text it draws
+/// character neither face draws, or, for text PDFWaraq generates, escaped as before. Text it draws
 /// all of is set in it with nothing escaped, and Western European text stays in Helvetica.
 #[test]
 fn text_the_bundled_face_cannot_draw_is_refused_or_escaped_as_before() {
@@ -283,39 +283,39 @@ fn image_of(doc: &Document, page: usize) -> Dict {
 #[test]
 fn bmp_gif_and_multi_page_tiff_images() {
     // BMP: 3×2 opaque colour.
-    let bmp_img = craft_image_codecs::Image::from_u8(3, 2, craft_image_codecs::ChannelLayout::Rgb, [10, 20, 30].repeat(6)).unwrap();
-    let bmp = craft_image_codecs::encode(&bmp_img, craft_image_codecs::Format::Bmp, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let bmp_img = waraq_image_codecs::Image::from_u8(3, 2, waraq_image_codecs::ChannelLayout::Rgb, [10, 20, 30].repeat(6)).unwrap();
+    let bmp = waraq_image_codecs::encode(&bmp_img, waraq_image_codecs::Format::Bmp, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     // GIF: 2×2 with a transparent pixel.
-    let gif_img = craft_image_codecs::Image::from_u8(
+    let gif_img = waraq_image_codecs::Image::from_u8(
         2,
         2,
-        craft_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::ChannelLayout::Rgba,
         vec![0, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255],
     )
     .unwrap();
-    let gif = craft_image_codecs::encode(&gif_img, craft_image_codecs::Format::Gif, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let gif = waraq_image_codecs::encode(&gif_img, waraq_image_codecs::Format::Gif, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     // TIFF: two 8-bit gray pages, one at 144 dpi and one of only black and white.
     let tif = {
-        let w = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false);
-        let mut p1 = craft_tiff::IfdBuilder::new()
-            .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![4]))
-            .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![2]))
-            .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![8]))
-            .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::RESOLUTION_UNIT, craft_tiff::Value::Short(vec![2]))
-            .with(craft_tiff::tags::X_RESOLUTION, craft_tiff::Value::Rational(vec![(144, 1)]))
-            .with(craft_tiff::tags::Y_RESOLUTION, craft_tiff::Value::Rational(vec![(144, 1)]));
-        p1.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 2, strips: vec![vec![128; 8]] });
-        let mut p2 = craft_tiff::IfdBuilder::new()
-            .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![2]))
-            .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![2]))
-            .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![8]))
-            .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![1]));
-        p2.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 2, strips: vec![vec![0, 255, 255, 0]] });
+        let w = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false);
+        let mut p1 = waraq_tiff::IfdBuilder::new()
+            .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![4]))
+            .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![2]))
+            .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![8]))
+            .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::RESOLUTION_UNIT, waraq_tiff::Value::Short(vec![2]))
+            .with(waraq_tiff::tags::X_RESOLUTION, waraq_tiff::Value::Rational(vec![(144, 1)]))
+            .with(waraq_tiff::tags::Y_RESOLUTION, waraq_tiff::Value::Rational(vec![(144, 1)]));
+        p1.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 2, strips: vec![vec![128; 8]] });
+        let mut p2 = waraq_tiff::IfdBuilder::new()
+            .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![2]))
+            .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![2]))
+            .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![8]))
+            .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![1]));
+        p2.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 2, strips: vec![vec![0, 255, 255, 0]] });
         w.write(&[p1, p2]).unwrap()
     };
     let doc = from_images(&[("a.bmp".into(), bmp), ("b.gif".into(), gif), ("scan.tif".into(), tif)]).unwrap();
@@ -334,8 +334,8 @@ fn bmp_gif_and_multi_page_tiff_images() {
 #[test]
 fn a_bmp_with_a_zero_pixel_offset_is_placed_like_the_intact_file() {
     let pixels: Vec<u8> = (0..18).map(|i| i * 13).collect();
-    let bmp_img = craft_image_codecs::Image::from_u8(3, 2, craft_image_codecs::ChannelLayout::Rgb, pixels).unwrap();
-    let bmp = craft_image_codecs::encode(&bmp_img, craft_image_codecs::Format::Bmp, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let bmp_img = waraq_image_codecs::Image::from_u8(3, 2, waraq_image_codecs::ChannelLayout::Rgb, pixels).unwrap();
+    let bmp = waraq_image_codecs::encode(&bmp_img, waraq_image_codecs::Format::Bmp, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let mut zero = bmp.clone();
     zero[10..14].copy_from_slice(&0u32.to_le_bytes());
     let samples = |data: Vec<u8>| {
@@ -475,9 +475,9 @@ fn images_export_as_jpeg_unchanged_and_others_as_png() {
     assert_eq!(kinds, [(0, "png", 4, 2), (1, "jpg", 3, 2), (2, "png", 4, 2)]);
     assert_eq!(out.images[1].data, jpeg_bytes(), "JPEG data is written as is");
     // The PNG round-trips the pixels, with the soft mask as alpha.
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, &out.images[0].data, &craft_image_codecs::DecodeOptions::default())
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, &out.images[0].data, &waraq_image_codecs::DecodeOptions::default())
         .unwrap();
-    assert_eq!(img.layout(), craft_image_codecs::ChannelLayout::Rgba);
+    assert_eq!(img.layout(), waraq_image_codecs::ChannelLayout::Rgba);
     let buf = img.as_u8().unwrap();
     assert_eq!(&buf[..8], &[200, 200, 200, 0, 200, 200, 200, 200]);
     // Pages filter; small images can be left out.
@@ -489,7 +489,7 @@ fn images_export_as_jpeg_unchanged_and_others_as_png() {
 fn indexed_and_one_bit_images_decode() {
     let mut doc = from_images(&[("flat.png".into(), png_bytes(false))]).unwrap();
     // Replace the page's image with a 4×1 indexed image (two colours) and add a 1-bit mask.
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
     let (_, r) = xo.iter().next().map(|(k, v)| (k.clone(), v.as_ref().unwrap())).unwrap();
@@ -510,7 +510,7 @@ fn indexed_and_one_bit_images_decode() {
     );
     doc.set(r, Object::Stream(Stream::from_raw(d, vec![0b0101_0000])));
     let out = extract_images(&doc, &[0], 0);
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, &out.images[0].data, &craft_image_codecs::DecodeOptions::default())
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, &out.images[0].data, &waraq_image_codecs::DecodeOptions::default())
         .unwrap();
     let buf = img.as_u8().unwrap();
     assert_eq!(&buf[..12], &[255, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 255]);
@@ -597,10 +597,10 @@ fn source_kind_tells_pdfs_images_and_text_apart() {
 /// BigTIFF (version 43, used for large scans) is detected and converted like a classic TIFF.
 #[test]
 fn bigtiff_images_become_pages() {
-    let mut img = craft_image_codecs::Image::from_u8(4, 2, craft_image_codecs::ChannelLayout::Gray, vec![128; 8]).unwrap();
+    let mut img = waraq_image_codecs::Image::from_u8(4, 2, waraq_image_codecs::ChannelLayout::Gray, vec![128; 8]).unwrap();
     img.meta.dpi = Some((144.0, 144.0));
-    let opts = craft_image_codecs::EncodeOptions { tiff_bigtiff: true, ..Default::default() };
-    let tif = craft_image_codecs::encode(&img, craft_image_codecs::Format::Tiff, &opts).unwrap();
+    let opts = waraq_image_codecs::EncodeOptions { tiff_bigtiff: true, ..Default::default() };
+    let tif = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Tiff, &opts).unwrap();
     assert!(tif.starts_with(b"II+\0"), "the encoder wrote a BigTIFF");
     assert_eq!(source_kind("scan.tif", &tif), Some(SourceKind::Image));
     let doc = reopen(&from_images(&[("scan.tif".into(), tif)]).unwrap());
@@ -791,9 +791,9 @@ fn embedded_icc_profiles_tag_the_image_colour_space() {
     let jpeg = cmyk_jpeg_bytes(&cmyk);
     let rgb = icc_profile(b"RGB ");
     let png = {
-        let mut img = craft_image_codecs::Image::from_u8(2, 1, craft_image_codecs::ChannelLayout::Rgb, vec![10, 20, 30, 40, 50, 60]).unwrap();
+        let mut img = waraq_image_codecs::Image::from_u8(2, 1, waraq_image_codecs::ChannelLayout::Rgb, vec![10, 20, 30, 40, 50, 60]).unwrap();
         img.icc = Some(rgb.clone());
-        craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+        waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
     };
     let doc = reopen(&from_images(&[("a.jpg".into(), jpeg.clone()), ("b.jpg".into(), jpeg.clone()), ("c.png".into(), png)]).unwrap());
     let (n, alt, data, first) = icc_of(&doc, &image_of(&doc, 0)).expect("the CMYK JPEG is ICC-tagged");
@@ -838,7 +838,7 @@ fn embedded_icc_profiles_tag_the_image_colour_space() {
 
 /// Replaces page 0's image with the stream `image` builds (it can add objects, e.g. a mask).
 fn with_image(doc: &mut Document, image: impl FnOnce(&mut Document) -> Stream) {
-    let page = pdfcraft_model::pages(doc)[0].clone();
+    let page = pdfwaraq_model::pages(doc)[0].clone();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
     let r = xo.iter().next().map(|(_, v)| v.as_ref().unwrap()).unwrap();
@@ -863,7 +863,7 @@ fn exported_rgba(doc: &Document) -> (&'static str, Vec<u8>) {
     assert!(out.skipped.is_empty(), "{:?}", out.skipped);
     let img = &out.images[0];
     let ext = if img.extension == "jpg" { "jpg" } else { "png" };
-    let decoded = craft_image_codecs::decode(&img.data).unwrap().to_rgba8();
+    let decoded = waraq_image_codecs::decode(&img.data).unwrap().to_rgba8();
     (ext, decoded)
 }
 
@@ -873,9 +873,9 @@ fn alphas(rgba: &[u8]) -> Vec<u8> {
 
 /// A 4×2 grey JPEG (mid grey).
 fn real_jpeg() -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_u8(4, 2, craft_image_codecs::ChannelLayout::Gray, vec![128u8; 8]).unwrap();
-    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: 95, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &opts).unwrap()
+    let img = waraq_image_codecs::Image::from_u8(4, 2, waraq_image_codecs::ChannelLayout::Gray, vec![128u8; 8]).unwrap();
+    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: 95, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &opts).unwrap()
 }
 
 #[test]
@@ -1075,7 +1075,7 @@ fn damaged_masks_and_sizes_never_panic() {
             d.set(b"Mask".to_vec(), Object::Array(vec![Object::Real(f64::NAN), Object::Int(-5)]));
             Stream::from_raw(d, vec![10; 24])
         });
-        let page = pdfcraft_model::pages(&doc)[0].clone();
+        let page = pdfwaraq_model::pages(&doc)[0].clone();
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
         let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
         let r = xo.iter().next().map(|(_, v)| v.as_ref().unwrap()).unwrap();
@@ -1125,7 +1125,7 @@ fn a_jpeg_with_thousands_of_extended_xmp_chunks_keeps_its_mask() {
 fn indexed_image_export_clamps_samples_to_hival() {
     for palette in [vec![255, 0, 0, 0, 0, 255], vec![255, 0, 0, 0, 0, 255, 0, 255, 0, 255, 255, 255]] {
         let mut doc = from_images(&[("flat.png".into(), png_bytes(false))]).unwrap();
-        let page = pdfcraft_model::pages(&doc)[0].clone();
+        let page = pdfwaraq_model::pages(&doc)[0].clone();
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
         let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
         let image = xo.iter().next().unwrap().1.as_ref().unwrap();
@@ -1149,7 +1149,7 @@ fn indexed_image_export_clamps_samples_to_hival() {
 }
 
 fn exported_png_pixels(bytes: &[u8]) -> Vec<u8> {
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, bytes, &craft_image_codecs::DecodeOptions::default()).unwrap();
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, bytes, &waraq_image_codecs::DecodeOptions::default()).unwrap();
     img.as_u8().unwrap().to_vec()
 }
 
@@ -1160,9 +1160,9 @@ fn indexed_export_fixture(
     indirect_hival: bool,
     bpc: i64,
     samples: Vec<u8>,
-) -> (Document, pdfcraft_cos::ObjRef) {
+) -> (Document, pdfwaraq_cos::ObjRef) {
     let mut doc = from_images(&[("flat.png".into(), png_bytes(false))]).unwrap();
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
     let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
     let image = xo.iter().next().unwrap().1.as_ref().unwrap();
@@ -1258,11 +1258,11 @@ fn indexed_hival_keeps_existing_short_palette_fallback() {
 }
 
 /// Save and reopen a synthetic image before checking both export entry points.
-fn decode_fixture(dict: Dict, samples: Vec<u8>) -> (Document, pdfcraft_cos::ObjRef) {
+fn decode_fixture(dict: Dict, samples: Vec<u8>) -> (Document, pdfwaraq_cos::ObjRef) {
     let mut doc = from_images(&[("flat.png".into(), png_bytes(false))]).unwrap();
     with_image(&mut doc, |_| Stream::from_raw(dict, samples));
     let doc = reopen(&doc);
-    let page = pdfcraft_model::pages(&doc)[0].clone();
+    let page = pdfwaraq_model::pages(&doc)[0].clone();
     let res = doc.resolve(page.dict.get(b"Resources").unwrap());
     let xo = doc.resolve(res.as_dict().unwrap().get(b"XObject").unwrap());
     let image = xo.as_dict().unwrap().iter().next().unwrap().1.as_ref().unwrap();
@@ -1522,8 +1522,8 @@ fn cmyk_and_ycck_jpegs_export_in_the_colours_the_page_shows() {
 /// A 60 x 20 JPEG at `dpi` x 72 dpi, tagged with EXIF `orientation` (6: shown turned 90 degrees
 /// clockwise).
 pub(crate) fn phone_jpeg(orientation: u8, dpi: u16) -> Vec<u8> {
-    let rgb = craft_image_codecs::Image::from_u8(60, 20, craft_image_codecs::ChannelLayout::Rgb, vec![20; 60 * 20 * 3]).unwrap();
-    let jpeg = craft_image_codecs::encode(&rgb, craft_image_codecs::Format::Jpeg, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let rgb = waraq_image_codecs::Image::from_u8(60, 20, waraq_image_codecs::ChannelLayout::Rgb, vec![20; 60 * 20 * 3]).unwrap();
+    let jpeg = waraq_image_codecs::encode(&rgb, waraq_image_codecs::Format::Jpeg, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let mut exif = b"Exif\0\0II\x2a\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".to_vec();
     exif.extend_from_slice(&[orientation, 0, 0, 0, 0, 0, 0, 0]);
     let mut out = jpeg[..2].to_vec();
@@ -1617,32 +1617,32 @@ fn a_one_bit_tiff_is_stored_as_group_4() {
 fn gray_tiff(pages: usize, unreadable: bool) -> Vec<u8> {
     let mut ifds = Vec::with_capacity(pages + usize::from(unreadable));
     for _ in 0..pages {
-        let mut ifd = craft_tiff::IfdBuilder::new()
-            .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![64]))
-            .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![64]))
-            .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![8]))
-            .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![1]));
-        ifd.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 64, strips: vec![vec![128; 64 * 64]] });
+        let mut ifd = waraq_tiff::IfdBuilder::new()
+            .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![64]))
+            .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![64]))
+            .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![8]))
+            .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![1]));
+        ifd.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 64, strips: vec![vec![128; 64 * 64]] });
         ifds.push(ifd);
     }
     if unreadable {
         // 32-bit IEEE float RGB (SampleFormat = 3), unreadable by Create.
-        let mut ifd = craft_tiff::IfdBuilder::new()
-            .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![1]))
-            .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![1]))
-            .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![32, 32, 32]))
-            .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![2]))
-            .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![3]))
-            .with(craft_tiff::tags::SAMPLE_FORMAT, craft_tiff::Value::Short(vec![3, 3, 3]));
+        let mut ifd = waraq_tiff::IfdBuilder::new()
+            .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![1]))
+            .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![1]))
+            .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![32, 32, 32]))
+            .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![2]))
+            .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![3]))
+            .with(waraq_tiff::tags::SAMPLE_FORMAT, waraq_tiff::Value::Short(vec![3, 3, 3]));
         let f = 0.5f32.to_le_bytes();
         let px: Vec<u8> = [f, f, f].concat();
-        ifd.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![px] });
+        ifd.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![px] });
         ifds.push(ifd);
     }
-    craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&ifds).unwrap()
+    waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&ifds).unwrap()
 }
 
 /// Many small IFDs can each decode to a large page: the pages a TIFF keeps in memory together
@@ -1908,8 +1908,8 @@ fn black_and_white_images_are_stored_at_one_bit() {
 
 /// The pixels of an exported PNG (RGB), as true for white.
 fn exported_white(png_data: &[u8]) -> Vec<bool> {
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, png_data, &craft_image_codecs::DecodeOptions::default()).unwrap();
-    assert_eq!(img.layout(), craft_image_codecs::ChannelLayout::Rgb);
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, png_data, &waraq_image_codecs::DecodeOptions::default()).unwrap();
+    assert_eq!(img.layout(), waraq_image_codecs::ChannelLayout::Rgb);
     img.as_u8().unwrap().as_chunks::<3>().0.iter().map(|p| *p == [255, 255, 255]).collect()
 }
 
@@ -1935,7 +1935,7 @@ fn ccitt_fax_images_export_as_their_picture() {
 
     // The same picture coded with 1 for black, which /BlackIs1 says.
     let r = {
-        let page = pdfcraft_model::pages(&doc)[0].clone();
+        let page = pdfwaraq_model::pages(&doc)[0].clone();
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
         let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
         xo.get(b"Im0").and_then(Object::as_ref).unwrap()
@@ -1953,12 +1953,12 @@ fn ccitt_fax_images_export_as_their_picture() {
         Stream::from_raw(d, data)
     };
     let inverted: Vec<u8> = bits.iter().map(|b| !b).collect();
-    let stream = with(true, i64::from(w), pdfcraft_filters::encode_g4(&inverted, w, h).unwrap());
+    let stream = with(true, i64::from(w), pdfwaraq_filters::encode_g4(&inverted, w, h).unwrap());
     doc.set(r, Object::Stream(stream));
     let out = extract_images(&doc, &[0], 0);
     assert_eq!(exported_white(&out.images[0].data), picture, "BlackIs1");
 
-    let mut stream = with(false, i64::from(w), pdfcraft_filters::encode_g4(&bits, w, h).unwrap());
+    let mut stream = with(false, i64::from(w), pdfwaraq_filters::encode_g4(&bits, w, h).unwrap());
     let parms = stream.dict.get(b"DecodeParms").cloned().unwrap();
     stream.dict.set(b"DecodeParms".to_vec(), Object::Array(vec![parms]));
     stream.dict.set(b"Filter".to_vec(), Object::Array(vec![Object::name("CCITTFaxDecode")]));
@@ -1967,7 +1967,7 @@ fn ccitt_fax_images_export_as_their_picture() {
     assert!(out.skipped.is_empty(), "{:?}", out.skipped);
     assert_eq!(exported_white(&out.images[0].data), picture, "in arrays");
 
-    let mut stream = with(false, i64::from(w), pdfcraft_filters::encode_g4(&bits, w, h).unwrap());
+    let mut stream = with(false, i64::from(w), pdfwaraq_filters::encode_g4(&bits, w, h).unwrap());
     let mut parms = stream.dict.get(b"DecodeParms").and_then(Object::as_dict).cloned().unwrap();
     parms.set(b"K".to_vec(), Object::Ref(doc.add(Object::Int(-1))));
     parms.set(b"Columns".to_vec(), Object::Ref(doc.add(Object::Int(i64::from(w)))));
@@ -1979,9 +1979,9 @@ fn ccitt_fax_images_export_as_their_picture() {
     assert_eq!(exported_white(&out.images[0].data), picture, "/K and /Columns by reference, /Rows 1");
 
     // Behind another filter, with its parameters second in the array, as 7.4.1 pairs them.
-    let g4 = pdfcraft_filters::encode_g4(&bits, w, h).unwrap();
+    let g4 = pdfwaraq_filters::encode_g4(&bits, w, h).unwrap();
     let hex = g4.iter().map(|b| format!("{b:02x}")).chain([">".to_string()]).collect::<String>().into_bytes();
-    for (outer, data) in [("ASCIIHexDecode", hex), ("FlateDecode", pdfcraft_filters::encode_flate(&g4))] {
+    for (outer, data) in [("ASCIIHexDecode", hex), ("FlateDecode", pdfwaraq_filters::encode_flate(&g4))] {
         let mut stream = with(false, i64::from(w), data);
         let parms = stream.dict.get(b"DecodeParms").cloned().unwrap();
         stream.dict.set(b"DecodeParms".to_vec(), Object::Array(vec![Object::Null, parms]));
@@ -1993,8 +1993,8 @@ fn ccitt_fax_images_export_as_their_picture() {
     }
     // Behind Flate with a PNG predictor, whose parameters are given by reference.
     let padded: Vec<u8> = g4.iter().copied().chain(std::iter::repeat_n(0, 16 - g4.len() % 16)).collect();
-    let params = pdfcraft_filters::Params { predictor: 12, colors: 1, bits_per_component: 8, columns: 16, early_change: 1 };
-    let predicted = pdfcraft_filters::encode(&pdfcraft_filters::Filter::Flate, &params, &padded).unwrap();
+    let params = pdfwaraq_filters::Params { predictor: 12, colors: 1, bits_per_component: 8, columns: 16, early_change: 1 };
+    let predicted = pdfwaraq_filters::encode(&pdfwaraq_filters::Filter::Flate, &params, &padded).unwrap();
     let mut flate_parms = Dict::new();
     flate_parms.set(b"Predictor".to_vec(), Object::Int(12));
     flate_parms.set(b"Columns".to_vec(), Object::Int(16));
@@ -2008,13 +2008,13 @@ fn ccitt_fax_images_export_as_their_picture() {
     assert!(out.skipped.is_empty(), "{:?}", out.skipped);
     assert_eq!(exported_white(&out.images[0].data), picture, "behind Flate with a predictor given by reference");
     // CCITT before another filter isn't a picture yet.
-    let mut stream = with(false, i64::from(w), pdfcraft_filters::encode_flate(&g4));
+    let mut stream = with(false, i64::from(w), pdfwaraq_filters::encode_flate(&g4));
     stream.dict.set(b"Filter".to_vec(), Object::Array(vec![Object::name("CCITTFaxDecode"), Object::name("FlateDecode")]));
     doc.set(r, Object::Stream(stream));
     let out = extract_images(&doc, &[0], 0);
     assert!(out.images.is_empty() && out.skipped.len() == 1, "CCITT, then Flate: skipped");
 
-    let stream = with(false, i64::from(w) + 8, pdfcraft_filters::encode_g4(&bits, w, h).unwrap());
+    let stream = with(false, i64::from(w) + 8, pdfwaraq_filters::encode_g4(&bits, w, h).unwrap());
     doc.set(r, Object::Stream(stream));
     let out = extract_images(&doc, &[0], 0);
     assert!(out.images.is_empty() && out.skipped.len() == 1, "columns other than the width: skipped");
@@ -2133,7 +2133,7 @@ fn group_3_ccitt_masks_and_parameters_by_reference_export_as_their_picture() {
     let picture: Vec<bool> = (0..(w * h) as usize).map(|i| bits[i / 8] & (0x80 >> (i % 8)) != 0).collect();
     let mut doc = from_images(&[("scan.png".into(), png_of(w, h, ColorType::Grayscale, BitDepth::One, &bits, None, None))]).unwrap();
     let r = {
-        let page = pdfcraft_model::pages(&doc)[0].clone();
+        let page = pdfwaraq_model::pages(&doc)[0].clone();
         let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().cloned().unwrap();
         let xo = doc.resolve(res.get(b"XObject").unwrap()).as_dict().cloned().unwrap();
         xo.get(b"Im0").and_then(Object::as_ref).unwrap()
@@ -2244,7 +2244,7 @@ fn group_3_ccitt_masks_and_parameters_by_reference_export_as_their_picture() {
     }
 
     // A grey picture under the same bits as a soft mask, then as a stencil mask: CCITT against Flate.
-    let g4 = pdfcraft_filters::encode_g4(&bits, w, h).unwrap();
+    let g4 = pdfwaraq_filters::encode_g4(&bits, w, h).unwrap();
     for (key, mask) in [("SMask", grey(1).to_vec()), ("Mask", vec![("ImageMask", Object::Bool(true))])] {
         let mut exported = Vec::new();
         for coded in [true, false] {
@@ -2260,11 +2260,11 @@ fn group_3_ccitt_masks_and_parameters_by_reference_export_as_their_picture() {
 
     // A PNG predictor given by reference, for the samples and for a lookup table.
     let predicted = |rows: &[u8], columns: i64| {
-        let params = pdfcraft_filters::Params { predictor: 12, colors: 1, bits_per_component: 8, columns, early_change: 1 };
+        let params = pdfwaraq_filters::Params { predictor: 12, colors: 1, bits_per_component: 8, columns, early_change: 1 };
         let mut parms = Dict::new();
         parms.set(b"Predictor".to_vec(), Object::Int(12));
         parms.set(b"Columns".to_vec(), Object::Int(columns));
-        (pdfcraft_filters::encode(&pdfcraft_filters::Filter::Flate, &params, rows).unwrap(), parms)
+        (pdfwaraq_filters::encode(&pdfwaraq_filters::Filter::Flate, &params, rows).unwrap(), parms)
     };
     let shades: Vec<u8> = (0..w * h).map(|i| (i * 7 % 256) as u8).collect();
     let (table, table_parms) = predicted(&[255, 0, 0, 0, 0, 255], 3);
@@ -2310,7 +2310,7 @@ fn images_whose_predictor_is_given_by_reference_export_as_their_picture() {
         p
     };
     // Two rows of four grey samples, each behind a PNG "None" row tag.
-    let predicted = pdfcraft_filters::encode_flate(&[0, 10, 20, 30, 40, 0, 50, 60, 70, 80]);
+    let predicted = pdfwaraq_filters::encode_flate(&[0, 10, 20, 30, 40, 0, 50, 60, 70, 80]);
     let grey: Vec<u8> = [10u8, 20, 30, 40, 50, 60, 70, 80].iter().flat_map(|v| [*v, *v, *v, 255]).collect();
     for form in ["a reference", "an array of a reference", "numbers by reference"] {
         let mut doc = from_images(&[("flat.png".into(), png_bytes(false))]).unwrap();
@@ -2340,7 +2340,7 @@ fn images_whose_predictor_is_given_by_reference_export_as_their_picture() {
         let mut t = Dict::new();
         t.set(b"Filter".to_vec(), Object::name("FlateDecode"));
         t.set(b"DecodeParms".to_vec(), Object::Ref(doc.add(Object::Dict(parms(6)))));
-        let table = doc.add(Object::Stream(Stream::from_raw(t, pdfcraft_filters::encode_flate(&[0, 255, 0, 0, 0, 0, 255]))));
+        let table = doc.add(Object::Stream(Stream::from_raw(t, pdfwaraq_filters::encode_flate(&[0, 255, 0, 0, 0, 0, 255]))));
         let mut d = image_dict(4, 1, "DeviceGray", 8);
         d.set(b"ColorSpace".to_vec(), Object::Array(vec![Object::name("Indexed"), Object::name("DeviceRGB"), Object::Int(1), Object::Ref(table)]));
         Stream::from_raw(d, vec![0, 1, 0, 1])
@@ -2358,13 +2358,13 @@ fn images_whose_predictor_is_given_by_reference_export_as_their_picture() {
         g.set(b"Filter".to_vec(), Object::name("FlateDecode"));
         g.set(b"DecodeParms".to_vec(), Object::Ref(doc.add(Object::Dict(parms(segment.len() as i64)))));
         let tagged: Vec<u8> = [0].iter().chain(&segment).copied().collect();
-        let globals = doc.add(Object::Stream(Stream::from_raw(g, pdfcraft_filters::encode_flate(&tagged))));
+        let globals = doc.add(Object::Stream(Stream::from_raw(g, pdfwaraq_filters::encode_flate(&tagged))));
         let mut decode_parms = Dict::new();
         decode_parms.set(b"JBIG2Globals".to_vec(), Object::Ref(globals));
         let mut d = image_dict(16, 2, "DeviceGray", 1);
         d.set(b"Filter".to_vec(), Object::name("JBIG2Decode"));
         d.set(b"DecodeParms".to_vec(), Object::Dict(decode_parms));
-        Stream::from_raw(d, pdfcraft_filters::encode_jbig2_generic(&bits, 16, 2).unwrap())
+        Stream::from_raw(d, pdfwaraq_filters::encode_jbig2_generic(&bits, 16, 2).unwrap())
     });
     let picture: Vec<u8> = (0..32).flat_map(|i| if bits[i / 8] & (0x80 >> (i % 8)) != 0 { [255, 255, 255, 255] } else { [0, 0, 0, 255] }).collect();
     assert_eq!(exported_rgba(&doc), ("png", picture), "the JBIG2 globals' /DecodeParms by reference");
@@ -2394,8 +2394,8 @@ fn symbol_coded_jbig2_images_export_as_their_picture() {
             }
         }
     }
-    let jbig2 = pdfcraft_filters::encode_jbig2(&bits, w as u32, h as u32).unwrap();
-    let generic = pdfcraft_filters::encode_jbig2_generic(&bits, w as u32, h as u32).unwrap();
+    let jbig2 = pdfwaraq_filters::encode_jbig2(&bits, w as u32, h as u32).unwrap();
+    let generic = pdfwaraq_filters::encode_jbig2_generic(&bits, w as u32, h as u32).unwrap();
     assert!(jbig2.len() < generic.len(), "symbol coded: {} bytes, generic {}", jbig2.len(), generic.len());
     let mut doc = from_images(&[("flat.png".into(), png_bytes(false))]).unwrap();
     with_image(&mut doc, |_| {
@@ -2412,7 +2412,7 @@ fn symbol_coded_jbig2_images_export_as_their_picture() {
 /// Export ▸ Images reads JBIG2 images (ISO 32000-2 §7.4.7), JBIG2 black as 0: as the image, and as
 /// a stencil `/Mask` of another. Their `/JBIG2Globals` are read, from a dictionary or the one in
 /// an array, so globals that can't be read skip the image rather than being ignored. A JBIG2 page
-/// of another size than the image (a taller one too: PdfCraft's renderer draws the whole page into
+/// of another size than the image (a taller one too: PDFWaraq's renderer draws the whole page into
 /// the image), refused before it is decoded however large, or data that isn't JBIG2, skips the
 /// image.
 #[test]
@@ -2438,7 +2438,7 @@ fn jbig2_images_export_as_their_picture() {
             })
             .collect()
     };
-    let jbig2 = pdfcraft_filters::encode_jbig2_generic(&bits, w as u32, h as u32).unwrap();
+    let jbig2 = pdfwaraq_filters::encode_jbig2_generic(&bits, w as u32, h as u32).unwrap();
     // A page whose image is `data` as JBIG2, `width` × `height`. With `globals`, its /DecodeParms
     // (an array when `.1`) name a globals stream; with `mask`, it is the stencil /Mask of a grey
     // image.
@@ -2509,7 +2509,7 @@ fn jbig2_images_export_as_their_picture() {
 #[test]
 fn jbig2_images_behind_another_filter_export_as_their_picture() {
     let bits = [0xF0u8, 0x0F, 0xAA, 0x55];
-    let jbig2 = pdfcraft_filters::encode_jbig2_generic(&bits, 16, 2).unwrap();
+    let jbig2 = pdfwaraq_filters::encode_jbig2_generic(&bits, 16, 2).unwrap();
     let hex: Vec<u8> = jbig2.iter().flat_map(|b| format!("{b:02x}").into_bytes()).chain(*b">").collect();
     let picture: Vec<u8> = (0..32).flat_map(|i| if bits[i / 8] & (0x80 >> (i % 8)) != 0 { [255; 4] } else { [0, 0, 0, 255] }).collect();
     // With unreadable globals at place `at` of its /DecodeParms.
@@ -2542,10 +2542,10 @@ fn jbig2_images_behind_another_filter_export_as_their_picture() {
 /// indirect `/DecodeParms`, in an array or not.
 #[test]
 fn jbig2_globals_are_decoded_within_a_limit_of_their_own() {
-    const LIMIT: usize = pdfcraft_cos::MAX_JBIG2_GLOBALS;
+    const LIMIT: usize = pdfwaraq_cos::MAX_JBIG2_GLOBALS;
     assert_eq!(LIMIT, 32 << 20);
     let bits = [0xF0u8, 0x0F, 0xAA, 0x55];
-    let jbig2 = pdfcraft_filters::encode_jbig2_generic(&bits, 16, 2).unwrap();
+    let jbig2 = pdfwaraq_filters::encode_jbig2_generic(&bits, 16, 2).unwrap();
     let picture: Vec<u8> = (0..32).flat_map(|i| if bits[i / 8] & (0x80 >> (i % 8)) != 0 { [255; 4] } else { [0, 0, 0, 255] }).collect();
     // Globals of `len` bytes, Flate-encoded: one extension segment (ISO/IEC 14492 7.4.14), which a
     // decoder skips; its 11-byte header gives the length of the data after it.
@@ -2554,7 +2554,7 @@ fn jbig2_globals_are_decoded_within_a_limit_of_their_own() {
         g.extend_from_slice(&u32::try_from(len - 11).unwrap().to_be_bytes());
         g.extend_from_slice(&[0, 0, 0, 1]);
         g.resize(len, 0);
-        pdfcraft_filters::encode_flate(&g)
+        pdfwaraq_filters::encode_flate(&g)
     };
     // The image, its /DecodeParms naming `flated` as its globals: direct (0), by reference (1), or
     // by reference in an array (2).
@@ -2652,7 +2652,7 @@ fn image_export_resolves_indirect_subtype_dimensions_bpc_and_filters() {
     let flate_doc = reopen(&flate_doc);
     let flate_out = extract_images(&flate_doc, &[0], 0);
     assert!(flate_out.skipped.is_empty(), "{:?}", flate_out.skipped);
-    let decoded = craft_image_codecs::decode(&flate_out.images[0].data).unwrap().to_rgba8();
+    let decoded = waraq_image_codecs::decode(&flate_out.images[0].data).unwrap().to_rgba8();
     assert_eq!(&decoded[..8], &[255, 0, 0, 64, 0, 255, 0, 192]);
 
     // An unresolved reference inside a /Filter array is rejected rather than ignored.
@@ -2727,7 +2727,7 @@ fn image_export_resolves_indirect_subtype_dimensions_bpc_and_filters() {
     let idx_out = extract_images(&idx_doc, &[0], 0);
     assert!(idx_out.skipped.is_empty(), "{:?}", idx_out.skipped);
     assert_eq!(idx_out.images.len(), 1);
-    let decoded_idx = craft_image_codecs::decode(&idx_out.images[0].data).unwrap().to_rgba8();
+    let decoded_idx = waraq_image_codecs::decode(&idx_out.images[0].data).unwrap().to_rgba8();
     assert_eq!(&decoded_idx[..8], &[10, 20, 30, 255, 40, 50, 60, 255]);
 
     // Deep (> 32-hop) indirect chain on /Mask terminates immediately under doc.resolve's hop cap.
@@ -2755,7 +2755,7 @@ fn image_export_resolves_indirect_subtype_dimensions_bpc_and_filters() {
 /// One allowance for all the images of an export: an image past it is left out, saying so.
 #[test]
 fn jbig2_images_past_the_exports_allowance_are_left_out_with_the_reason() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, Stream};
     let mut dict = Dict::new();
     dict.set(b"Subtype".to_vec(), Object::name("Image"));
     dict.set(b"Width".to_vec(), Object::Int(16));
@@ -2763,7 +2763,7 @@ fn jbig2_images_past_the_exports_allowance_are_left_out_with_the_reason() {
     dict.set(b"BitsPerComponent".to_vec(), Object::Int(1));
     dict.set(b"ColorSpace".to_vec(), Object::name("DeviceGray"));
     dict.set(b"Filter".to_vec(), Object::name("JBIG2Decode"));
-    let image = Stream::from_raw(dict, pdfcraft_filters::encode_jbig2_generic(&[0xFF; 4], 16, 2).unwrap());
+    let image = Stream::from_raw(dict, pdfwaraq_filters::encode_jbig2_generic(&[0xFF; 4], 16, 2).unwrap());
     let mut cost = ImageBudget::with_work(u64::MAX);
     cost.decode(&Document::new_empty(), &image, 1 << 20).unwrap();
     let cost = u64::MAX - cost.work_left();
@@ -2776,7 +2776,7 @@ fn jbig2_images_past_the_exports_allowance_are_left_out_with_the_reason() {
     xobjects.set(b"B".to_vec(), Object::Ref(b));
     let mut resources = Dict::new();
     resources.set(b"XObject".to_vec(), Object::Dict(xobjects));
-    let page = pdfcraft_model::pages(&doc).swap_remove(0).obj;
+    let page = pdfwaraq_model::pages(&doc).swap_remove(0).obj;
     doc.update_dict(page, |p| p.set(b"Resources".to_vec(), Object::Dict(resources))).unwrap();
 
     let export = crate::extract::extract_images_within(&doc, &[0], 1, &mut ImageBudget::with_work(cost), usize::MAX);
@@ -2798,7 +2798,7 @@ fn jbig2_images_past_the_exports_allowance_are_left_out_with_the_reason() {
 /// as long as one of JBIG2. What isn't decoded here, a JPEG, is still exported.
 #[test]
 fn flate_images_past_the_exports_allowance_are_left_out_with_the_reason() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, Stream};
     let image = |filter: &str, raw: Vec<u8>| {
         let mut dict = Dict::new();
         dict.set(b"Subtype".to_vec(), Object::name("Image"));
@@ -2809,7 +2809,7 @@ fn flate_images_past_the_exports_allowance_are_left_out_with_the_reason() {
         dict.set(b"Filter".to_vec(), Object::name(filter));
         Stream::from_raw(dict, raw)
     };
-    let flate = image("FlateDecode", pdfcraft_filters::encode_flate(&[0x80; 4]));
+    let flate = image("FlateDecode", pdfwaraq_filters::encode_flate(&[0x80; 4]));
     let mut cost = ImageBudget::with_work(u64::MAX);
     cost.decode(&Document::new_empty(), &flate, 1 << 20).unwrap();
     let cost = u64::MAX - cost.work_left();
@@ -2822,8 +2822,8 @@ fn flate_images_past_the_exports_allowance_are_left_out_with_the_reason() {
     assert!(refused.contains("more image decoding than"), "{refused}");
     assert_eq!(budget.refused(), 1);
 
-    let jpeg_img = craft_image_codecs::Image::from_u8(2, 2, craft_image_codecs::ChannelLayout::Rgb, vec![9; 2 * 2 * 3]).unwrap();
-    let bytes = craft_image_codecs::encode(&jpeg_img, craft_image_codecs::Format::Jpeg, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let jpeg_img = waraq_image_codecs::Image::from_u8(2, 2, waraq_image_codecs::ChannelLayout::Rgb, vec![9; 2 * 2 * 3]).unwrap();
+    let bytes = waraq_image_codecs::encode(&jpeg_img, waraq_image_codecs::Format::Jpeg, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let jpeg = doc.add(Object::Stream(image("DCTDecode", bytes)));
     assert!(crate::extract::image_file_within(&doc, jpeg, &mut budget).is_ok(), "nothing charged");
     assert_eq!(budget.refused(), 1);
@@ -2834,7 +2834,7 @@ fn flate_images_past_the_exports_allowance_are_left_out_with_the_reason() {
 /// nothing (Flate over empty blocks). Past the allowance the image is left out with the reason.
 #[test]
 fn a_lookup_table_is_read_within_the_exports_allowance() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, PdfString, Stream};
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, PdfString, Stream};
     let table = [255, 0, 0, 0, 0, 255];
     let lookup = Stream::flate(Dict::new(), &table);
     let exported = |as_stream: bool, work: u64| {
@@ -2854,7 +2854,7 @@ fn a_lookup_table_is_read_within_the_exports_allowance() {
     let (direct, image_alone, _) = exported(false, u64::MAX);
     let (streamed, both, _) = exported(true, u64::MAX);
     assert_eq!(streamed.unwrap(), direct.unwrap(), "the same picture");
-    let read = (lookup.raw.len() + table.len()) as u64 + pdfcraft_filters::FLATE_READ_WORK * lookup.raw.len() as u64;
+    let read = (lookup.raw.len() + table.len()) as u64 + pdfwaraq_filters::FLATE_READ_WORK * lookup.raw.len() as u64;
     assert_eq!(both, image_alone + read, "the table is paid for as it is read");
     let (refused, _, count) = exported(true, image_alone);
     assert!(refused.unwrap_err().contains("more image decoding than"));
@@ -2867,13 +2867,13 @@ fn a_lookup_table_is_read_within_the_exports_allowance() {
 /// mask, a table the allowance can't pay for leaves the image out, with the reason.
 #[test]
 fn a_jpegs_lookup_table_is_paid_for_once() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, PdfString, Stream};
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, PdfString, Stream};
     let table = [255, 0, 0, 0, 0, 255];
     let lookup = Stream::flate(Dict::new(), &table);
-    let jpeg = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_u8(2, 1, craft_image_codecs::ChannelLayout::Gray, vec![1, 1]).unwrap(),
-        craft_image_codecs::Format::Jpeg,
-        &craft_image_codecs::EncodeOptions::default(),
+    let jpeg = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_u8(2, 1, waraq_image_codecs::ChannelLayout::Gray, vec![1, 1]).unwrap(),
+        waraq_image_codecs::Format::Jpeg,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     // `given`: None leaves the colour space out, Some(true) gives the table as a stream.
@@ -2910,7 +2910,7 @@ fn a_jpegs_lookup_table_is_paid_for_once() {
     let (streamed, streamed_cost, _) = exported(Some(true), u64::MAX);
     assert_eq!(direct, Ok(("jpg", jpeg.clone())), "written as it is");
     assert_eq!(streamed, direct);
-    let read = (lookup.raw.len() + table.len()) as u64 + pdfcraft_filters::FLATE_READ_WORK * lookup.raw.len() as u64;
+    let read = (lookup.raw.len() + table.len()) as u64 + pdfwaraq_filters::FLATE_READ_WORK * lookup.raw.len() as u64;
     assert_eq!(streamed_cost, direct_cost + read, "one reading of the table");
 
     // Without a colour space nothing is read after the soft mask, so this is what the mask costs.
@@ -2930,11 +2930,11 @@ fn a_jpegs_lookup_table_is_paid_for_once() {
 /// its transparency otherwise.
 #[test]
 fn a_jpeg_that_has_to_be_decoded_shares_the_allowance() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, Stream};
-    let jpeg = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_u8(4, 4, craft_image_codecs::ChannelLayout::Rgb, vec![9; 4 * 4 * 3]).unwrap(),
-        craft_image_codecs::Format::Jpeg,
-        &craft_image_codecs::EncodeOptions::default(),
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, Stream};
+    let jpeg = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_u8(4, 4, waraq_image_codecs::ChannelLayout::Rgb, vec![9; 4 * 4 * 3]).unwrap(),
+        waraq_image_codecs::Format::Jpeg,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     let image_dict = |extra: Option<(&[u8], Object)>| {
@@ -2980,11 +2980,11 @@ fn a_jpeg_that_has_to_be_decoded_shares_the_allowance() {
 /// share one, and only the images are ever seen once.
 #[test]
 fn a_jpeg_mask_pays_for_its_samples() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, Stream};
-    let jpeg = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_u8(4, 4, craft_image_codecs::ChannelLayout::Gray, vec![90; 4 * 4]).unwrap(),
-        craft_image_codecs::Format::Jpeg,
-        &craft_image_codecs::EncodeOptions::default(),
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, Stream};
+    let jpeg = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_u8(4, 4, waraq_image_codecs::ChannelLayout::Gray, vec![90; 4 * 4]).unwrap(),
+        waraq_image_codecs::Format::Jpeg,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     let mut mask = Dict::new();
@@ -3020,11 +3020,11 @@ fn a_jpeg_mask_pays_for_its_samples() {
 /// file comes out as it is either way, so what shows is whether it was decoded.
 #[test]
 fn a_jpeg_larger_than_its_dictionary_says_isnt_decoded() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, Stream};
-    let jpeg = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_u8(4, 4, craft_image_codecs::ChannelLayout::Rgb, vec![9; 4 * 4 * 3]).unwrap(),
-        craft_image_codecs::Format::Jpeg,
-        &craft_image_codecs::EncodeOptions::default(),
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, Stream};
+    let jpeg = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_u8(4, 4, waraq_image_codecs::ChannelLayout::Rgb, vec![9; 4 * 4 * 3]).unwrap(),
+        waraq_image_codecs::Format::Jpeg,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     // A colour key means decoding it, to find the pixels it hides.
@@ -3039,7 +3039,7 @@ fn a_jpeg_larger_than_its_dictionary_says_isnt_decoded() {
         d.set(b"Mask".to_vec(), Object::Array(vec![Object::Int(0); 6]));
         Stream::from_raw(d, jpeg.clone())
     };
-    let decodes = |doc: &Document, image: pdfcraft_cos::ObjRef| {
+    let decodes = |doc: &Document, image: pdfwaraq_cos::ObjRef| {
         crate::extract::JPEGS_DECODED.with(|n| n.set(0));
         assert!(crate::extract::image_file_within(doc, image, &mut ImageBudget::with_work(u64::MAX)).is_ok());
         crate::extract::JPEGS_DECODED.with(std::cell::Cell::get)
@@ -3075,7 +3075,7 @@ fn a_jpeg_larger_than_its_dictionary_says_isnt_decoded() {
 /// opaque, showing what the mask hides: the image goes, with the reason.
 #[test]
 fn an_image_whose_jbig2_mask_is_past_the_allowance_is_left_out() {
-    use pdfcraft_cos::{Dict, Document, ImageBudget, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, ImageBudget, Object, Stream};
     let mut mask = Dict::new();
     mask.set(b"Subtype".to_vec(), Object::name("Image"));
     mask.set(b"Width".to_vec(), Object::Int(16));
@@ -3084,12 +3084,12 @@ fn an_image_whose_jbig2_mask_is_past_the_allowance_is_left_out() {
     mask.set(b"ColorSpace".to_vec(), Object::name("DeviceGray"));
     mask.set(b"Filter".to_vec(), Object::name("JBIG2Decode"));
     let mut doc = Document::new_empty();
-    let mask = doc.add(Object::Stream(Stream::from_raw(mask, pdfcraft_filters::encode_jbig2_generic(&[0xFF; 4], 16, 2).unwrap())));
+    let mask = doc.add(Object::Stream(Stream::from_raw(mask, pdfwaraq_filters::encode_jbig2_generic(&[0xFF; 4], 16, 2).unwrap())));
     // A JPEG, read for nothing until its mask is, so only the mask can be what stops it.
-    let jpeg = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_u8(1, 1, craft_image_codecs::ChannelLayout::Rgb, vec![9, 9, 9]).unwrap(),
-        craft_image_codecs::Format::Jpeg,
-        &craft_image_codecs::EncodeOptions::default(),
+    let jpeg = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_u8(1, 1, waraq_image_codecs::ChannelLayout::Rgb, vec![9, 9, 9]).unwrap(),
+        waraq_image_codecs::Format::Jpeg,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     let mut image = Dict::new();
@@ -3121,7 +3121,7 @@ fn an_export_may_hold_twice_a_large_file() {
 /// as absent, they gave the wrong answer, so the file came out a negative of what the page draws.
 #[test]
 fn a_stencil_masks_decode_array_can_hold_references() {
-    use pdfcraft_cos::Document;
+    use pdfwaraq_cos::Document;
     let export = |decode: &str| {
         let pdf = format!(
             "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
@@ -3158,7 +3158,7 @@ fn a_stencil_masks_decode_array_can_hold_references() {
 /// that all name one large dictionary would otherwise be copied once for each filter.
 #[test]
 fn a_filter_chain_longer_than_any_decoder_takes_is_refused_before_its_parameters_are_read() {
-    use pdfcraft_cos::{Dict, Document, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, Object, Stream};
     let mut doc = Document::new_empty();
     let mut big = Dict::new();
     for i in 0..2_000 {
@@ -3174,9 +3174,9 @@ fn a_filter_chain_longer_than_any_decoder_takes_is_refused_before_its_parameters
         d.set(b"ColorSpace".to_vec(), Object::name("DeviceGray"));
         d.set(b"Filter".to_vec(), Object::Array(vec![Object::name("FlateDecode"); n]));
         d.set(b"DecodeParms".to_vec(), Object::Array(vec![Object::Ref(big); n]));
-        Stream::from_raw(d, pdfcraft_filters::encode_flate(&[0x80]))
+        Stream::from_raw(d, pdfwaraq_filters::encode_flate(&[0x80]))
     };
-    let long = doc.add(Object::Stream(image(pdfcraft_filters::MAX_CHAIN + 1)));
+    let long = doc.add(Object::Stream(image(pdfwaraq_filters::MAX_CHAIN + 1)));
     assert!(crate::image_file(&doc, long).is_err());
     let huge = doc.add(Object::Stream(image(4_000)));
     assert!(crate::image_file(&doc, huge).is_err());
@@ -3189,7 +3189,7 @@ fn a_filter_chain_longer_than_any_decoder_takes_is_refused_before_its_parameters
 /// image's size and larger than it, are scaled as they always were.
 #[test]
 fn a_mask_of_other_proportions_than_its_image_is_scaled_without_the_memory_of_both() {
-    use pdfcraft_cos::{Dict, Document, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, Object, Stream};
     let gray = |w: i64, h: i64, data: &[u8]| {
         let mut d = Dict::new();
         d.set(b"Subtype".to_vec(), Object::name("Image"));
@@ -3198,7 +3198,7 @@ fn a_mask_of_other_proportions_than_its_image_is_scaled_without_the_memory_of_bo
         d.set(b"BitsPerComponent".to_vec(), Object::Int(8));
         d.set(b"ColorSpace".to_vec(), Object::name("DeviceGray"));
         d.set(b"Filter".to_vec(), Object::name("FlateDecode"));
-        Stream::from_raw(d, pdfcraft_filters::encode_flate(data))
+        Stream::from_raw(d, pdfwaraq_filters::encode_flate(data))
     };
     let shapes = [
         (100_000usize, 1usize, 1usize, 100_000usize),
@@ -3218,8 +3218,8 @@ fn a_mask_of_other_proportions_than_its_image_is_scaled_without_the_memory_of_bo
         let (name, png) = crate::image_file(&doc, image).unwrap_or_else(|e| panic!("{mask_w} × {mask_h} on {w} × {h}: {e}"));
         assert_eq!(name, "png");
         let decoded =
-            craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, &png, &craft_image_codecs::DecodeOptions::default()).unwrap();
-        assert_eq!((decoded.width() as usize, decoded.height() as usize, decoded.layout()), (w, h, craft_image_codecs::ChannelLayout::Rgba));
+            waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, &png, &waraq_image_codecs::DecodeOptions::default()).unwrap();
+        assert_eq!((decoded.width() as usize, decoded.height() as usize, decoded.layout()), (w, h, waraq_image_codecs::ChannelLayout::Rgba));
         let rgba = decoded.as_u8().unwrap();
         assert!(rgba.as_chunks::<4>().0.iter().all(|p| p[3].abs_diff(0x80u8) <= 1), "{mask_w} × {mask_h} on {w} × {h}");
     }
@@ -3312,7 +3312,7 @@ fn flate_wrapped_jpeg_exports_with_and_without_a_soft_mask() {
                 let mask = Stream::from_raw(image_dict(4, 2, "DeviceGray", 8), vec![0, 255, 0, 255, 255, 0, 255, 0]);
                 d.set(b"SMask".to_vec(), Object::Ref(doc.add(Object::Stream(mask))));
             }
-            Stream::from_raw(d, pdfcraft_filters::encode_flate(&jpeg))
+            Stream::from_raw(d, pdfwaraq_filters::encode_flate(&jpeg))
         });
         let doc = reopen(&doc);
         let out = crate::extract::extract_images(&doc, &[0], 0);
@@ -3335,11 +3335,11 @@ fn flate_wrapped_jpeg_rejects_corruption_and_spent_budget() {
         with_image(&mut doc, |_| {
             let mut d = image_dict(4, 2, "DeviceGray", 8);
             d.set(b"Filter".to_vec(), Object::Array(vec![Object::name("FlateDecode"), Object::name("DCTDecode")]));
-            let bytes = if corrupt { vec![1, 2, 3] } else { pdfcraft_filters::encode_flate(&real_jpeg()) };
+            let bytes = if corrupt { vec![1, 2, 3] } else { pdfwaraq_filters::encode_flate(&real_jpeg()) };
             Stream::from_raw(d, bytes)
         });
         let doc = reopen(&doc);
-        let mut budget = pdfcraft_cos::ImageBudget::with_work(if corrupt { u64::MAX } else { 0 });
+        let mut budget = pdfwaraq_cos::ImageBudget::with_work(if corrupt { u64::MAX } else { 0 });
         let out = crate::extract::extract_images_within(&doc, &[0], 0, &mut budget, usize::MAX);
         assert!(out.images.is_empty());
         assert_eq!(out.skipped.len(), 1, "{:?}", out.skipped);
@@ -3454,7 +3454,7 @@ fn an_image_whose_size_cant_be_read_is_listed_as_skipped() {
     }
 }
 
-/// A4 in points, as `pdfcraft-print`'s paper table has it (the tools resolve the name there).
+/// A4 in points, as `pdfwaraq-print`'s paper table has it (the tools resolve the name there).
 const A4: (f64, f64) = (595.28, 841.89);
 
 #[test]

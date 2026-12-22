@@ -4,14 +4,14 @@
 //! The draft is the model; the fields are what the rows edit. The shared job settings (printer,
 //! copies, collate, grayscale, two-sided) live in the dialog's `State`, not in the fields.
 
-use craft::print::ui::PrintSection;
-use craft_ui::buttons::Button;
-use craft_ui::choice::Segmented;
-use craft_ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
-use craft_ui::layout_components::Row;
-use craft_ui::patterns::form_dialogs::{DialogFields, Param, ParamKind};
-use craft_ui::runtime::env::{Label, UnitKind};
-use pdfcraft_engine::print::{self, Binding, BookletSubset, Content, Orientation, PageOrder, Subset, spool};
+use waraq::print::ui::PrintSection;
+use waraq_ui::buttons::Button;
+use waraq_ui::choice::Segmented;
+use waraq_ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq_ui::layout_components::Row;
+use waraq_ui::patterns::form_dialogs::{DialogFields, Param, ParamKind};
+use waraq_ui::runtime::env::{Label, UnitKind};
+use pdfwaraq_engine::print::{self, Binding, BookletSubset, Content, Orientation, PageOrder, Subset, spool};
 
 use super::draft::{CUSTOM_SCALE, Handling, IMAGE_DPI, PrintDraft, Which};
 use crate::print_paper::CustomPaper;
@@ -252,7 +252,7 @@ fn paper_section(d: &PrintDraft, sizes: &[(f64, f64)], units: Unit, no_printers:
         params.push(note("note.error", crate::i18n::fmt(tl!("Couldn't open the printer's preferences: {e}"), &[("e", e)])));
     }
     // The spooler answered with no printer at all (#160): say so, rather than leaving Save as PDF looking like the only
-    // thing PdfCraft can do.
+    // thing PDFWaraq can do.
     if no_printers {
         params.push(note(
             "note.no_printers",

@@ -3,28 +3,28 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{Mixed, SelectionChange, Value, keyed};
-use craft::theme::Srgba;
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::runtime::requests::ColorRequest;
-use craft::ui::sections::GroupBox;
-use craft::ui::tabs::{Tab as TabItem, TabKind, TabStrip};
-use craft::ui::text::{NumberField, TextField};
+use waraq::behavior::{Mixed, SelectionChange, Value, keyed};
+use waraq::theme::Srgba;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::runtime::requests::ColorRequest;
+use waraq::ui::sections::GroupBox;
+use waraq::ui::tabs::{Tab as TabItem, TabKind, TabStrip};
+use waraq::ui::text::{NumberField, TextField};
 use egui::{Context, Ui};
-use pdfcraft_engine::{BorderStyle, CheckStyle, DocId, Edit, FieldFont, FieldLookPatch, FieldProps, FormFieldKind, field_flags};
+use pdfwaraq_engine::{BorderStyle, CheckStyle, DocId, Edit, FieldFont, FieldLookPatch, FieldProps, FormFieldKind, field_flags};
 use serde_json::{Value as Json, json};
 
 use crate::comments::colours::{self, RecentColours};
-use crate::{PdfCraftApp, prepare};
+use crate::{PdfWaraqApp, prepare};
 
 /// One property shown by the dialog. `apply` is explicit: merely opening the dialog, or
 /// visiting a tab, must never turn mixed values into the first field's value.
@@ -126,7 +126,7 @@ impl Default for Draft {
 
 impl Draft {
     /// The draft for editing `names` together, or why they can't be (a message for `tl!`).
-    pub fn new(doc: &pdfcraft_engine::Document, names: Vec<String>) -> Result<Self, &'static str> {
+    pub fn new(doc: &pdfwaraq_engine::Document, names: Vec<String>) -> Result<Self, &'static str> {
         const MISSING: &str = "The selected fields could not be found. Select them again.";
         let fields = names.iter().map(|name| doc.form.iter().find(|f| &f.name == name)).collect::<Option<Vec<_>>>().ok_or(MISSING)?;
         let looks = names
@@ -141,10 +141,10 @@ impl Draft {
     }
 
     fn build(
-        doc: &pdfcraft_engine::Document,
+        doc: &pdfwaraq_engine::Document,
         names: Vec<String>,
-        fields: &[&pdfcraft_engine::FormField],
-        looks: &[pdfcraft_engine::FieldLook],
+        fields: &[&pdfwaraq_engine::FormField],
+        looks: &[pdfwaraq_engine::FieldLook],
     ) -> Option<Self> {
         let text_fields = fields.iter().all(|f| f.kind == FormFieldKind::Text);
         let choice_fields = fields.iter().all(|f| matches!(f.kind, FormFieldKind::Combo | FormFieldKind::List));
@@ -213,7 +213,7 @@ impl Draft {
 
     /// Resolve only the chosen changes against the current document. This also preserves
     /// unrelated appearance changes made since the dialog opened (e.g. through UI control).
-    pub fn edits(&self, doc: &pdfcraft_engine::Document) -> Result<Vec<Edit>, String> {
+    pub fn edits(&self, doc: &pdfwaraq_engine::Document) -> Result<Vec<Edit>, String> {
         if doc.id != self.doc {
             return Err("The document changed while you were editing field properties.".into());
         }
@@ -272,7 +272,7 @@ pub struct SharedFieldPropsDialog {
 
 impl SharedFieldPropsDialog {
     /// The dialog for editing `names` together, or why they can't be (a message for `tl!`).
-    pub fn new(doc: &pdfcraft_engine::Document, names: Vec<String>) -> Result<Self, &'static str> {
+    pub fn new(doc: &pdfwaraq_engine::Document, names: Vec<String>) -> Result<Self, &'static str> {
         // PLAN: assumed `RecentColours: Default` (pdf-comments-w10); `finish` replaces it with the app's handle each pass.
         Ok(SharedFieldPropsDialog { draft: Draft::new(doc, names)?, held: HeldAnswer::new(), recent: RecentColours::default(), pending_colour: None })
     }
@@ -302,7 +302,7 @@ impl StackDialog for SharedFieldPropsDialog {
     }
 
     fn show(&mut self, ui: &mut Ui, _: &DialogStack) -> Option<DialogResult<()>> {
-        let measuring = craft::ui::runtime::measure::active(ui.ctx());
+        let measuring = waraq::ui::runtime::measure::active(ui.ctx());
         let finish = self.held.is_accepted();
         let SharedFieldPropsDialog { draft, held, recent, pending_colour } = self;
         let refusal = held.refusal().filter(|(_, refused)| **refused == *draft).map(|(reason, _)| reason.clone());
@@ -382,7 +382,7 @@ impl StackDialog for SharedFieldPropsDialog {
 /// Applies a filed draft to the document the dialog was opened on, once per pass from the dialogs' results: refreshes the
 /// recent colours, opens a colour picker a row asked for, and answers the held OK. A refusal keeps the dialog open with
 /// everything typed.
-pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfCraftApp) {
+pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfWaraqApp) {
     let recent = app.recent_colours.clone();
     let Some(dialog) = app.dialogs.get_mut::<SharedFieldPropsDialog>() else { return };
     dialog.recent = recent;
@@ -390,7 +390,7 @@ pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfCraftApp) {
     let filed = dialog.held.take();
     if let Some(request) = request {
         let key = request.key.clone();
-        app.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PdfCraftApp, _: &egui::Context, colour: Srgba| {
+        app.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PdfWaraqApp, _: &egui::Context, colour: Srgba| {
             if let Some(dialog) = app.dialogs.get_mut::<SharedFieldPropsDialog>() {
                 dialog.set_colour(&key, colours::to_rgb(colour));
             }
@@ -404,7 +404,7 @@ pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfCraftApp) {
 }
 
 /// The draft's chosen changes as one edit; an empty draft changes nothing and is accepted.
-fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, draft: &Draft) -> Result<(), Label> {
+fn apply(ctx: &egui::Context, app: &mut PdfWaraqApp, draft: &Draft) -> Result<(), Label> {
     if app.active_ids().map(|(_, id)| id) != Some(draft.doc) {
         return Err(tl!("The document changed while you were editing field properties.").to_owned().into());
     }

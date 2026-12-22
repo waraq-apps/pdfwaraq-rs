@@ -355,12 +355,12 @@ fn forms_inherit_the_default_colour_spaces_they_do_not_override() {
     );
     assert_near(got[0], GREEN, "the page");
     assert_near(got[1], GREEN, "a form without /Resources");
-    assert_eq!(got[2], RED, "a form whose /Resources has no /ColorSpace (craft-libs uses form's own /Resources)");
+    assert_eq!(got[2], RED, "a form whose /Resources has no /ColorSpace (waraq-libs uses form's own /Resources)");
     assert_near(got[3], BLUE, "a form with a DefaultRGB of its own");
     assert_eq!(got[4], RED, "a form whose DefaultRGB is /DeviceRGB");
     assert_eq!(got[5], RED, "a form whose DefaultRGB is a Lab space");
     assert_near(got[6], BLUE, "a form nested in the one with its own DefaultRGB");
-    assert_eq!(got[7], RED, "a form whose /ColorSpace has no DefaultRGB (craft-libs uses form's own /Resources)");
+    assert_eq!(got[7], RED, "a form whose /ColorSpace has no DefaultRGB (waraq-libs uses form's own /Resources)");
 }
 
 /// A default that cannot stand in for its device space (ISO 32000-2 §8.6.5.6: a Lab, Indexed

@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, SaveOptions, Stream, write_full};
-use pdfcraft_optimize::{DOWNSAMPLED_ABOVE, TileReport, tile_large_images};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, SaveOptions, Stream, write_full};
+use pdfwaraq_optimize::{DOWNSAMPLED_ABOVE, TileReport, tile_large_images};
 
 /// 4200 × 1000: just over [`DOWNSAMPLED_ABOVE`], three tiles wide.
 const W: u32 = 4200;
@@ -56,8 +56,8 @@ fn page_drawing(w: u32, h: u32, before: &str, add: impl FnOnce(&mut Document) ->
 
 fn render(doc: &Document) -> Vec<u8> {
     let bytes = write_full(doc, &SaveOptions::default()).unwrap();
-    let mut r = pdfcraft_render::PageRenderer::new(Arc::new(bytes), pdfcraft_render::RenderConfig::default());
-    let out = r.render(pdfcraft_render::RenderRequest { page: 0, scale: 1.0, ..Default::default() });
+    let mut r = pdfwaraq_render::PageRenderer::new(Arc::new(bytes), pdfwaraq_render::RenderConfig::default());
+    let out = r.render(pdfwaraq_render::RenderRequest { page: 0, scale: 1.0, ..Default::default() });
     assert!(out.error.is_none(), "{:?}", out.error);
     out.rgba.to_vec()
 }
@@ -108,7 +108,7 @@ fn one_bit_grey_and_four_bit_indexed_samples_are_cut_on_byte_boundaries() {
             Object::name("Indexed"),
             Object::name("DeviceRGB"),
             Object::Int(15),
-            Object::String(pdfcraft_cos::PdfString::literal(palette.clone())),
+            Object::String(pdfwaraq_cos::PdfString::literal(palette.clone())),
         ]);
         let d = image_dict(W, H, &[("ColorSpace", indexed), ("BitsPerComponent", Object::Int(4))]);
         doc.add(Object::Stream(Stream::flate(d, &nibbles)))
@@ -153,9 +153,9 @@ fn a_stencil_mask_paints_the_fill_colour_through_its_tiles() {
 #[test]
 fn a_jpeg_is_decoded_into_its_tiles() {
     let px = texture(W, H, 3);
-    let img = craft_image_codecs::Image::from_u8(W, H, craft_image_codecs::ChannelLayout::Rgb, px).unwrap();
-    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: 95, jpeg_chroma_subsampling: false, ..Default::default() };
-    let jpeg = craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &opts).unwrap();
+    let img = waraq_image_codecs::Image::from_u8(W, H, waraq_image_codecs::ChannelLayout::Rgb, px).unwrap();
+    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: 95, jpeg_chroma_subsampling: false, ..Default::default() };
+    let jpeg = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &opts).unwrap();
     let (doc, im) = page_drawing(W, H, "", |doc| {
         let d = image_dict(
             W,

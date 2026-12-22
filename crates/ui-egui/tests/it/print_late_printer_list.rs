@@ -2,9 +2,9 @@
 //! the printer it names is the one the dialog already has.
 
 use crate::print::{harness, printer};
-use craft::print::ui::Destination;
-use pdfcraft_engine::print::{PAPERS, SizeMode};
-use pdfcraft_ui_egui::PrinterSetup;
+use waraq::print::ui::Destination;
+use pdfwaraq_engine::print::{PAPERS, SizeMode};
+use pdfwaraq_ui_egui::PrinterSetup;
 use serde_json::json;
 use std::sync::Arc;
 

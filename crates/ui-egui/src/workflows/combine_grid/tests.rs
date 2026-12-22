@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use craft::host::queue::Cancel;
-use craft::ui::primitives::textures::LoadedPicture;
+use waraq::host::queue::Cancel;
+use waraq::ui::primitives::textures::LoadedPicture;
 use web_time::Instant;
 
 use super::source::{self, OpenDocuments};

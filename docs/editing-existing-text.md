@@ -49,7 +49,7 @@ completes its subsets automatically, including new Chinese characters. When the 
 the complete program of a paragraph's font (not a subset) and its licence allows editable
 embedding, a character the font's encoding can't show is drawn with that same program. A
 character no available face has is refused with an error that names it, and a CJK character
-without a craft-fonts build says so. Replacement text takes the craft-fonts Japanese faces when
+without a waraq-fonts build says so. Replacement text takes the waraq-fonts Japanese faces when
 they can draw all of it, and the bundled Inter face (`assets/fonts`) for the Latin, Greek and
 Cyrillic letters they lack (Uzbek `қизил`, Kazakh `әже`): that face needs no build input, so
 these work in every build, the web one included. Choosing another face
@@ -63,10 +63,10 @@ shares a single copy of it. The Type 3 fonts generated for Japanese or Hebrew ch
 page's fonts lack are made anew by each edit; after an edit, those nothing on the page shows any
 more leave the page's resources, unless some content that could name them can't be read.
 Original subset bytes are
-preserved. Optional matching faces from `CRAFT_FONTS_DIR` can also complete source subsets;
+preserved. Optional matching faces from `WARAQ_FONTS_DIR` can also complete source subsets;
 this works only when that build input actually contains the full face. This change does not
 add a font binary or change the release font pin. Fonts shared by releases belong in
-`storytold/craft-fonts` under the repository's asset rules.
+`waraq-apps/waraq-fonts` under the repository's asset rules.
 
 With **Keep source fonts**, an upright single-style paragraph can combine its source font
 with a fallback even when the replacement has no explicit line break (#2750). Characters
@@ -77,7 +77,7 @@ turned, right-to-left and visual-order paths retain their selection rules. The s
 fallback grouping below remains independent of this single-style path.
 
 **Keep source fonts** retains the existing Thai family, weight and point size. For legacy
-THSarabunPSK subsets, PdfCraft reconstructs an editor-only Unicode cmap from the PDF's
+THSarabunPSK subsets, PDFWaraq reconstructs an editor-only Unicode cmap from the PDF's
 Unicode and CID-to-glyph maps. HarfRust uses the retained Thai positional glyphs, and the
 saved text refers to the original PDF font resources. Several subsets of the same exact
 face can supply Thai and punctuation glyphs, including a Thai run whose clusters are split
@@ -90,7 +90,7 @@ A source subset that lacks a needed contextual glyph produces an error asking fo
 complete original face or an explicit replacement. Cross-family replacement requires an
 explicit choice. The document-font menu offers **Noto Sans Thai**: pass its `text_fonts`
 resource (normally `builtin:thai`) as `text_edit.font_resource` or a range's `font_resource`. This replacement
-requires the optional craft-fonts Thai input and currently uses Regular. A matching Noto
+requires the optional waraq-fonts Thai input and currently uses Regular. A matching Noto
 subset can still be completed by that same bundled family when it is Regular and upright; a
 subset its name or descriptor marks bold or italic needs an explicit replacement.
 
@@ -176,7 +176,7 @@ word it would run into, and new words with nothing to replace take a neighbour.
 The whole phrase is redrawn for a change of formatting or a new line, and for a layer whose words
 would move without the ones before them. While the phrase is open, the editor still shows all of
 it in the layer's Helvetica. The cover is one flat colour, and the text uses the layer's Helvetica, not the scanned typeface.
-This applies to any invisible text (rendering mode 3), not just a PdfCraft OCR layer: editing
+This applies to any invisible text (rendering mode 3), not just a PDFWaraq OCR layer: editing
 invisible text, such as another OCR tool's layer, makes the rewritten paragraph visible over a
 painted cover in the sampled paper colour. Edit text also groups invisible text differently: its lines never
 merge into multi-line paragraphs, and words split at gaps of 0.6 em or more.

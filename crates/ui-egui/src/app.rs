@@ -4,7 +4,7 @@ use super::state::{OpenOutcome, OpenRequest, PendingRemoteLink};
 #[cfg(not(target_arch = "wasm32"))]
 use super::{APP_INFO, PendingDestination, PendingOpen, UPDATE_APP, open_worker, recovery};
 use super::{
-    CommentClip, DocId, DocView, PdfCraftApp, PrintDraft, PropsTab, RedactPrefs, RedactSearchDraft, Session, a11y_ui, actions_ui, canvas, chrome,
+    CommentClip, DocId, DocView, PdfWaraqApp, PrintDraft, PropsTab, RedactPrefs, RedactSearchDraft, Session, a11y_ui, actions_ui, canvas, chrome,
     combine_ui, comments, content_ui, dialogs, edit_text_ui, export_ui, fill_sign, i18n, measure_ui, object_ui, ocr_ui, ocr_verify, panes, persist,
     prepare, print_paper, print_ui, rename_ui, scan_clean_ui, scroll_speed, side_panels, sign_ui, stamps_ui, ui_scale, workflows,
 };
@@ -13,16 +13,16 @@ use std::hash::Hash;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft::host::queue::{JobQueue, QueueOptions};
-use craft::host::{Host, Wake};
-use craft::platform::autosave::Autosave;
+use waraq::host::queue::{JobQueue, QueueOptions};
+use waraq::host::{Host, Wake};
+use waraq::platform::autosave::Autosave;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::platform::autosave::RecoveryStore;
-use craft::platform::clipboard::Clipboard;
-use craft::platform::open::FileIntake;
-use craft::ui::runtime::env::{RootEnv, Scale, WheelSpeed};
+use waraq::platform::autosave::RecoveryStore;
+use waraq::platform::clipboard::Clipboard;
+use waraq::platform::open::FileIntake;
+use waraq::ui::runtime::env::{RootEnv, Scale, WheelSpeed};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::shell::embed;
+use waraq::ui::shell::embed;
 
 mod clipboard;
 mod commands;
@@ -51,19 +51,19 @@ pub(crate) use prefs::{MAX_AUTHOR_CHARS, date_text_for_pdf};
 
 /// Where the update check asks for the newest release, in place of GitHub (tests).
 #[cfg(not(target_arch = "wasm32"))]
-pub type UpdateSource = craft::update::updater::CheckSource;
+pub type UpdateSource = waraq::update::updater::CheckSource;
 
-/// The services [`PdfCraftApp::with_host`] builds the app over: the real ones from
+/// The services [`PdfWaraqApp::with_host`] builds the app over: the real ones from
 /// [`AppServices::system`], or a test's (`Wake::none()`, an inline watch).
 pub struct AppServices {
     wake: Wake,
     clipboard: Clipboard,
     recovery_dir: Option<PathBuf>,
     #[cfg(not(target_arch = "wasm32"))]
-    updater: craft::update::updater::Updater,
+    updater: waraq::update::updater::Updater,
     intake: FileIntake,
     #[cfg(not(target_arch = "wasm32"))]
-    watch: craft::platform::watch::FileWatch<DocId>,
+    watch: waraq::platform::watch::FileWatch<DocId>,
 }
 
 impl AppServices {
@@ -76,11 +76,11 @@ impl AppServices {
         recovery_dir: Option<PathBuf>,
         #[cfg(not(target_arch = "wasm32"))] update_source: Option<UpdateSource>,
         intake: FileIntake,
-        #[cfg(not(target_arch = "wasm32"))] watch: craft::platform::watch::FileWatch<DocId>,
+        #[cfg(not(target_arch = "wasm32"))] watch: waraq::platform::watch::FileWatch<DocId>,
     ) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         let updater = {
-            let updater = craft::update::updater::Updater::new(&UPDATE_APP, pdfcraft_engine::build_info::version().to_string());
+            let updater = waraq::update::updater::Updater::new(&UPDATE_APP, pdfwaraq_engine::build_info::version().to_string());
             match update_source {
                 Some(source) => updater.with_source(source),
                 None => updater,
@@ -99,9 +99,9 @@ impl AppServices {
     }
 
     /// These services with `updater` in place of the one over the update source: an updater
-    /// whose update has already installed (craft-update's `Updater::ready_for_tests`).
+    /// whose update has already installed (waraq-update's `Updater::ready_for_tests`).
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn with_updater(mut self, updater: craft::update::updater::Updater) -> Self {
+    pub fn with_updater(mut self, updater: waraq::update::updater::Updater) -> Self {
         self.updater = updater;
         self
     }
@@ -112,8 +112,8 @@ impl AppServices {
         let wake = wake_of(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let clipboard = Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
-            let watch = craft::platform::watch::FileWatch::new(wake.clone());
+            let clipboard = Clipboard::new(waraq::platform::clipboard::SystemClipboard::new());
+            let watch = waraq::platform::watch::FileWatch::new(wake.clone());
             Self::new(wake, clipboard, recovery::prepare_platform_recovery_dir(), None, intake, watch)
         }
         #[cfg(target_arch = "wasm32")]
@@ -134,13 +134,13 @@ fn queue<K: Clone + Eq + Hash + Send + 'static, R: Send + 'static>(host: &Host, 
     JobQueue::new(host.jobs_shared().clone(), wake.clone(), QueueOptions { name, ..QueueOptions::default() })
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The window's title and, on the web, the page's, from the active document (#3640). Done in
     /// `logic` too, which also runs while the window or browser tab is hidden: a document opened
     /// then (a `?file=` download finishing) still names the page an embedding host reads.
     fn sync_titles(&mut self, ctx: &egui::Context) {
         // The window shows the active document's name (or title, if it asks for that), with •
-        // while it has unsaved changes, as the other Craft apps write it (#3640). Unsaved means
+        // while it has unsaved changes, as the other Waraq apps write it (#3640). Unsaved means
         // what closing would ask about, so a draft not yet applied counts too.
         // In split view it names the main pane's document.
         let front = self.pane_front(panes::Place::Main);
@@ -148,7 +148,7 @@ impl PdfCraftApp {
         let mark = if dirty { " •" } else { "" };
         let titled = |name: Option<String>| {
             name.or_else(|| self.combine_showing().then(|| tl!("Combine files").to_owned()))
-                .map_or_else(|| "PdfCraft".to_owned(), |name| format!("{name}{mark} — PdfCraft"))
+                .map_or_else(|| "PDFWaraq".to_owned(), |name| format!("{name}{mark} — PDFWaraq"))
         };
         let title = titled(front.and_then(|i| crate::canvas::tab_label(self, i)));
         // The web page's title is what an embedding host reads to tell which file opened, so it
@@ -179,7 +179,7 @@ impl PdfCraftApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_intake(ctx: &egui::Context, intake: FileIntake) -> Self {
         let services = AppServices::system(ctx, intake);
-        let (files, panels) = craft::dialogs::service::FileService::new(services.wake.clone());
+        let (files, panels) = waraq::dialogs::service::FileService::new(services.wake.clone());
         // An agent's request in the open window reaches only the agent folders, also through the window's own saves.
         let files = crate::confined_files::ConfinedFiles::new(Arc::new(files));
         let host = Host::builder(APP_INFO).files(Arc::new(files)).i18n(i18n::host_catalogs()).build();
@@ -202,11 +202,11 @@ impl PdfCraftApp {
     pub(crate) fn for_unit_tests_on(host: Arc<Host>) -> Self {
         let services = AppServices::new(
             Wake::none(),
-            Clipboard::new(craft::platform::clipboard::SystemClipboard::new()),
+            Clipboard::new(waraq::platform::clipboard::SystemClipboard::new()),
             None,
             None,
             FileIntake::new(Wake::none()).0,
-            craft::platform::watch::FileWatch::new(Wake::none()).inline(),
+            waraq::platform::watch::FileWatch::new(Wake::none()).inline(),
         );
         Self::with_host(host, services)
     }
@@ -215,8 +215,8 @@ impl PdfCraftApp {
     /// with a system that opens no OS windows and the interface fonts of English.
     #[cfg(test)]
     pub(crate) fn install_runtime(ctx: &egui::Context) {
-        let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(craft::window::system::NoWindows));
-        craft::ui::shell::embed::install(ctx, spec, &crate::fonts::ui_fonts(i18n::Lang::EN)).expect("the runtime installs on a fresh context");
+        let spec = waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), Arc::new(waraq::window::system::NoWindows));
+        waraq::ui::shell::embed::install(ctx, spec, &crate::fonts::ui_fonts(i18n::Lang::EN)).expect("the runtime installs on a fresh context");
     }
 
     /// The app over `host` and `services`, with no document open: every queue runs on the host's
@@ -256,23 +256,23 @@ impl PdfCraftApp {
             // PLAN: assumed open_worker::queue(&Host, Wake) -> JobQueue<u64, ResultKind> (pdf-shell-w13).
             opens: open_worker::queue(&host, wake.clone()),
             #[cfg(not(target_arch = "wasm32"))]
-            named_destinations: queue(&host, &wake, "pdfcraft-destinations"),
+            named_destinations: queue(&host, &wake, "pdfwaraq-destinations"),
             #[cfg(not(target_arch = "wasm32"))]
             pending_destinations: Vec::new(),
-            pinned_jobs: queue(&host, &wake, "pdfcraft-pinned-folders"),
-            recent_check: persist::recent_check::RecentCheck::new(queue(&host, &wake, "pdfcraft-recent-check")),
-            text_copies: queue(&host, &wake, "pdfcraft-copy-text"),
+            pinned_jobs: queue(&host, &wake, "pdfwaraq-pinned-folders"),
+            recent_check: persist::recent_check::RecentCheck::new(queue(&host, &wake, "pdfwaraq-recent-check")),
+            text_copies: queue(&host, &wake, "pdfwaraq-copy-text"),
             text_copies_inline: cfg!(target_arch = "wasm32"),
-            reveal_jobs: queue(&host, &wake, "pdfcraft-reveal"),
-            ocr_runs: queue(&host, &wake, "pdfcraft-ocr"),
-            ocr_batches: queue(&host, &wake, "pdfcraft-ocr-files"),
-            verify_jobs: queue(&host, &wake, "pdfcraft-ocr-verify"),
-            action_jobs: queue(&host, &wake, "pdfcraft-actions"),
-            space_audit_jobs: queue(&host, &wake, "pdfcraft-space-audit"),
-            optimize_jobs: queue(&host, &wake, "pdfcraft-optimize"),
-            scan_cleans: queue(&host, &wake, "pdfcraft-scan-clean"),
-            export_jobs: queue(&host, &wake, "pdfcraft-export"),
-            font_scan: queue(&host, &wake, "pdfcraft-font-scan"),
+            reveal_jobs: queue(&host, &wake, "pdfwaraq-reveal"),
+            ocr_runs: queue(&host, &wake, "pdfwaraq-ocr"),
+            ocr_batches: queue(&host, &wake, "pdfwaraq-ocr-files"),
+            verify_jobs: queue(&host, &wake, "pdfwaraq-ocr-verify"),
+            action_jobs: queue(&host, &wake, "pdfwaraq-actions"),
+            space_audit_jobs: queue(&host, &wake, "pdfwaraq-space-audit"),
+            optimize_jobs: queue(&host, &wake, "pdfwaraq-optimize"),
+            scan_cleans: queue(&host, &wake, "pdfwaraq-scan-clean"),
+            export_jobs: queue(&host, &wake, "pdfwaraq-export"),
+            font_scan: queue(&host, &wake, "pdfwaraq-font-scan"),
             print_tasks: print_ui::PrintTasks::new(host.jobs_shared().clone(), wake.clone()),
             host,
             host_date_language: None,
@@ -282,16 +282,16 @@ impl PdfCraftApp {
             #[cfg(not(target_arch = "wasm32"))]
             file_panels: None,
             settings: None,
-            dialogs: craft::ui::dialog::DialogHost::new(),
+            dialogs: waraq::ui::dialog::DialogHost::new(),
             prompts: Default::default(),
             preferences: None,
             shortcuts: None,
             panes: Default::default(),
-            dock: std::sync::Arc::new(side_panels::default_workspace(craft::behavior::DockSide::End)),
+            dock: std::sync::Arc::new(side_panels::default_workspace(waraq::behavior::DockSide::End)),
             dock_specs: Default::default(),
             dock_shown: Default::default(),
             command_states: Default::default(),
-            rail_side: craft::behavior::DockSide::End,
+            rail_side: waraq::behavior::DockSide::End,
             rail_controls_top: false,
             session: Session::new(),
             status_captions_lang: None,
@@ -337,14 +337,14 @@ impl PdfCraftApp {
             colour_picks: Default::default(),
             hotbar: Default::default(),
             // A fresh install follows the desktop's appearance (#1248); saved settings override.
-            theme_preference: craft::theme::ModeChoice::System,
-            suite: craft::theme_store::SuiteClient::memory(),
+            theme_preference: waraq::theme::ModeChoice::System,
+            suite: waraq::theme_store::SuiteClient::memory(),
             reading_colors: Default::default(),
             show_page_edge_shadows: true,
             show_rulers: false,
             scroll_speed: scroll_speed::ScrollSpeed::default(),
             invert_middle_drag: false,
-            animation_effects: craft::theme::MotionChoice::System,
+            animation_effects: waraq::theme::MotionChoice::System,
             full_screen_escape_exits: true,
             full_screen_fill: true,
             language: i18n::AUTO.to_string(),
@@ -362,7 +362,7 @@ impl PdfCraftApp {
             fill_text_color: [0.0; 3],
             fill_text_border: 0.0,
             fill_text_border_color: None,
-            fill_text_border_shape: pdfcraft_engine::BorderShape::Rectangle,
+            fill_text_border_shape: pdfwaraq_engine::BorderShape::Rectangle,
             fill_text_default: fill_sign::TextBorder::NONE,
             #[cfg(not(target_arch = "wasm32"))]
             updater,
@@ -381,8 +381,8 @@ impl PdfCraftApp {
             all_tools_tab: (None, false),
             recent: Vec::new(),
             recent_limit: crate::RECENT_FILES_DEFAULT,
-            recent_view: craft::ui::shell::RecentView::List,
-            recent_sort: craft::ui::shell::RecentSort::Opened,
+            recent_view: waraq::ui::shell::RecentView::List,
+            recent_sort: waraq::ui::shell::RecentSort::Opened,
             reopen_last_session: false,
             restore_last_view: true,
             last_views: Vec::new(),
@@ -433,7 +433,7 @@ impl PdfCraftApp {
             script_shown: None,
             posted_notices: Vec::new(),
             last_edit_refusal: None,
-            notices: craft::ui::notices::NoticeCenter::new(),
+            notices: waraq::ui::notices::NoticeCenter::new(),
             progress_requests: Vec::new(),
             progress_cards: Default::default(),
             password_prompt: None,
@@ -605,10 +605,10 @@ impl PdfCraftApp {
     /// The app's root values for this frame: appearance mode, motion, interface scale and the
     /// interface language's direction. The one place the app's `RootEnv` is built.
     pub(crate) fn root_env(&self, ctx: &egui::Context) -> RootEnv {
-        static SIZES: std::sync::OnceLock<Arc<craft::theme::AppSizes>> = std::sync::OnceLock::new();
+        static SIZES: std::sync::OnceLock<Arc<waraq::theme::AppSizes>> = std::sync::OnceLock::new();
         let sizes = SIZES.get_or_init(|| {
-            let mut sizes = craft::theme::AppSizes::default();
-            // PdfCraft's shapes and sizes from before the framework port (v0.22.0's `theme.rs`), over the
+            let mut sizes = waraq::theme::AppSizes::default();
+            // PDFWaraq's shapes and sizes from before the framework port (v0.22.0's `theme.rs`), over the
             // framework's Comfortable set: buttons with 6-point corners rather than pills, windows with 10-point
             // corners, 13-point button labels, 11-point small text and 8 points between neighbouring controls.
             // They go in the Comfortable section only, so Compact keeps the framework's own tighter set.
@@ -621,44 +621,44 @@ impl PdfCraftApp {
                 ("typography.caption.size", 11.0),
                 ("space.gap.item", 8.0),
             ] {
-                sizes.comfortable.insert(path.into(), craft::theme::SizeValue::Number(value));
+                sizes.comfortable.insert(path.into(), waraq::theme::SizeValue::Number(value));
             }
             Arc::new(sizes)
         });
         let lang = i18n::Lang::from_pref(&self.language);
-        let direction = if lang.rtl() { craft_i18n::Direction::Rtl } else { craft_i18n::Direction::Ltr };
-        let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
+        let direction = if lang.rtl() { waraq_i18n::Direction::Rtl } else { waraq_i18n::Direction::Ltr };
+        let system = waraq::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let native = ctx.native_pixels_per_point().unwrap_or(1.0);
         let mut root = RootEnv::new()
             .mode(self.theme_preference)
-            .density(craft::theme::Size::Comfortable)
+            .density(waraq::theme::Size::Comfortable)
             .direction(direction)
             .scale(Scale::new(crate::ui_scale::zoom(self.ui_scale, system, native)))
             // Wheel notches scale through the canvas's wheel line; touchpad points through this gain (#1904).
             .wheel_speed(WheelSpeed::new(1.0, self.scroll_speed.touchpad_gain()));
-        if let Ok(theme) = craft::theme::ThemeId::parse("craft.graphite") {
+        if let Ok(theme) = waraq::theme::ThemeId::parse("waraq.graphite") {
             root.set_theme(theme);
         }
         root.sizes = Arc::clone(sizes);
         // Windows caption buttons and the free title band keep the normal arrow while remaining draggable.
         #[cfg(windows)]
-        root.values.set(craft::ui::contract::MoveBandCursor::Arrow);
+        root.values.set(waraq::ui::contract::MoveBandCursor::Arrow);
         // Every parameter dialog lays out as a document dialog: inline captions, shaded groups, buttons across the foot.
-        root.values.set(craft::ui::patterns::form_dialogs::DialogLayout(craft::ui::patterns::form_dialogs::ParamLayout::Document));
-        // PdfCraft's looks, opt-in over the framework's defaults: the filled dropdown triangle, shrinking document
+        root.values.set(waraq::ui::patterns::form_dialogs::DialogLayout(waraq::ui::patterns::form_dialogs::ParamLayout::Document));
+        // PDFWaraq's looks, opt-in over the framework's defaults: the filled dropdown triangle, shrinking document
         // tabs with the modified dot, quiet (ghost) Cancel and Don't Save, the theme's page insets and the note
         // pop-up's flat Reply button.
         root.values
-            .set(craft::ui::controls::disclosure::DropdownArrow::Triangle)
-            .set(craft::ui::tabs::DocumentTabLook::Shrinking)
-            .set(craft::ui::sections::DialogButtonLook::Quiet)
-            .set(craft::pages::ui::PageInsets::Theme)
-            .set(craft::review::ui::thread::NoteReplyLook::Flat);
+            .set(waraq::ui::controls::disclosure::DropdownArrow::Triangle)
+            .set(waraq::ui::tabs::DocumentTabLook::Shrinking)
+            .set(waraq::ui::sections::DialogButtonLook::Quiet)
+            .set(waraq::pages::ui::PageInsets::Theme)
+            .set(waraq::review::ui::thread::NoteReplyLook::Flat);
         root.motion = self.animation_effects;
         // Today is the session's day, the one its date formats and Fill & Sign's Date tool use: the calendars ring it
         // and pick it.
         let (year, month, day) = self.session.today();
-        match craft_i18n::CalendarDate::new(year, u8::try_from(month).unwrap_or(0), u8::try_from(day).unwrap_or(0)) {
+        match waraq_i18n::CalendarDate::new(year, u8::try_from(month).unwrap_or(0), u8::try_from(day).unwrap_or(0)) {
             Some(today) => root.today(today),
             None => root,
         }
@@ -685,7 +685,7 @@ impl PdfCraftApp {
     pub(crate) fn modal_open(&self) -> bool {
         // Dialogs other than the full-screen prompt (which leaves the menus on) and the startup recovery offer.
         let fs_open = self.prompts.full_screen.is_some_and(|(id, _)| self.dialogs.open_dialogs().iter().any(|d| d.id == id));
-        self.dialogs.open_dialogs().len() > usize::from(fs_open) + usize::from(self.dialogs.is_open::<craft::ui::dialog::RecoveryDialog>())
+        self.dialogs.open_dialogs().len() > usize::from(fs_open) + usize::from(self.dialogs.is_open::<waraq::ui::dialog::RecoveryDialog>())
             || self.password_prompt.is_some()
             || self.unlock_prompt.is_some()
             || self.pending_link.is_some()
@@ -704,7 +704,7 @@ impl PdfCraftApp {
 
     /// Show `msg` as a notice.
     pub fn notify(&mut self, msg: impl Into<String>) {
-        self.posted_notices.push(craft::ui::notices::PostedNotice::new(msg));
+        self.posted_notices.push(waraq::ui::notices::PostedNotice::new(msg));
     }
 
     /// Notify with a static message in the UI language.
@@ -750,12 +750,12 @@ impl PdfCraftApp {
 
     /// Pin a tool group to Home. Returns true if newly pinned.
     pub fn pin_tool(&mut self, id: &str) -> bool {
-        if pdfcraft_engine::catalog::group(id).is_none() {
+        if pdfwaraq_engine::catalog::group(id).is_none() {
             return false;
         }
         if !self.is_tool_pinned(id) {
             self.pinned_tools.push(id.to_string());
-            if let Some(g) = pdfcraft_engine::catalog::group(id) {
+            if let Some(g) = pdfwaraq_engine::catalog::group(id) {
                 self.notify_fmt("Pinned {tool} to Home", &[("tool", tl!(g.label))]);
             }
             return true;
@@ -767,7 +767,7 @@ impl PdfCraftApp {
     pub fn unpin_tool(&mut self, id: &str) {
         if let Some(pos) = self.pinned_tools.iter().position(|t| t == id) {
             self.pinned_tools.remove(pos);
-            if let Some(g) = pdfcraft_engine::catalog::group(id) {
+            if let Some(g) = pdfwaraq_engine::catalog::group(id) {
                 self.notify_fmt("Unpinned {tool} from Home", &[("tool", tl!(g.label))]);
             }
         }
@@ -784,7 +784,7 @@ impl PdfCraftApp {
     }
 }
 
-impl eframe::App for PdfCraftApp {
+impl eframe::App for PdfWaraqApp {
     /// The runtime's fired commands and this frame's root values, before egui reads the input.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // The commands the keys and clicks an agent queued fire here, held to its folders.
@@ -847,12 +847,12 @@ impl eframe::App for PdfCraftApp {
         if !self.frame_panicked
             && let Some(start) = self.startup_time.take()
         {
-            log::info!(target: "pdfcraft::startup", "+{} ms: first UI pass finished", start.elapsed().as_millis());
+            log::info!(target: "pdfwaraq::startup", "+{} ms: first UI pass finished", start.elapsed().as_millis());
         }
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     fn logic_unguarded(&mut self, ctx: &egui::Context) {
         #[cfg(test)]
         self.injected_panic(crate::frame_guard::FramePart::Logic);
@@ -868,7 +868,7 @@ impl PdfCraftApp {
         self.apply_status_captions(lang);
         // Form date fields name months in the date language (Preferences ▸ Date format), which
         // follows the interface language until one is picked (#5303).
-        pdfcraft_engine::dates::use_form_date_language(self.session.date_language().unwrap_or(lang.code()));
+        pdfwaraq_engine::dates::use_form_date_language(self.session.date_language().unwrap_or(lang.code()));
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.poll_pending_opens(ctx);
@@ -886,7 +886,7 @@ impl PdfCraftApp {
         // The picks first: a file the user picked opens ahead of a startup file that arrived with it, which then waits
         // for that open and goes to a background tab.
         self.process_picks(ctx);
-        // PLAN: assumed PdfCraftApp::open_intake(&mut self, &egui::Context), which opens what the intake holds (pdf-shell-w13).
+        // PLAN: assumed PdfWaraqApp::open_intake(&mut self, &egui::Context), which opens what the intake holds (pdf-shell-w13).
         self.open_intake(ctx);
         self.present_portfolios(ctx);
         self.script_tick(ctx);
@@ -904,7 +904,7 @@ impl PdfCraftApp {
         }
         // The browser asks before a reload or a tab close loses that work.
         #[cfg(target_arch = "wasm32")]
-        craft::quit::web::hold_leave(self.work_at_risk());
+        waraq::quit::web::hold_leave(self.work_at_risk());
         self.poll_print();
         // Scrolling and group-drag previews are transient: never resume after changing tabs,
         // opening a modal/palette, or returning to a window that lost focus.
@@ -970,7 +970,7 @@ impl PdfCraftApp {
         // The accessible window takes the same name, so a screen reader (AT-SPI on Linux, UIA on
         // Windows) can tell it apart (#4614). egui builds the root node afresh every pass.
         ctx.accesskit_node_builder(egui::accesskit_root_id(), |root| root.set_label(self.window_title.as_str()));
-        // PLAN: assumed chrome::shell(&mut PdfCraftApp, &mut egui::Ui), the AppShell pass: menu bar, tab strip, mode bar, window edges and captions (pdf-chrome-w10).
+        // PLAN: assumed chrome::shell(&mut PdfWaraqApp, &mut egui::Ui), the AppShell pass: menu bar, tab strip, mode bar, window edges and captions (pdf-chrome-w10).
         // The shell's body is the dock, whose document panel draws the page area or what takes its place
         // (`side_panels::document_view`).
         chrome::shell(self, ui);

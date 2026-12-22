@@ -1,9 +1,9 @@
 use super::bridge::{self, PageMap};
 use super::*;
-use craft::behavior::kurbo::{Point, Vec2};
-use craft::pages::ui::PlacedPage;
-use craft::review::annotate::{AnnotationEdit, pick_at};
-use craft::review::{AnnotationId, ThreadId};
+use waraq::behavior::kurbo::{Point, Vec2};
+use waraq::pages::ui::PlacedPage;
+use waraq::review::annotate::{AnnotationEdit, pick_at};
+use waraq::review::{AnnotationId, ThreadId};
 
 /// The screen size, in points, of a comment marker's icon.
 const ICON_POINTS: f32 = 12.0;
@@ -25,13 +25,13 @@ fn placed_page(xf: &PageXform, zoom: f64) -> PlacedPage {
 /// The page map the app feeds `bridge` for `placed` pages shown turned `rotation` degrees, in a canvas view whose
 /// document space is neither the screen nor the page's units, as the page view's is not.
 fn page_map<'a>(placed: &'a [PlacedPage], info: &'a DocInfo, rotation: u16) -> PageMap<'a> {
-    let view = craft::behavior::CanvasView::new(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 800.0)), Point::new(250.0, 300.0), 0.75);
+    let view = waraq::behavior::CanvasView::new(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 800.0)), Point::new(250.0, 300.0), 0.75);
     PageMap::new(info, placed, rotation, view)
 }
 
 /// A rectangle in page units of `page` on screen, through the page map, for comparing a marker with the page's
 /// screen rectangle.
-fn screen(map: &PageMap<'_>, page: usize, r: craft::behavior::kurbo::Rect) -> Rect {
+fn screen(map: &PageMap<'_>, page: usize, r: waraq::behavior::kurbo::Rect) -> Rect {
     let corner = |x, y| map.to_screen(page, Point::new(x, y)).expect("the page is placed");
     Rect::from_two_pos(corner(r.x0, r.y0), corner(r.x1, r.y1))
 }
@@ -148,7 +148,7 @@ fn a_kept_comment_is_found_where_a_delete_moved_it() {
     assert_eq!(view.panel.editing, None, "the editor closes with the reply it was open on");
 }
 
-use pdfcraft_render::TextGlyph;
+use pdfwaraq_render::TextGlyph;
 
 /// One glyph per character, `w` points wide, on a line of `em`-point text whose baseline is at `y`, drawn
 /// along `direction` (a unit vector in view space, y down).
@@ -273,7 +273,7 @@ fn away_from_upright_horizontal_text_the_caret_stays_at_the_click() {
 fn recent_custom_colours_dedupe_cap_and_skip_swatches() {
     use super::SWATCHES;
     use super::colours::{RecentColours, to_srgba};
-    use craft::theme::Srgba;
+    use waraq::theme::Srgba;
     let same = |a: &Srgba, b: [f64; 3]| {
         let b = to_srgba(b);
         (a.r - b.r).abs() < 1e-3 && (a.g - b.g).abs() < 1e-3 && (a.b - b.b).abs() < 1e-3
@@ -306,9 +306,9 @@ fn tools_round_trip_through_their_commands() {
     let supplied = super::annotate_icons();
     for t in ALL {
         assert_eq!(CommentTool::from_command(t.command()), Some(t));
-        assert!(pdfcraft_engine::commands::command(t.command()).is_some(), "{} is registered", t.command());
-        let icon = supplied.icon(craft::review::ui::annotate::AnnotateCommand::of(t.tool())).expect("the app names every tool's icon");
-        assert!(craft::ui::primitives::has_icon(&craft::behavior::IconId::from(std::borrow::Cow::Owned(icon.to_string()))), "icon {icon}");
+        assert!(pdfwaraq_engine::commands::command(t.command()).is_some(), "{} is registered", t.command());
+        let icon = supplied.icon(waraq::review::ui::annotate::AnnotateCommand::of(t.tool())).expect("the app names every tool's icon");
+        assert!(waraq::ui::primitives::has_icon(&waraq::behavior::IconId::from(std::borrow::Cow::Owned(icon.to_string()))), "icon {icon}");
         assert!(GROUPS[t.group()].contains(&t));
     }
 }
@@ -322,14 +322,14 @@ fn an_arrow_is_created_as_a_line_with_an_open_arrow_end() {
     let xf = PageXform { rect: Rect::from_min_size(Pos2::ZERO, vec2(300.0, 400.0)), rot: 0, pw: 300.0, ph: 400.0 };
     let placed = [placed_page(&xf, 1.0)];
     let map = page_map(&placed, &info, 0);
-    let mut view = DocView::new(pdfcraft_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
+    let mut view = DocView::new(pdfwaraq_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
     let prefs = CommentPrefs::default();
     let mut created = |kind| {
-        let drawn = craft::review::Annotation {
+        let drawn = waraq::review::Annotation {
             id: bridge::id_of(0, 0),
             page: 0,
             kind,
-            rect: craft::behavior::kurbo::Rect::new(10.0, 10.0, 60.0, 10.0),
+            rect: waraq::behavior::kurbo::Rect::new(10.0, 10.0, 60.0, 10.0),
             points: vec![Point::new(10.0, 10.0), Point::new(60.0, 10.0)],
             strokes: Vec::new(),
             color: [255, 0, 0],
@@ -343,15 +343,15 @@ fn an_arrow_is_created_as_a_line_with_an_open_arrow_end() {
         bridge::edit(AnnotationEdit::Create(drawn), &map, &mut view.session.comments, &info, &prefs)
     };
     assert!(matches!(
-        created(craft::review::AnnotationKind::Arrow),
-        Some(Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
+        created(waraq::review::AnnotationKind::Arrow),
+        Some(Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
             shape: Shape::Line { start: LineEnding::None, end: LineEnding::OpenArrow, .. },
             ..
         }))
     ));
     assert!(matches!(
-        created(craft::review::AnnotationKind::Line),
-        Some(Edit::AddAnnotation(pdfcraft_engine::NewAnnotation { shape: Shape::Line { end: LineEnding::None, .. }, .. }))
+        created(waraq::review::AnnotationKind::Line),
+        Some(Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation { shape: Shape::Line { end: LineEnding::None, .. }, .. }))
     ));
 }
 
@@ -452,7 +452,7 @@ fn stale_comment_state_is_cleared_and_delete_never_hits_non_comment_slots() {
     let thread = |index: usize| ThreadId(bridge::id_of(0, index).0);
     let composer =
         |index: usize, text: &str| Composer { page: 0, at: [10.0, 10.0], kind: ComposerKind::Edit(index), text: text.into(), focus: false };
-    let mut view = DocView::new(pdfcraft_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
+    let mut view = DocView::new(pdfwaraq_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
     view.session.comments.select_only((0, 2));
     view.session.comments.panel.editing = Some((thread(2), 0, "draft".into()));
 
@@ -495,7 +495,7 @@ fn an_unnamed_shift_clears_state_for_the_old_index() {
     let annot = |index: usize| Annotation { page: 0, index, rect: [10.0, 10.0, 30.0, 30.0], ..annotation("Text", None, false) };
     let page = || PageInfo { width: 300.0, height: 400.0, label: String::new(), crop: [0.0, 0.0, 300.0, 400.0], rotation: 0 };
     let info = DocInfo { pages: vec![page(), page()], annotations: vec![annot(1), annot(2)], ..Default::default() };
-    let mut view = DocView::new(pdfcraft_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
+    let mut view = DocView::new(pdfwaraq_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
     view.session.comments.select_only((0, 1));
     view.session.comments.panel.editing = Some((ThreadId(bridge::id_of(0, 1).0), 0, "the first note".into()));
     view.session.comments.composer =
@@ -559,7 +559,7 @@ fn the_hover_outline_goes_round_what_a_press_would_take() {
     let prefs = CommentPrefs::default();
     let placed = [placed_page(&xf, 1.0)];
     let map = page_map(&placed, &info, 0);
-    let mut view = DocView::new(pdfcraft_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
+    let mut view = DocView::new(pdfwaraq_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
     let tolerance = map.doc_len(SLOP);
     let side = icon_side(&map);
     let over = Point::new(100.0, 100.0);
@@ -602,7 +602,7 @@ fn an_annotation_round_trips_through_the_page_map_on_turned_and_zoomed_pages() {
             let back = map.to_user(0, map.to_doc(0, user));
             assert!((back[0] - user[0]).abs() < 1e-6 && (back[1] - user[1]).abs() < 1e-6, "{case}: {user:?} came back as {back:?}");
         }
-        let mut view = DocView::new(pdfcraft_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
+        let mut view = DocView::new(pdfwaraq_engine::DocId(1), &info, crate::canvas::ViewDefaults::default(), false);
         let delta = Vec2::new(1.0, 0.0);
         let moved = bridge::edit(
             AnnotationEdit::Move { ids: vec![bridge::id_of(0, 0)], delta },
@@ -644,7 +644,7 @@ fn the_oval_preview_is_stroked_inside_the_dragged_box() {
     let points = vec![[50.0, 50.0], [150.0, 120.0]];
     let released = super::state::Settling { page: 0, tool: CommentTool::Oval, points: points.clone(), since: 0.0, committed: false };
     let oval = super::overlay::settling_annotation(&released, &prefs, bridge::id_of(0, 0), &map).expect("the oval preview");
-    let dragged = craft::behavior::kurbo::Rect::from_points(map.to_doc(0, points[0]), map.to_doc(0, points[1]));
+    let dragged = waraq::behavior::kurbo::Rect::from_points(map.to_doc(0, points[0]), map.to_doc(0, points[1]));
     let half = oval.stroke_width / 2.0;
     let outer = oval.rect.inflate(half, half);
     assert!(half > 0.0);

@@ -126,20 +126,20 @@ fn header_size(data: &[u8]) -> Option<(u32, u32)> {
             (w > 0 && h > 0).then_some((w, h))
         }
         // The decoders read only the headers (TIFF: the first IFD) until asked for pixels.
-        Kind::Bmp => craft_image_codecs::probe_size(&bmp_with_pixel_offset(data)).ok().filter(|&(w, h)| w > 0 && h > 0),
+        Kind::Bmp => waraq_image_codecs::probe_size(&bmp_with_pixel_offset(data)).ok().filter(|&(w, h)| w > 0 && h > 0),
         Kind::Tiff => {
-            let info = craft_image_codecs::tiff_info(data).ok()?;
+            let info = waraq_image_codecs::tiff_info(data).ok()?;
             let page = info.default_page().and_then(|i| info.pages.get(i))?;
             // Shown turned a quarter: the size viewers show is the stored one swapped.
-            let turned = (5..=8).contains(&craft_image_codecs::tiff_orientation(data));
+            let turned = (5..=8).contains(&waraq_image_codecs::tiff_orientation(data));
             let (w, h) = if turned { (page.height, page.width) } else { (page.width, page.height) };
             (w > 0 && h > 0).then_some((w, h))
         }
     }
 }
 
-fn decode_limits() -> craft_image_codecs::Limits {
-    craft_image_codecs::Limits { max_width: MAX_SIDE, max_height: MAX_SIDE, max_pixels: MAX_PIXELS, max_alloc: MAX_PIXELS * 4 }
+fn decode_limits() -> waraq_image_codecs::Limits {
+    waraq_image_codecs::Limits { max_width: MAX_SIDE, max_height: MAX_SIDE, max_pixels: MAX_PIXELS, max_alloc: MAX_PIXELS * 4 }
 }
 
 /// Samples ready for an image XObject.
@@ -169,9 +169,9 @@ pub fn decode(data: &[u8]) -> Result<Decoded, String> {
     }
     match kind(data) {
         Some(Kind::Png) => {
-            let opts = craft_image_codecs::DecodeOptions { keep_orientation: true, limits: decode_limits() };
-            let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, data, &opts).map_err(|e| match e {
-                craft_image_codecs::CodecError::LimitExceeded(_) => too_big(),
+            let opts = waraq_image_codecs::DecodeOptions { keep_orientation: true, limits: decode_limits() };
+            let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, data, &opts).map_err(|e| match e {
+                waraq_image_codecs::CodecError::LimitExceeded(_) => too_big(),
                 other => bad(other.to_string()),
             })?;
             let (fw, fh) = (img.width(), img.height());
@@ -179,10 +179,10 @@ pub fn decode(data: &[u8]) -> Result<Decoded, String> {
                 return Err(too_big());
             }
             let (channels, color_space) = match img.layout() {
-                craft_image_codecs::ChannelLayout::Gray => (1, "DeviceGray"),
-                craft_image_codecs::ChannelLayout::GrayA => (2, "DeviceGray"),
-                craft_image_codecs::ChannelLayout::Rgb => (3, "DeviceRGB"),
-                craft_image_codecs::ChannelLayout::Rgba => (4, "DeviceRGB"),
+                waraq_image_codecs::ChannelLayout::Gray => (1, "DeviceGray"),
+                waraq_image_codecs::ChannelLayout::GrayA => (2, "DeviceGray"),
+                waraq_image_codecs::ChannelLayout::Rgb => (3, "DeviceRGB"),
+                waraq_image_codecs::ChannelLayout::Rgba => (4, "DeviceRGB"),
                 _ => return Err(bad("unexpected PNG colour layout".into())),
             };
             let samples: std::borrow::Cow<'_, [u8]> = if let Some(u8s) = img.as_u8() {
@@ -207,14 +207,14 @@ pub fn decode(data: &[u8]) -> Result<Decoded, String> {
         }
         Some(k @ (Kind::Gif | Kind::Bmp | Kind::Tiff)) => {
             let format = match k {
-                Kind::Gif => craft_image_codecs::Format::Gif,
-                Kind::Bmp => craft_image_codecs::Format::Bmp,
-                _ => craft_image_codecs::Format::Tiff,
+                Kind::Gif => waraq_image_codecs::Format::Gif,
+                Kind::Bmp => waraq_image_codecs::Format::Bmp,
+                _ => waraq_image_codecs::Format::Tiff,
             };
             let data = if k == Kind::Bmp { bmp_with_pixel_offset(data) } else { std::borrow::Cow::Borrowed(data) };
-            let opts = craft_image_codecs::DecodeOptions { keep_orientation: false, limits: decode_limits() };
-            let img = craft_image_codecs::decode_as_with(format, &data, &opts).map_err(|e| match e {
-                craft_image_codecs::CodecError::LimitExceeded(_) => too_big(),
+            let opts = waraq_image_codecs::DecodeOptions { keep_orientation: false, limits: decode_limits() };
+            let img = waraq_image_codecs::decode_as_with(format, &data, &opts).map_err(|e| match e {
+                waraq_image_codecs::CodecError::LimitExceeded(_) => too_big(),
                 other => bad(other.to_string()),
             })?;
             let raw = img.to_rgba8();

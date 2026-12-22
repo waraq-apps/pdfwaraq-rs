@@ -1,4 +1,4 @@
-use pdfcraft_render::{PageText, TextGlyph, text::fold_case};
+use pdfwaraq_render::{PageText, TextGlyph, text::fold_case};
 use std::ops::Range;
 
 fn page(parts: &[&str]) -> PageText {
@@ -419,7 +419,7 @@ fn laid_out(lines: &[(f32, f32, &str)], size: f32) -> PageText {
             });
         }
     }
-    pdfcraft_render::text::layout(glyphs)
+    pdfwaraq_render::text::layout(glyphs)
 }
 
 #[test]
@@ -442,7 +442,7 @@ fn a_chinese_or_japanese_word_divided_by_a_line_end_is_found_on_both_lines() {
 /// search reads one.
 #[test]
 fn the_query_of_copied_lines_finds_the_copied_text() {
-    use pdfcraft_render::text::query_of_lines;
+    use pdfwaraq_render::text::query_of_lines;
     let text = laid_out(&[(10.0, 10.0, "装置の検知"), (10.0, 25.0, "機構です"), (10.0, 40.0, "abc"), (10.0, 55.0, "def")], 10.0);
     let copied = text.text_of(0..text.glyphs.len());
     assert_eq!(query_of_lines(&copied), "装置の検知機構です abc def");
@@ -754,7 +754,7 @@ fn pdf(objects: &[String]) -> Vec<u8> {
 /// column to the head of the left one.
 #[test]
 fn a_word_divided_between_vertical_columns_of_a_page_is_found_in_both() {
-    use pdfcraft_render::{PageRenderer, RenderConfig, RenderRequest, RequestKind};
+    use pdfwaraq_render::{PageRenderer, RenderConfig, RenderRequest, RequestKind};
     let chars: Vec<char> = "装置の検知機構です".chars().collect();
     let pairs: String = (1u32..).zip(&chars).map(|(code, c)| format!("<{code:04X}> <{:04X}> ", *c as u32)).collect();
     let to_unicode = format!(

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::{Edit, ScaleMode, ScaleOrientation, ScaleRequest, Session, SharedMeasures};
-use pdfcraft_cos::{Document, ObjRef, Object};
+use pdfwaraq_cos::{Document, ObjRef, Object};
 
 /// Two 300×600 pages sharing scale 5 (1 pt = 1 ft), the second also using 6 (1 pt = 2 ft).
 fn two_pages() -> Vec<u8> {
@@ -46,7 +46,7 @@ fn halve(shared: SharedMeasures) -> ScaleRequest {
 /// The scale each page's first viewport uses, and its `/X` factor, in the saved file.
 fn scales(s: &Session, id: crate::DocId) -> Vec<(Object, f64)> {
     let doc = Document::open(Arc::clone(&s.get(id).unwrap().bytes)).unwrap();
-    let pages = pdfcraft_organize::pages(&doc).unwrap();
+    let pages = pdfwaraq_organize::pages(&doc).unwrap();
     pages
         .iter()
         .map(|p| {

@@ -576,7 +576,7 @@ fn function_limits_public_construction_work_and_depth() {
     for _ in 0..2 {
         over = format!("<< /FunctionType 3 /Domain [0 1] /Functions [{over}] /Bounds [] /Encode [0 1] >>");
     }
-    // `craft-libs` hayro-syntax caps direct container nesting at 64 levels.
+    // `waraq-libs` hayro-syntax caps direct container nesting at 64 levels.
     assert!(Object::from_bytes(over.as_bytes()).is_none(), "the parser refuses direct nesting past its cap");
 
     // One root plus 10,000 leaves is one node past the common budget. This input remains
@@ -1142,8 +1142,8 @@ fn a_reference_to_a_reference_is_what_it_names() {
 
     let chain = "6 0 obj 1 endobj 7 0 obj 6 0 R endobj 8 0 obj 7 0 R endobj";
     assert_eq!(draw(file("[8 0 R 0]", chain)), grey, "stored on their own");
-    let doc = pdfcraft_cos::Document::open(Arc::new(file("[8 0 R 0]", chain))).unwrap();
-    let packed = pdfcraft_cos::write_full(&doc, &pdfcraft_cos::SaveOptions::default()).unwrap();
+    let doc = pdfwaraq_cos::Document::open(Arc::new(file("[8 0 R 0]", chain))).unwrap();
+    let packed = pdfwaraq_cos::write_full(&doc, &pdfwaraq_cos::SaveOptions::default()).unwrap();
     assert!(packed.windows(7).any(|w| w == b"/ObjStm"), "the save packs them");
     assert_eq!(draw(packed), grey, "stored in an object stream");
     assert_eq!(draw(file("9 0 R", "9 0 obj 10 0 R endobj 10 0 obj [1 0] endobj")), grey, "not only numbers");
@@ -2515,7 +2515,7 @@ fn no_rotate_notes_stay_upright_at_their_corner_on_rotated_pages() {
             "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
             format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 140] /Rotate {rotation} /Annots [4 0 R 5 0 R] >>"),
-            // NoRotate (and Print), as PdfCraft and Acrobat save notes.
+            // NoRotate (and Print), as PDFWaraq and Acrobat save notes.
             "<< /Type /Annot /Subtype /Text /F 20 /Rect [40 50 70 70] /AP << /N 6 0 R >> >>".to_string(),
             // The same appearance without the flag.
             "<< /Type /Annot /Subtype /Text /F 4 /Rect [120 50 150 70] /AP << /N 6 0 R >> >>".to_string(),
@@ -2648,7 +2648,7 @@ trailer << /Root 1 0 R >>
 
 /// A Highlight annotation without an appearance stream (common in older and generated files)
 /// was not drawn at all. Vendored hayro-interpret patch: its /QuadPoints are filled with /C at
-/// /CA, blended with Multiply, as PdfCraft draws its own highlights (pdfcraft-annot); MuPDF,
+/// /CA, blended with Multiply, as PDFWaraq draws its own highlights (pdfwaraq-annot); MuPDF,
 /// Poppler and PDFium draw these fixtures the same way. An /AP still wins, malformed
 /// /QuadPoints or no /C draw nothing, and Hidden, NoView and "Hide all comments" still apply.
 #[test]
@@ -5178,7 +5178,7 @@ fn jbig2_white_region(width: u32, height: u32) -> Vec<u8> {
     let mut region = jbig2_region_info(width, height);
     region.push(0x08); // arithmetic coding, template 0, typical prediction
     region.extend_from_slice(&[3, 0xff, 0xfd, 0xff, 2, 0xfe, 0xfe, 0xfe]); // AT pixels
-    // Every row typical, the first white: pdfcraft-filters' coding of a white 16,384 square.
+    // Every row typical, the first white: pdfwaraq-filters' coding of a white 16,384 square.
     region.extend_from_slice(&[0xb6, 0xc2, 0x1f, 0xff, 0x7f, 0xff, 0xac]);
     region
 }
@@ -5294,7 +5294,7 @@ fn jbig2_new_symbols_count_towards_a_pages_bound() {
 
 /// New symbols are held to what the page has left, headers included, not to the whole bound. These
 /// two regions leave it 512 words of the two square bitmaps, plus the row padding the bound allows
-/// for (craft-libs' hayro-jbig2 counts up to 31 bits a row for each bitmap's 65,535 rows, 126,976
+/// for (waraq-libs' hayro-jbig2 counts up to 31 bits a row for each bitmap's 65,535 rows, 126,976
 /// words in all), and the dictionary after them exports nothing, so only that check can refuse it.
 #[test]
 fn jbig2_new_symbols_are_held_to_what_a_page_has_left() {
@@ -5950,7 +5950,7 @@ fn jbig2_placements_at_the_end_of_an_i32_draw_nothing() {
     assert_eq!(ink(hex(LOWER_LINE), 16, 12), 0, "a lower range line past an i32");
 }
 
-/// Item 1 of storytold/pdfcraft#623: a page's content used to be cut at `MAX_DECODED_STREAM`,
+/// Item 1 of waraq-apps/pdfwaraq-rs#623: a page's content used to be cut at `MAX_DECODED_STREAM`,
 /// so everything after the cut was lost (the text and the title block of the A1 sample). Content
 /// that expands by a few times over is read to its end, however large it is.
 #[test]
@@ -10125,10 +10125,10 @@ fn a_malformed_tint_for_an_unused_sample_keeps_the_used_colours() {
 
 /// A Japanese CID font that isn't embedded (Adobe-Japan1, as `HeiseiMin-W3` with
 /// `UniJIS-UCS2-H` in #260's test file) drew nothing: hayro's substitutes for fonts that
-/// aren't embedded are Latin-only. With craft-fonts (the build input release builds embed),
+/// aren't embedded are Latin-only. With waraq-fonts (the build input release builds embed),
 /// such text now draws in a Japanese face; without it, nothing changes.
 #[test]
-fn non_embedded_japanese_cid_fonts_draw_with_a_craft_fonts_face() {
+fn non_embedded_japanese_cid_fonts_draw_with_a_waraq_fonts_face() {
     let pdf = |base_font: &str| {
         let content = "BT /F1 40 Tf 5 15 Td <65E5672C> Tj ET";
         format!(
@@ -10153,8 +10153,8 @@ trailer << /Root 1 0 R >>
         let p = r.render(RenderRequest { page: 0, kind: RequestKind::Pixels, tile: None, scale: 1.0, tag: 0, ..Default::default() });
         assert!(p.error.is_none(), "{base_font}: {:?}", p.error);
         let inked = p.rgba.as_chunks::<4>().0.iter().filter(|c| c[0] < 128).count();
-        if pdfcraft_fonts::document_japanese_font().is_none() {
-            eprintln!("built without craft-fonts (CRAFT_FONTS_DIR unset): no Japanese face to check");
+        if pdfwaraq_fonts::document_japanese_font().is_none() {
+            eprintln!("built without waraq-fonts (WARAQ_FONTS_DIR unset): no Japanese face to check");
             continue;
         }
         // 日本 at 40 pt covers a few hundred dark pixels; a blank or missing-glyph run doesn't.
@@ -10186,8 +10186,8 @@ trailer << /Root 1 0 R >>
 
 #[test]
 fn japanese_substitute_missing_spaces_draw_no_ink() {
-    if pdfcraft_fonts::document_japanese_font().is_none() {
-        eprintln!("built without craft-fonts (CRAFT_FONTS_DIR unset): no Japanese face to check");
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
+        eprintln!("built without waraq-fonts (WARAQ_FONTS_DIR unset): no Japanese face to check");
         return;
     }
     let out = render_first_page(japanese_spacing_pdf("BT /F1 20 Tf 10 30 Td <002000200020> Tj ET", "/W [231 [500]]"));
@@ -10196,8 +10196,8 @@ fn japanese_substitute_missing_spaces_draw_no_ink() {
 
 #[test]
 fn japanese_substitute_spaces_keep_pdf_widths_and_unicode() {
-    if pdfcraft_fonts::document_japanese_font().is_none() {
-        eprintln!("built without craft-fonts (CRAFT_FONTS_DIR unset): no Japanese face to check");
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
+        eprintln!("built without waraq-fonts (WARAQ_FONTS_DIR unset): no Japanese face to check");
         return;
     }
     for (widths, second_x) in [("/W [231 [500]]", 50), ("", 70)] {
@@ -10286,23 +10286,23 @@ fn mincho_substitute_covers_half_width_katakana() {
         ..FallbackFontQuery::default()
     });
     let Some((data, index)) = super::japanese_fallback(&query) else {
-        eprintln!("built without craft-fonts (CRAFT_FONTS_DIR unset): no Japanese face to check");
+        eprintln!("built without waraq-fonts (WARAQ_FONTS_DIR unset): no Japanese face to check");
         return;
     };
-    let font = skrifa::FontRef::from_index((*data).as_ref(), index).expect("a craft-fonts face parses");
+    let font = skrifa::FontRef::from_index((*data).as_ref(), index).expect("a waraq-fonts face parses");
     let charmap = font.charmap();
     let missing: Vec<char> = ('\u{FF61}'..='\u{FF9F}').chain(['日', '本']).filter(|&c| charmap.map(c).is_none()).collect();
     assert!(missing.is_empty(), "the Mincho substitute lacks {missing:?}");
 }
 
-/// 𠮷 (U+20BB7, Adobe-Japan1 CID 13706) in a non-embedded Japanese font: neither craft-fonts
+/// 𠮷 (U+20BB7, Adobe-Japan1 CID 13706) in a non-embedded Japanese font: neither waraq-fonts
 /// substitute has it, and hayro drew the substitute's glyph 13706 instead, which is
 /// unrelated (in BIZ UDPGothic, "Ｑ"). It draws the substitute's .notdef now, while 吉, which
 /// the substitutes have, still draws.
 #[test]
 fn cids_a_substitute_lacks_are_not_drawn_as_other_glyphs() {
-    if pdfcraft_fonts::document_japanese_font().is_none() {
-        eprintln!("built without craft-fonts (CRAFT_FONTS_DIR unset): no Japanese face to check");
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
+        eprintln!("built without waraq-fonts (WARAQ_FONTS_DIR unset): no Japanese face to check");
         return;
     }
     let render = |base_font: &str, encoding: &str, code: &str| {
@@ -10365,8 +10365,8 @@ fn japanese_font_names_pick_mincho_or_gothic() {
 /// draws the substitute's glyph for that form now, and its 噂 for a form it doesn't have.
 #[test]
 fn variation_sequences_draw_their_kanji_in_a_substitute() {
-    if pdfcraft_fonts::document_japanese_font().is_none() {
-        eprintln!("built without craft-fonts (CRAFT_FONTS_DIR unset): no Japanese face to check");
+    if pdfwaraq_fonts::document_japanese_font().is_none() {
+        eprintln!("built without waraq-fonts (WARAQ_FONTS_DIR unset): no Japanese face to check");
         return;
     }
     let render = |base_font: &str, encoding: &str, to_unicode: &str, code: &str| {
@@ -10924,7 +10924,7 @@ fn renderer_and_model_pages(file: Vec<u8>) -> ((usize, (u32, u32)), i64) {
     let count = r.page_count();
     let page = r.render(RenderRequest { page: 0, kind: RequestKind::Pixels, tile: None, scale: 1.0, tag: 0, preview: false });
     assert!(page.error.is_none(), "{:?}", page.error);
-    let doc = pdfcraft_cos::Document::open(bytes).unwrap();
+    let doc = pdfwaraq_cos::Document::open(bytes).unwrap();
     let catalog = doc.get(doc.root().unwrap());
     let pages = doc.resolve(catalog.as_dict().unwrap().get(b"Pages").unwrap());
     let model = pages.as_dict().and_then(|d| d.int(b"Count")).unwrap();
@@ -10973,7 +10973,7 @@ fn trailing_data_without_objects_reads_as_before() {
 
 /// The /MediaBox of the first page in the document model's page tree (its first /Kids entry).
 fn model_first_media_box(file: &[u8]) -> Vec<f64> {
-    let doc = pdfcraft_cos::Document::open(Arc::new(file.to_vec())).unwrap();
+    let doc = pdfwaraq_cos::Document::open(Arc::new(file.to_vec())).unwrap();
     let catalog = doc.get(doc.root().unwrap());
     let pages = doc.resolve(catalog.as_dict().unwrap().get(b"Pages").unwrap());
     let kid = doc.resolve(pages.as_dict().unwrap().get(b"Kids").unwrap().as_array().unwrap().first().unwrap());
@@ -11072,7 +11072,7 @@ mod gbk_glyphs;
 
 /// Chinese and Korean CID fonts that aren't embedded (Adobe-CNS1 `MSung-Light`, Adobe-GB1
 /// `STSong-Light`, Adobe-Korea1 `HYGoThic-Medium`; Acrobat also writes Japanese `KozGoPr6N`
-/// text boxes without the font) drew nothing, because craft-fonts has only Japanese faces.
+/// text boxes without the font) drew nothing, because waraq-fonts has only Japanese faces.
 /// They now draw in a face already installed on the machine, read at runtime. A machine
 /// without such a face draws nothing, as before, so each check is skipped there.
 #[test]
@@ -11102,7 +11102,7 @@ fn non_embedded_chinese_and_korean_cid_fonts_draw_with_an_installed_face() {
             ..FallbackFontQuery::default()
         });
         if super::system_fallback(&query).is_none() {
-            eprintln!("no installed face for {base_font} (or PDFCRAFT_SYSTEM_FONTS=0): skipped");
+            eprintln!("no installed face for {base_font} (or PDFWARAQ_SYSTEM_FONTS=0): skipped");
             continue;
         }
         let content = format!("BT /F1 40 Tf 5 15 Td <{code}> Tj ET");
@@ -11160,7 +11160,7 @@ fn print_preview_excludes_installed_fonts_without_poisoning_viewer_cache() {
         ..Default::default()
     });
     if super::system_fallback(&query).is_none() {
-        eprintln!("no installed GB1 face (or PDFCRAFT_SYSTEM_FONTS=0): skipped");
+        eprintln!("no installed GB1 face (or PDFWARAQ_SYSTEM_FONTS=0): skipped");
         return;
     }
     let content = "BT /F1 40 Tf 5 15 Td <D6D0CEC4> Tj ET";
@@ -11446,7 +11446,7 @@ fn a_long_chain_of_crypt_filters_takes_no_time() {
 #[test]
 fn a_filters_parameters_are_read_in_either_form() {
     use super::*;
-    use pdfcraft_cos::{Algorithm, Dict, Document, NewEncryption, Object, SaveOptions, Stream, write_full, write_incremental};
+    use pdfwaraq_cos::{Algorithm, Dict, Document, NewEncryption, Object, SaveOptions, Stream, write_full, write_incremental};
     let content = b"1 0 0 rg 0 0 200 200 re f";
     let centre = |bytes: Vec<u8>| -> [u8; 4] {
         let page = PageRenderer::new(Arc::new(bytes), RenderConfig::default()).render(RenderRequest {
@@ -11529,7 +11529,7 @@ fn a_filters_parameters_are_read_in_either_form() {
 #[test]
 fn a_stream_with_a_crypt_filter_of_its_own_is_drawn() {
     use super::*;
-    use pdfcraft_cos::{Algorithm, Dict, Document, NewEncryption, Object, SaveOptions, Stream, write_full, write_incremental};
+    use pdfwaraq_cos::{Algorithm, Dict, Document, NewEncryption, Object, SaveOptions, Stream, write_full, write_incremental};
     let content = "1 0 0 rg 0 0 200 200 re f";
     let page = format!(
         "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
@@ -11687,10 +11687,10 @@ endobj
 </pre>",
     );
     f.extend(std::iter::repeat_n(b' ', 5000));
-    let doc = pdfcraft_cos::Document::open(Arc::new(f.clone())).unwrap();
-    let page = doc.get(pdfcraft_cos::ObjRef::new(3, 0));
+    let doc = pdfwaraq_cos::Document::open(Arc::new(f.clone())).unwrap();
+    let page = doc.get(pdfwaraq_cos::ObjRef::new(3, 0));
     let model_box = page.as_dict().and_then(|d| d.get(b"MediaBox").cloned());
-    assert_eq!(model_box, Some(pdfcraft_cos::Object::Array([0, 0, 999, 999].map(pdfcraft_cos::Object::Int).to_vec())), "the model");
+    assert_eq!(model_box, Some(pdfwaraq_cos::Object::Array([0, 0, 999, 999].map(pdfwaraq_cos::Object::Int).to_vec())), "the model");
     let ((count, size), model) = renderer_and_model_pages(f);
     assert_eq!((count, size, model), (1, (999, 999), 1), "the renderer, as the model");
 }
@@ -11699,7 +11699,7 @@ endobj
 /// opened with the right one.
 #[test]
 fn an_encrypted_file_with_a_cut_off_update_still_needs_its_password() {
-    use pdfcraft_cos::{Algorithm, Document, NewEncryption, SaveOptions, write_full};
+    use pdfwaraq_cos::{Algorithm, Document, NewEncryption, SaveOptions, write_full};
     let mut doc = Document::open(Arc::new(one_page_file())).unwrap();
     doc.set_encryption_legacy(&NewEncryption {
         algorithm: Algorithm::Aes128,
@@ -11728,7 +11728,7 @@ fn an_encrypted_file_with_a_cut_off_update_still_needs_its_password() {
 /// refused, and the right one opens the table the last `startxref` names, its content decrypted and drawn.
 #[test]
 fn a_rebuild_whose_trailer_lacks_the_encryption_dictionary_is_not_taken() {
-    use pdfcraft_cos::{Algorithm, Document, NewEncryption, SaveOptions, write_full};
+    use pdfwaraq_cos::{Algorithm, Document, NewEncryption, SaveOptions, write_full};
     let plain = b"%PDF-1.4
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
 2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj

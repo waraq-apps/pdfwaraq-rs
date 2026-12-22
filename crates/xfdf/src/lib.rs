@@ -17,8 +17,8 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, PdfString};
-use pdfcraft_forms::{FieldKind, FieldValue};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, PdfString};
+use pdfwaraq_forms::{FieldKind, FieldValue};
 
 mod appearance;
 mod common;
@@ -28,8 +28,8 @@ mod xfdf;
 #[cfg(test)]
 use common::{MAX_DEPTH, MAX_XML_DEPTH, arr, nums_of, parse_hex, text_of, xml_nesting_depth};
 use common::{check_form_xml_depth, el_text, esc, parse_form_xml, xml_name};
-use craft_xfdf::grammar::SUBTYPES;
-pub use craft_xfdf::grammar::is_xfdf_comments;
+use waraq_xfdf::grammar::SUBTYPES;
+pub use waraq_xfdf::grammar::is_xfdf_comments;
 pub use fdf::export_fdf;
 use fdf::{ImportBudget, fdf_body, import_fdf, walk_fdf};
 #[cfg(test)]
@@ -61,7 +61,7 @@ pub enum DataError {
     #[error("FDF export exceeds the {0} limit; no data was exported")]
     ExportLimit(&'static str),
     #[error(transparent)]
-    Cos(#[from] pdfcraft_cos::CosError),
+    Cos(#[from] pdfwaraq_cos::CosError),
 }
 
 /// What export writes.
@@ -108,7 +108,7 @@ pub struct Report {
 
 /// Form data as XML, CSV or tab-delimited text (Acrobat's Export data formats).
 pub fn export_data(doc: &Document, format: Format) -> String {
-    let fields: Vec<(String, String)> = pdfcraft_forms::fields(doc)
+    let fields: Vec<(String, String)> = pdfwaraq_forms::fields(doc)
         .into_iter()
         .filter(|f| !matches!(f.kind, FieldKind::PushButton | FieldKind::Signature))
         .map(|f| {
@@ -138,7 +138,7 @@ pub fn export_data(doc: &Document, format: Format) -> String {
                     format!("\"{}\"", s.replace('"', "\"\""))
                 } else {
                     let mut out = String::new();
-                    craft_csv::push_field(&mut out, &s, ',');
+                    waraq_csv::push_field(&mut out, &s, ',');
                     out
                 }
             };
@@ -177,7 +177,7 @@ pub fn data_values(bytes: &[u8]) -> Result<Vec<(String, Vec<String>)>, DataError
     }
     if bytes.starts_with(b"%PDF") || bytes.windows(5).take(1024).any(|w| w == b"%PDF-") {
         let doc = Document::open(std::sync::Arc::new(bytes.to_vec())).map_err(|e| DataError::Malformed(e.to_string()))?;
-        return Ok(pdfcraft_forms::fields(&doc)
+        return Ok(pdfwaraq_forms::fields(&doc)
             .into_iter()
             .filter(|f| !matches!(f.kind, FieldKind::PushButton | FieldKind::Signature))
             .map(|f| {
@@ -190,9 +190,9 @@ pub fn data_values(bytes: &[u8]) -> Result<Vec<(String, Vec<String>)>, DataError
             })
             .collect());
     }
-    craft_xfdf::read_fields(bytes).map_err(|error| match error {
-        craft_xfdf::Error::UnknownFormat => DataError::UnknownFormat,
-        craft_xfdf::Error::Malformed(message) => DataError::Malformed(message),
+    waraq_xfdf::read_fields(bytes).map_err(|error| match error {
+        waraq_xfdf::Error::UnknownFormat => DataError::UnknownFormat,
+        waraq_xfdf::Error::Malformed(message) => DataError::Malformed(message),
     })
 }
 
@@ -224,7 +224,7 @@ pub fn merge_csv_with_columns(files: &[Vec<(String, Vec<String>)>]) -> (String, 
             format!("\"{}\"", s.replace('"', "\"\""))
         } else {
             let mut out = String::new();
-            craft_csv::push_field(&mut out, &s, ',');
+            waraq_csv::push_field(&mut out, &s, ',');
             out
         }
     };

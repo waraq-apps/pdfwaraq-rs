@@ -100,7 +100,7 @@ fn a_placement_naming_a_missing_tessellation_is_malformed() {
     for (fs, tess) in [(1, 0), (0, 7)] {
         let (mut budget, mut out) = (Budget::default(), Vec::new());
         let r = place_items(&tessellations, [item(fs, tess, 0.0, None)], &mut budget, &mut out);
-        assert!(matches!(r, Err(RenderError::Model(craft_prc::PrcError::Malformed(_)))), "{fs}/{tess}: {r:?}");
+        assert!(matches!(r, Err(RenderError::Model(waraq_prc::PrcError::Malformed(_)))), "{fs}/{tess}: {r:?}");
     }
 }
 
@@ -142,7 +142,7 @@ fn assert_stops_at_the_second(per_structure: impl Fn() -> Vec<Tessellation>, one
 
 /// A wire of `polylines`, each point coloured as `colours` says.
 fn wire(polylines: Vec<Vec<[f64; 3]>>, colours: Vec<Vec<[u8; 4]>>) -> Tessellation {
-    let mut wire = craft_prc::WireTessellation::default();
+    let mut wire = waraq_prc::WireTessellation::default();
     (wire.polylines, wire.colours) = (polylines, colours);
     Tessellation::Wire(wire)
 }

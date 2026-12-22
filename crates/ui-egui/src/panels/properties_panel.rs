@@ -1,18 +1,18 @@
 //! The Properties side panel: the selected object's frame and look, edited through the commands the canvas and its
 //! menu run. A section per kind of object; images only so far.
 
-use craft::behavior::IconId;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, FieldGroup, SliderField};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::panels::Inspector;
-use craft::ui::runtime::access::{Politeness, announce};
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::NumberField;
-use pdfcraft_engine::{Document, Edit, ImageEdit, PageImage};
+use waraq::behavior::IconId;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, FieldGroup, SliderField};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::panels::Inspector;
+use waraq::ui::runtime::access::{Politeness, announce};
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
+use pdfwaraq_engine::{Document, Edit, ImageEdit, PageImage};
 
 use crate::canvas::pictures::PageRevisions;
 use crate::edit_text_ui::ImageSelection;
@@ -342,7 +342,7 @@ fn bitmap_axes(doc: &Document, page: usize, matrix: [f64; 6]) -> Option<[f64; 2]
     axis_lengths(doc.info.pages.get(page)?, matrix)
 }
 
-fn axis_lengths(info: &pdfcraft_render::PageInfo, matrix: [f64; 6]) -> Option<[f64; 2]> {
+fn axis_lengths(info: &pdfwaraq_render::PageInfo, matrix: [f64; 6]) -> Option<[f64; 2]> {
     let origin = info.user_to_view_f64(0.0, 0.0);
     let length = |dx: f64, dy: f64| {
         let end = info.user_to_view_f64(dx, dy);
@@ -397,7 +397,7 @@ mod tests {
 
     #[test]
     fn resolution_axes_follow_the_bitmap_on_a_turned_page() {
-        let info = pdfcraft_render::PageInfo { width: 100.0, height: 200.0, label: String::new(), crop: [0.0, 0.0, 200.0, 100.0], rotation: 90 };
+        let info = pdfwaraq_render::PageInfo { width: 100.0, height: 200.0, label: String::new(), crop: [0.0, 0.0, 200.0, 100.0], rotation: 90 };
         let [across, down] = axis_lengths(&info, [200.0, 0.0, 0.0, 100.0, 0.0, 0.0]).unwrap();
         assert!((across - 200.0).abs() < 1e-6 && (down - 100.0).abs() < 1e-6, "{across} x {down}");
     }

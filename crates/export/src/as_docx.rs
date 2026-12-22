@@ -1,5 +1,5 @@
-//! Word (.docx) through craft-docx (storytold/craft-libs#793): the pages are mapped onto a
-//! `craft_wordmodel::Document` ([`super::as_word`]); pages that can't flow keep their layout as
+//! Word (.docx) through waraq-docx (waraq-apps/waraq-libs#793): the pages are mapped onto a
+//! `waraq_wordmodel::Document` ([`super::as_word`]); pages that can't flow keep their layout as
 //! positioned text boxes and pictures.
 
 use super::as_word::{Meta, word_doc};
@@ -46,7 +46,7 @@ pub(crate) fn room_for(media: &[(String, &Image)], im: &Image) -> bool {
 const FONT: &str = "Arial";
 
 /// The application `docProps/app.xml` names.
-const APPLICATION: &str = "PdfCraft";
+const APPLICATION: &str = "PDFWaraq";
 
 /// A Word document (.docx, Office Open XML). Ordinary pages flow as paragraphs and tables;
 /// pages with rotated text, or text that overlaps artwork, use floating shapes to retain their layout.
@@ -58,8 +58,8 @@ pub fn docx(pages: &[Page], title: &str) -> Vec<u8> {
 /// it): the default language of its text, so Word checks the spelling in that language rather
 /// than in its own. A language that is not a well formed tag is left out.
 pub fn docx_with_language(pages: &[Page], title: &str, language: Option<&str>) -> Vec<u8> {
-    craft_docx::set_application_name(APPLICATION);
+    waraq_docx::set_application_name(APPLICATION);
     // Writing a document built here fails only on a hostile size the mapping already bounds; an
     // empty result is what the export returned for a package it couldn't finish.
-    craft_docx::write(&word_doc(pages, &Meta { title, language, font: FONT })).unwrap_or_default()
+    waraq_docx::write(&word_doc(pages, &Meta { title, language, font: FONT })).unwrap_or_default()
 }

@@ -1,10 +1,10 @@
-//! Headless screenshot of the real PdfCraft shell (egui_kittest + wgpu, no window needed).
+//! Headless screenshot of the real PDFWaraq shell (egui_kittest + wgpu, no window needed).
 //!
 //! ```text
-//! cargo run -p pdfcraft-ui-egui --example shot -- out.png [file.pdf] [--size 1440x900] [--scale 2] [--page 3 --panel pages …]
+//! cargo run -p pdfwaraq-ui-egui --example shot -- out.png [file.pdf] [--size 1440x900] [--scale 2] [--page 3 --panel pages …]
 //! ```
 //! `--width N` downscales the image to N pixels wide (README screenshots). Any other
-//! `--key value` pair is passed to `PdfCraftApp::set_option`
+//! `--key value` pair is passed to `PdfWaraqApp::set_option`
 //! (the same verbs as the desktop app's command-line flags and the future control channel).
 //! `--ocr-verify on` ignores any file and instead builds a synthetic scanned page, recognizes
 //! it with the real engines (models required: `cargo xtask models`) and opens the OCR Verify
@@ -13,15 +13,15 @@
 use std::time::{Duration, Instant};
 
 use egui_kittest::Harness;
-use pdfcraft_engine::ocr::{MergeStrategy, OcrSettings};
-use pdfcraft_engine::{Session, export};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_engine::ocr::{MergeStrategy, OcrSettings};
+use pdfwaraq_engine::{Session, export};
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 /// Build a one-page PDF that is only a picture of a sentence (as a scanner would produce),
 /// recognize it with the engines named in `settings` and open the OCR Verify screen on the
 /// result — the same path the review tests use, with a real recognition behind it. The toolbar
 /// dropdowns are seeded to the ensemble the shot ran.
-fn load_ocr_verify(app: &mut PdfCraftApp) -> Result<(), String> {
+fn load_ocr_verify(app: &mut PdfWaraqApp) -> Result<(), String> {
     let mut s = Session::new();
     let text = s
         .create_from_text(
@@ -33,17 +33,17 @@ fn load_ocr_verify(app: &mut PdfCraftApp) -> Result<(), String> {
     let png = export::Exporter::new(s.get(id).ok_or("the document is gone")?).png(0, 150.0).map_err(|e| e.to_string())?;
     // Keep the text block of the rendered page, so the scan is a short note-sized picture:
     // the whole page and the confidence legend fit in the shot's source-page pane.
-    let page = craft_image_codecs::decode(&png).map_err(|e| e.to_string())?;
+    let page = waraq_image_codecs::decode(&png).map_err(|e| e.to_string())?;
     let crop_h = ((page.height() as f32 * 0.34) as u32).max(1);
     let bpp = page.layout().channels() as usize;
     let row_bytes = page.width() as usize * bpp;
     let cropped_data = page.as_u8().ok_or("expected 8-bit PNG")?[..crop_h as usize * row_bytes].to_vec();
-    let cropped = craft_image_codecs::Image::from_u8(page.width(), crop_h, page.layout(), cropped_data).map_err(|e| e.to_string())?;
-    let scan_png = craft_image_codecs::encode(&cropped, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+    let cropped = waraq_image_codecs::Image::from_u8(page.width(), crop_h, page.layout(), cropped_data).map_err(|e| e.to_string())?;
+    let scan_png = waraq_image_codecs::encode(&cropped, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         .map_err(|e| e.to_string())?;
     let scan = s.create_from_images(&[("scan.png".into(), scan_png)]).map_err(|e| e.to_string())?.to_vec();
     let settings =
-        OcrSettings { engine: pdfcraft_engine::ocr::EngineChoice::Auto, strategy: MergeStrategy::ConfidenceWeighted, ..OcrSettings::default() };
+        OcrSettings { engine: pdfwaraq_engine::ocr::EngineChoice::Auto, strategy: MergeStrategy::ConfidenceWeighted, ..OcrSettings::default() };
     app.ocr_draft.engine = settings.engine;
     app.ocr_draft.strategy = settings.strategy;
     app.open_bytes(&egui::Context::default(), "scan.pdf", None, scan).map_err(|e| e.to_string())?;
@@ -52,7 +52,7 @@ fn load_ocr_verify(app: &mut PdfCraftApp) -> Result<(), String> {
     }
     let Some((_, id)) = app.active_ids() else { return Err("no open document".into()) };
     let job = app.session.ocr_job(id, &[], settings.clone()).ok_or("the OCR job could not be captured")?;
-    let recognizers = pdfcraft_engine::ocr::recognizers(&settings)?;
+    let recognizers = pdfwaraq_engine::ocr::recognizers(&settings)?;
     let guard = job.guard.clone();
     let pages = job.run(&recognizers, |_, _| true);
     app.ocr_verify.load(id, guard, pages);
@@ -81,7 +81,7 @@ fn main() -> Result<(), String> {
         }
     }
     let mut harness = Harness::builder().with_size(size).with_pixels_per_point(scale).build_eframe(move |cc| {
-        let mut app = PdfCraftApp::new(&cc.egui_ctx);
+        let mut app = PdfWaraqApp::new(&cc.egui_ctx);
         if ocr_verify {
             if let Err(e) = load_ocr_verify(&mut app) {
                 eprintln!("shot: --ocr-verify: {e}");
@@ -121,8 +121,8 @@ fn main() -> Result<(), String> {
         image = image::imageops::resize(&image, w, h, image::imageops::FilterType::Lanczos3);
     }
     let (w, h) = (image.width(), image.height());
-    let out_img = craft_image_codecs::Image::from_u8(w, h, craft_image_codecs::ChannelLayout::Rgba, image.into_raw()).map_err(|e| e.to_string())?;
-    let encoded = craft_image_codecs::encode(&out_img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+    let out_img = waraq_image_codecs::Image::from_u8(w, h, waraq_image_codecs::ChannelLayout::Rgba, image.into_raw()).map_err(|e| e.to_string())?;
+    let encoded = waraq_image_codecs::encode(&out_img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         .map_err(|e| e.to_string())?;
     std::fs::write(&out, encoded).map_err(|e| e.to_string())?;
     eprintln!("shot: wrote {out} ({w}×{h})");

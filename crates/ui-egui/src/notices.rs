@@ -6,19 +6,19 @@
 //! pass's `Context`, so none is lost before the first pass or from a headless caller. Nothing is mirrored every pass.
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::theme::variant::Tone;
+use waraq::theme::variant::Tone;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::contract::{Politeness, Props as _, Show as _};
+use waraq::ui::contract::{Politeness, Props as _, Show as _};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::display::Spinner;
+use waraq::ui::display::Spinner;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::notices::{NoticeEnd, PostedNotice};
-use craft::ui::runtime::toast::ToastId;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::notices::{NoticeEnd, PostedNotice};
+use waraq::ui::runtime::toast::ToastId;
 #[cfg(test)]
-use craft::ui::runtime::{env::WindowKey, toast};
+use waraq::ui::runtime::{env::WindowKey, toast};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// The jobs that hold a progress card, one card each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -71,17 +71,17 @@ pub fn title(key: ProgressKey) -> String {
 
 /// Asks for the card of `key` to show `notice`: the first request posts it, later ones move the same card's fraction
 /// and message. A card has no timer and carries Cancel when `notice.cancellable`.
-pub fn set_progress(app: &mut PdfCraftApp, key: ProgressKey, notice: ProgressNotice) {
+pub fn set_progress(app: &mut PdfWaraqApp, key: ProgressKey, notice: ProgressNotice) {
     app.progress_requests.push(ProgressRequest::Set(key, notice));
 }
 
 /// Asks for the card of `key` to go, when its job has ended.
-pub fn end_progress(app: &mut PdfCraftApp, key: ProgressKey) {
+pub fn end_progress(app: &mut PdfWaraqApp, key: ProgressKey) {
     app.progress_requests.push(ProgressRequest::End(key));
 }
 
 /// Applies one progress request with the pass's `ctx`.
-fn apply(app: &mut PdfCraftApp, ctx: &egui::Context, request: ProgressRequest) {
+fn apply(app: &mut PdfWaraqApp, ctx: &egui::Context, request: ProgressRequest) {
     match request {
         ProgressRequest::Set(key, notice) => {
             let fraction = if notice.fraction.is_finite() { notice.fraction.clamp(0.0, 1.0) } else { 0.0 };
@@ -110,7 +110,7 @@ fn apply(app: &mut PdfCraftApp, ctx: &egui::Context, request: ProgressRequest) {
 
 /// How far the job of `key` has got, from its card; `None` when it has no card shown.
 #[cfg(test)]
-pub fn progress(app: &PdfCraftApp, ctx: &egui::Context, key: ProgressKey) -> Option<f32> {
+pub fn progress(app: &PdfWaraqApp, ctx: &egui::Context, key: ProgressKey) -> Option<f32> {
     let id = app.progress_cards.get(&key)?;
     toast::cards(ctx, &WindowKey::main()).into_iter().find(|card| card.id == *id)?.toast.progress
 }
@@ -123,8 +123,8 @@ pub fn posted(ctx: &egui::Context) -> Vec<toast::Card> {
 }
 
 /// Posts the notices and applies the progress requests queued since the last pass, in the order they were made.
-pub(crate) fn post_queued(app: &mut PdfCraftApp, ctx: &egui::Context) {
-    // No PdfCraft notice sets a dismiss key, so nothing is ever silenced and the list is empty.
+pub(crate) fn post_queued(app: &mut PdfWaraqApp, ctx: &egui::Context) {
+    // No PDFWaraq notice sets a dismiss key, so nothing is ever silenced and the list is empty.
     // The same notice raised twice in one pass (a refusal reported by two layers) shows one card, as production's does.
     let mut posted: Vec<PostedNotice> = Vec::new();
     for notice in std::mem::take(&mut app.posted_notices) {
@@ -142,7 +142,7 @@ pub(crate) fn post_queued(app: &mut PdfCraftApp, ctx: &egui::Context) {
 /// The text of every card shown in `ctx` after the app's queue is posted into it, oldest first: a card's title, then its
 /// message.
 #[cfg(test)]
-pub(crate) fn texts(app: &mut PdfCraftApp, ctx: &egui::Context) -> Vec<String> {
+pub(crate) fn texts(app: &mut PdfWaraqApp, ctx: &egui::Context) -> Vec<String> {
     post_queued(app, ctx);
     posted(ctx)
         .iter()
@@ -156,7 +156,7 @@ pub(crate) fn texts(app: &mut PdfCraftApp, ctx: &egui::Context) -> Vec<String> {
 /// Posts the queued notices, collects how the notices ended and acts on them: a progress card's Cancel reaches its
 /// job. Called once per pass. The ends are taken from the center's session state, so a second pass in the same frame
 /// sees none of the first's.
-pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     post_queued(app, &ctx);
     let ends = app.notices.clone().show(ui).ends;
@@ -171,12 +171,12 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// Shows the pending native document, above the toast stack.
 #[cfg(not(target_arch = "wasm32"))]
-fn show_opening(app: &PdfCraftApp, ui: &mut egui::Ui) {
+fn show_opening(app: &PdfWaraqApp, ui: &mut egui::Ui) {
     let Some(notice) = &app.opening_notice else { return };
     let ctx = ui.ctx().clone();
     let screen = ctx.content_rect();
-    let window = craft::ui::runtime::env::WindowKey::main();
-    let toast_count = craft::ui::runtime::toast::cards(&ctx, &window).len();
+    let window = waraq::ui::runtime::env::WindowKey::main();
+    let toast_count = waraq::ui::runtime::toast::cards(&ctx, &window).len();
     let lift = (28.0 + toast_count as f32 * 120.0).min((screen.height() - 72.0).max(28.0));
 
     let _ = egui::Area::new(egui::Id::unique("opening-notice"))
@@ -202,7 +202,7 @@ fn ended_id(end: &NoticeEnd) -> Option<ToastId> {
 }
 
 /// Forgets the card that ended; its action is the job's Cancel.
-fn route(app: &mut PdfCraftApp, end: &NoticeEnd) {
+fn route(app: &mut PdfWaraqApp, end: &NoticeEnd) {
     let Some(id) = ended_id(end) else { return };
     let Some(key) = app.progress_cards.iter().find(|(_, card)| **card == id).map(|(key, _)| *key) else { return };
     app.progress_cards.remove(&key);
@@ -227,11 +227,11 @@ mod tests {
     use crate::workflows::scan_clean_ui::ScanCleanRun;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
-    use pdfcraft_engine::DocId;
-    use pdfcraft_engine::optimizer::OptimizeStage;
+    use pdfwaraq_engine::DocId;
+    use pdfwaraq_engine::optimizer::OptimizeStage;
     use std::sync::{Arc, Mutex};
 
-    fn card_of(h: &Harness<'static, PdfCraftApp>, key: ProgressKey) -> toast::Card {
+    fn card_of(h: &Harness<'static, PdfWaraqApp>, key: ProgressKey) -> toast::Card {
         let id = h.state().progress_cards.get(&key).copied().expect("the job has a card");
         posted(&h.ctx).into_iter().find(|card| card.id == id).expect("the card is shown")
     }
@@ -241,9 +241,9 @@ mod tests {
     #[test]
     fn a_progress_card_is_one_per_key_and_its_cancel_reaches_its_job() {
         let mut h = Harness::builder().with_size(egui::vec2(1000.0, 700.0)).build_eframe(|cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests();
+                let mut app = PdfWaraqApp::for_unit_tests();
                 app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app
             }

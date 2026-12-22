@@ -4,12 +4,12 @@
 use std::sync::Arc;
 
 use crate::support::AppHarness as _;
-use craft::host::{PickKind, Picked, ScriptedFiles};
+use waraq::host::{PickKind, Picked, ScriptedFiles};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_engine::a11y::{Rule, Status};
-use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
+use pdfwaraq_engine::a11y::{Rule, Status};
+use pdfwaraq_ui_egui::{PdfWaraqApp, RightPanel};
 
 const FIXTURE: &[u8] = b"%PDF-1.7
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -30,11 +30,11 @@ const FORM_FIXTURE: &[u8] = b"%PDF-1.7
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn status(h: &Harness<'static, PdfCraftApp>, rule: Rule) -> Status {
+fn status(h: &Harness<'static, PdfWaraqApp>, rule: Rule) -> Status {
     h.state().a11y.report.as_ref().unwrap().1.result(rule).unwrap().status
 }
 
-fn right_click(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn right_click(h: &mut Harness<'static, PdfWaraqApp>, label: &str) {
     let at = h.get_by_label(label).rect().center();
     h.hover_at(at);
     h.run_steps(1);
@@ -98,7 +98,7 @@ fn checking_fixing_skipping_and_reporting() {
     assert_eq!(status(&h, Rule::Title), Status::Passed);
     assert_eq!(h.state().a11y.previous.as_ref().unwrap().1.result(Rule::Title).unwrap().status, Status::Failed);
     assert!(!h.state().dialogs.is_empty(), "Document Properties opens to edit the title");
-    assert_eq!(h.state().window_title, "notes • — PdfCraft");
+    assert_eq!(h.state().window_title, "notes • — PDFWaraq");
     h.get_by_label("Cancel").click();
     h.run_steps(2);
     assert!(h.state().dialogs.is_empty());
@@ -150,7 +150,7 @@ fn a_rule_skipped_in_one_document_is_not_skipped_in_another() {
         }
     });
     h.run_steps(4);
-    let tagged = |h: &Harness<'static, PdfCraftApp>| {
+    let tagged = |h: &Harness<'static, PdfWaraqApp>| {
         let (id, report) = h.state().a11y.report.as_ref().unwrap();
         assert_eq!(Some(*id), h.state().active_ids().map(|(_, id)| id), "the report is the active document's");
         let r = report.result(Rule::TaggedPdf).unwrap();
@@ -208,7 +208,7 @@ fn checker_scrolls_to_the_last_rule_and_back() {
     let first = "Accessibility permission flag - Passed";
     let last = "Appropriate nesting - Passed";
     let start = h.get_by_label(first).rect();
-    let visible = |h: &Harness<'_, PdfCraftApp>, name: &str| {
+    let visible = |h: &Harness<'_, PdfWaraqApp>, name: &str| {
         h.query_by_label(name).is_some_and(|row| row.rect().height() >= start.height() && row.rect().top() >= 0.0 && row.rect().bottom() <= size.y)
     };
     assert!(start.height() > 0.0 && !visible(&h, last));
@@ -302,7 +302,7 @@ fn tagging_form_fields_opens_the_tags_panel() {
         .session
         .get(id)
         .unwrap()
-        .accessibility_check(&pdfcraft_engine::a11y::Options { rules: [Rule::TaggedFormFields].into(), pages: None });
+        .accessibility_check(&pdfwaraq_engine::a11y::Options { rules: [Rule::TaggedFormFields].into(), pages: None });
     assert_eq!(report.unwrap().result(Rule::TaggedFormFields).unwrap().status, Status::Passed);
 }
 

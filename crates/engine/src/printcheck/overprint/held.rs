@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use pdfcraft_cos::{Document, Object};
+use pdfwaraq_cos::{Document, Object};
 
 static NULL: Object = Object::Null;
 

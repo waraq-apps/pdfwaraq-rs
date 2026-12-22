@@ -1,12 +1,12 @@
 //! Find and replace from the find bar (Edit text mode): the engine plans the change
-//! ([`pdfcraft_engine::Document::plan_replace`]) and it is applied as one edit, so Replace all
+//! ([`pdfwaraq_engine::Document::plan_replace`]) and it is applied as one edit, so Replace all
 //! is one undo step; what was left alone is said, never skipped silently.
 
-use pdfcraft_engine::find_replace::{Replace, Replacement, Which};
+use pdfwaraq_engine::find_replace::{Replace, Replacement, Which};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Replace the find bar's highlighted match (`all` false) or every match in the document, in
     /// view `i`, with its Replace field's text.
     pub(crate) fn replace_found(&mut self, ctx: &egui::Context, i: usize, all: bool) {
@@ -26,9 +26,9 @@ impl PdfCraftApp {
             // What the find bar holds on each page it has searched, so matches no paragraph
             // holds (a form field, a comment) are counted rather than lost.
             // Each by where it is drawn, so one that runs from a paragraph into another is told from one in none.
-            let mut found: pdfcraft_engine::find_replace::Found = view.session.texts.keys().map(|p| (*p, Vec::new())).collect();
+            let mut found: pdfwaraq_engine::find_replace::Found = view.session.texts.keys().map(|p| (*p, Vec::new())).collect();
             for m in find.matches.matches() {
-                let ends = view.session.texts.get(&m.page).and_then(|t| pdfcraft_engine::find_replace::match_ends(t, &m.range));
+                let ends = view.session.texts.get(&m.page).and_then(|t| pdfwaraq_engine::find_replace::match_ends(t, &m.range));
                 found.entry(m.page).or_default().push(ends);
             }
             ((0..doc.info.pages.len()).collect::<Vec<_>>(), Which::All, Some(found))

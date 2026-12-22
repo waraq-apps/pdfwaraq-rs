@@ -1,24 +1,24 @@
-//! The menus: one definition ([`PdfCraftApp::menu_bar`]) for the native macOS menu bar and the
-//! in-window bar on Windows, Linux and the web, laid out for each platform by craft-menu.
+//! The menus: one definition ([`PdfWaraqApp::menu_bar`]) for the native macOS menu bar and the
+//! in-window bar on Windows, Linux and the web, laid out for each platform by waraq-menu.
 //!
-//! Items run registry commands (`pdfcraft_engine::commands`) by id, with the registry's label and
+//! Items run registry commands (`pdfwaraq_engine::commands`) by id, with the registry's label and
 //! shortcut, so a menu click and its shortcut run the same command. A few items have menu-only
 //! ids: the zoom keys the document view handles itself, the side panel choices, the clipboard
 //! keys, the recent files and the open documents. Each is a command of the app's catalog
 //! (`commands::catalog`), fired once per click, whichever bar it came from.
 
-use craft::keymap::{Key, Mods};
-use craft::menu::{Chord, CommandRef, Document, Gate, Item, ItemRole, ItemState, Layout, LayoutOptions, Menu, MenuBar, MenuRole, Node, Target};
-use craft::ui::runtime::commands::{FireSource, fire, resolve};
-use pdfcraft_engine::catalog::{Availability, TOOL_GROUPS};
-use pdfcraft_engine::commands::{self, Shortcut};
+use waraq::keymap::{Key, Mods};
+use waraq::menu::{Chord, CommandRef, Document, Gate, Item, ItemRole, ItemState, Layout, LayoutOptions, Menu, MenuBar, MenuRole, Node, Target};
+use waraq::ui::runtime::commands::{FireSource, fire, resolve};
+use pdfwaraq_engine::catalog::{Availability, TOOL_GROUPS};
+use pdfwaraq_engine::commands::{self, Shortcut};
 
-use crate::{PdfCraftApp, RightPanel};
+use crate::{PdfWaraqApp, RightPanel};
 
 pub(super) mod tab_context;
 
 /// The app's name in the menus the layouts write (About, Hide, Quit).
-pub(crate) const APP_NAME: &str = "PdfCraft";
+pub(crate) const APP_NAME: &str = "PDFWaraq";
 
 /// Menu-only commands. The registry's commands keep their own ids.
 pub(crate) const CUT: &str = "edit.cut";
@@ -263,8 +263,8 @@ pub(crate) fn menu_path(id: &str) -> Option<&'static [&'static str]> {
     PLACES.iter().find(|(ids, _)| ids.contains(&id)).map(|(_, path)| *path)
 }
 
-/// A registry shortcut as a craft-keymap chord: `command` is ⌘ (Ctrl elsewhere) and `mac_ctrl`
-/// the Control key on macOS. `None` for a key craft-keymap doesn't name.
+/// A registry shortcut as a waraq-keymap chord: `command` is ⌘ (Ctrl elsewhere) and `mac_ctrl`
+/// the Control key on macOS. `None` for a key waraq-keymap doesn't name.
 pub(crate) fn chord(s: Shortcut) -> Option<Chord> {
     let key = Key::parse(s.key)?;
     Some(Chord::new(Mods { cmd: s.command, ctrl: s.mac_ctrl, alt: false, shift: s.shift }, key))
@@ -316,13 +316,13 @@ pub(crate) fn layout_options() -> LayoutOptions<'static> {
 
 /// The platform the window's shell runs on, for menus drawn in the window.
 pub(crate) fn shell_target(ctx: &egui::Context) -> Target {
-    Target::of_shell(&craft::ui::runtime::windows::WindowHost::of(ctx).shell())
+    Target::of_shell(&waraq::ui::runtime::windows::WindowHost::of(ctx).shell())
 }
 
 /// Whether a dialog, a prompt or the command palette holds the window: the gate over the menu bar's
 /// keys and the native menu. The command gate (`commands::catalog::command_input`) leaves the
 /// palette out, so the palette lists and runs the commands as the window under it has them.
-pub(crate) fn gated(app: &PdfCraftApp) -> bool {
+pub(crate) fn gated(app: &PdfWaraqApp) -> bool {
     app.modal_open() || app.palette_open
 }
 
@@ -330,10 +330,10 @@ pub(crate) fn gated(app: &PdfCraftApp) -> bool {
 /// menu's gate. A text field only, as production's `text_edit_focused`: egui's keyboard focus alone is
 /// also on an open menu's rows or a button, which would hand Edit ▸ Copy and Paste to them.
 pub(crate) fn text_editing(ctx: &egui::Context) -> bool {
-    craft::ui::runtime::windows::WindowHost::of(ctx).typing()
+    waraq::ui::runtime::windows::WindowHost::of(ctx).typing()
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The app's menus for this frame, before the platform layout: every item's label, shortcut,
     /// enabled and checked state follow the item's command (`commands::catalog::command_input`). A
     /// modal dialog doesn't grey anything here; the command gate there does.
@@ -421,7 +421,7 @@ impl PdfCraftApp {
         view.push(Node::submenu(tl!("Tools"), self.tools_menu(&used, mac, windows)));
         view.extend(list(&["view.palette"], &mut used));
         for nodes in [&mut file, &mut edit, &mut view, &mut sign, &mut help] {
-            craft::menu::tidy(nodes);
+            waraq::menu::tidy(nodes);
         }
         let mut bar = MenuBar::new(vec![
             Menu::new(tl!("File"), file).role(MenuRole::File),
@@ -525,9 +525,9 @@ impl PdfCraftApp {
     /// state is its command's, read from the board. The one reader of command state for the native
     /// bar.
     pub(crate) fn native_bar(&self, ctx: &egui::Context) -> Layout {
-        let mut layout = craft::menu::mac_layout(&self.menu_bar(ctx), &layout_options());
-        let mut bar = craft::ui::contract::Tracked::new(std::mem::take(&mut layout.bar));
-        craft::menu::apply_state(&mut bar, |command| {
+        let mut layout = waraq::menu::mac_layout(&self.menu_bar(ctx), &layout_options());
+        let mut bar = waraq::ui::contract::Tracked::new(std::mem::take(&mut layout.bar));
+        waraq::menu::apply_state(&mut bar, |command| {
             let resolved = resolve(ctx, command.clone());
             ItemState::default().enabled(resolved.enabled).checked(resolved.checked)
         });
@@ -540,12 +540,12 @@ impl PdfCraftApp {
     pub(crate) fn menu_bar_ui(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let target = shell_target(&ctx);
-        let bar = craft::menu::layout(&self.menu_bar(&ctx), target, &layout_options()).bar;
+        let bar = waraq::menu::layout(&self.menu_bar(&ctx), target, &layout_options()).bar;
         let modal = gated(self);
         if *self.window_menu_bar != bar {
             *self.window_menu_bar = bar;
         }
-        craft::menu::MenuBarUi::new(&self.window_menu_bar).target(target).keyboard(!modal).icons(false).compact(true).show(ui);
+        waraq::menu::MenuBarUi::new(&self.window_menu_bar).target(target).keyboard(!modal).icons(false).compact(true).show(ui);
     }
 
     /// Install the native menu bar (macOS), once, from the eframe app creator. `false` when
@@ -555,20 +555,20 @@ impl PdfCraftApp {
         crate::i18n::set_current(crate::i18n::Lang::from_pref(&self.language));
         let bar = self.native_bar(ctx).bar;
         // The Window menu lists the open documents itself, so AppKit's window list stays off.
-        self.native_menu = craft::menu::mac::install_with(ctx, &bar, craft::menu::mac::MacOptions::default().window_list(false));
+        self.native_menu = waraq::menu::mac::install_with(ctx, &bar, waraq::menu::mac::MacOptions::default().window_list(false));
         self.native_menu.is_some()
     }
 }
 
 /// The native menu's per-frame turn: its gate, its clicks fired as commands, then its bar brought in
 /// step with the app, last, after this frame's changes.
-pub(crate) fn frame(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn frame(app: &mut PdfWaraqApp, ctx: &egui::Context) {
     if app.native_menu.is_none() {
         return;
     }
     let gate = Gate::default().modal(gated(app)).text_editing(text_editing(ctx));
     let clicks = app.native_menu.as_mut().map(|native| {
-        // The menu events since the last frame, before the gate as craft-menu asks: clicks wait
+        // The menu events since the last frame, before the gate as waraq-menu asks: clicks wait
         // for `take_clicks`, key equivalents become the key presses they were.
         native.poll(ctx);
         native.set_gate(gate);
@@ -611,14 +611,14 @@ pub(crate) fn panel(command: &CommandRef) -> Option<RightPanel> {
 
 #[cfg(test)]
 mod tests {
-    use craft::menu::Builtin;
+    use waraq::menu::Builtin;
 
     use super::*;
 
     const PDF: &[u8] = include_bytes!("../tests/data/form.pdf");
 
-    fn app(docs: &[&str]) -> (PdfCraftApp, egui::Context) {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app(docs: &[&str]) -> (PdfWaraqApp, egui::Context) {
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         for name in docs {
             app.open_bytes(&egui::Context::default(), name, None, PDF.to_vec()).unwrap();
@@ -626,8 +626,8 @@ mod tests {
         (app, egui::Context::default())
     }
 
-    fn linux(app: &PdfCraftApp, ctx: &egui::Context) -> MenuBar {
-        craft::menu::layout(&app.menu_bar(ctx), Target::Linux, &layout_options()).bar
+    fn linux(app: &PdfWaraqApp, ctx: &egui::Context) -> MenuBar {
+        waraq::menu::layout(&app.menu_bar(ctx), Target::Linux, &layout_options()).bar
     }
 
     fn item<'b>(bar: &'b MenuBar, command: &CommandRef) -> &'b Item {
@@ -760,7 +760,7 @@ mod tests {
             .collect();
         assert_eq!(documents, ["a.pdf", "b.pdf"], "each open document once, in tab order");
         // The macOS layout lists them once too.
-        let mac = craft::menu::mac_layout(&app.menu_bar(&ctx), &layout_options()).bar;
+        let mac = waraq::menu::mac_layout(&app.menu_bar(&ctx), &layout_options()).bar;
         let listed = mac.items().iter().filter(|it| it.command.id == DOCUMENT).count();
         assert_eq!(listed, 2);
         app.recent.clear();
@@ -774,15 +774,15 @@ mod tests {
         let (app, ctx) = app(&["a.pdf"]);
         let quit = CommandRef::new(QUIT);
         ctx.set_os(egui::os::OperatingSystem::Windows);
-        let windows = craft::menu::layout(&app.menu_bar(&ctx), Target::Windows, &layout_options()).bar;
+        let windows = waraq::menu::layout(&app.menu_bar(&ctx), Target::Windows, &layout_options()).bar;
         assert_eq!(item(&windows, &quit).shortcut, None, "Exit shows no shortcut on Windows");
         ctx.set_os(egui::os::OperatingSystem::Nix);
-        let linux = craft::menu::layout(&app.menu_bar(&ctx), Target::Linux, &layout_options()).bar;
+        let linux = waraq::menu::layout(&app.menu_bar(&ctx), Target::Linux, &layout_options()).bar;
         let expected = extra(QUIT).and_then(|(_, _, s)| s.and_then(chord));
         assert!(expected.is_some(), "the registry gives Quit a shortcut");
         assert_eq!(item(&linux, &quit).shortcut, expected, "Quit keeps the registry's shortcut on Linux");
         ctx.set_os(egui::os::OperatingSystem::Mac);
-        let mac = craft::menu::mac_layout(&app.menu_bar(&ctx), &layout_options()).bar;
+        let mac = waraq::menu::mac_layout(&app.menu_bar(&ctx), &layout_options()).bar;
         assert_eq!(item(&mac, &quit).shortcut, expected, "Quit keeps the registry's shortcut on macOS");
     }
 }

@@ -16,9 +16,9 @@ pub(super) fn full_save_holds(doc: &Document, secret: &[u8]) -> bool {
 #[test]
 fn a_redacted_field_listed_in_the_calculation_order_leaves_the_saved_file() {
     let mut doc = one_page(b"", "", vec![]);
-    pdfcraft_forms::add_field(&mut doc, 0, [10.0, 50.0, 100.0, 70.0], &pdfcraft_forms::NewField::Text { multiline: false }, Some("ssn")).unwrap();
-    pdfcraft_forms::set_value(&mut doc, "ssn", &pdfcraft_forms::FieldValue::Text("SSN-078-05-1120".into())).unwrap();
-    let field = pdfcraft_forms::fields(&doc).swap_remove(0).obj;
+    pdfwaraq_forms::add_field(&mut doc, 0, [10.0, 50.0, 100.0, 70.0], &pdfwaraq_forms::NewField::Text { multiline: false }, Some("ssn")).unwrap();
+    pdfwaraq_forms::set_value(&mut doc, "ssn", &pdfwaraq_forms::FieldValue::Text("SSN-078-05-1120".into())).unwrap();
+    let field = pdfwaraq_forms::fields(&doc).swap_remove(0).obj;
     let root = doc.root().unwrap();
     let af = doc.get(root).as_dict().unwrap().reference(b"AcroForm").unwrap();
     doc.update_dict(af, |d| d.set(b"CO".to_vec(), Object::Array(vec![Object::Ref(field)]))).unwrap();
@@ -147,7 +147,7 @@ fn redacted_type3_glyph_and_exclusive_resources_do_not_survive_full_save() {
     // Reopen and inspect the Type 3 font dictionary
     let bytes = write_full(&doc, &SaveOptions::default()).unwrap();
     let saved = Document::open(Arc::new(bytes)).unwrap();
-    let page = pdfcraft_model::pages(&saved).swap_remove(0);
+    let page = pdfwaraq_model::pages(&saved).swap_remove(0);
     let res = saved.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     let fonts = saved.resolve(res.get(b"Font").unwrap()).as_dict().unwrap().clone();
     let t3 = saved.resolve(fonts.get(b"T3").unwrap()).as_dict().unwrap().clone();
@@ -225,8 +225,8 @@ fn an_image_a_type3_glyphs_form_with_parameters_by_reference_draws_is_kept() {
 /// the redaction rather than being decoded in full. Two small ones are the control.
 #[test]
 fn the_form_a_kept_type3_glyph_draws_is_walked_within_the_allowance_of_a_page() {
-    for (size, refused) in [(pdfcraft_cos::MAX_PAGE_DECODED / 2 + 1, true), (1, false)] {
-        let packed = pdfcraft_filters::encode_flate(&vec![b' '; size]);
+    for (size, refused) in [(pdfwaraq_cos::MAX_PAGE_DECODED / 2 + 1, true), (1, false)] {
+        let packed = pdfwaraq_filters::encode_flate(&vec![b' '; size]);
         let blank = || stream("/Type /XObject /Subtype /Form /BBox [0 0 1000 1000] /Filter /FlateDecode", packed.as_slice());
         let mut doc = pdf(vec![
             b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
@@ -268,11 +268,11 @@ fn kept_type3_glyph_programs_past_the_allowance_of_a_page_refuse_the_document() 
         Cleaned,
     }
     for (size, filter, then) in [
-        (pdfcraft_cos::MAX_PAGE_DECODED / 2 + 1, "/FlateDecode", Then::PastTheAllowance),
+        (pdfwaraq_cos::MAX_PAGE_DECODED / 2 + 1, "/FlateDecode", Then::PastTheAllowance),
         (1, "/UnsupportedForTheTest", Then::DoesNotDecode),
         (1, "/FlateDecode", Then::Cleaned),
     ] {
-        let packed = pdfcraft_filters::encode_flate(&vec![b' '; size]);
+        let packed = pdfwaraq_filters::encode_flate(&vec![b' '; size]);
         let glyph = || stream(&format!("/Filter {filter}"), packed.as_slice());
         let mut doc = pdf(vec![
             b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
@@ -294,7 +294,7 @@ fn kept_type3_glyph_programs_past_the_allowance_of_a_page_refuse_the_document() 
                 "glyph programs of {size} bytes each: {out:?}"
             ),
             Then::DoesNotDecode => assert!(
-                matches!(&out, Err(RedactError::Cos(pdfcraft_cos::CosError::Filter(why))) if why.contains("UnsupportedForTheTest")),
+                matches!(&out, Err(RedactError::Cos(pdfwaraq_cos::CosError::Filter(why))) if why.contains("UnsupportedForTheTest")),
                 "glyph programs that don't decode: {out:?}"
             ),
             Then::Cleaned => assert_eq!(out.unwrap().glyphs, 1, "glyph programs of {size} bytes each"),
@@ -326,7 +326,7 @@ fn all_redacted_type3_glyphs_cause_font_removal_from_resources() {
 
     let bytes = write_full(&doc, &SaveOptions::default()).unwrap();
     let saved = Document::open(Arc::new(bytes)).unwrap();
-    let page = pdfcraft_model::pages(&saved).swap_remove(0);
+    let page = pdfwaraq_model::pages(&saved).swap_remove(0);
     if let Some(res_val) = page.dict.get(b"Resources")
         && let Some(res) = saved.resolve(res_val).as_dict()
         && let Some(fonts_val) = res.get(b"Font")
@@ -370,7 +370,7 @@ fn shared_type3_font_preserves_glyphs_used_by_another_page() {
 
     let bytes = write_full(&doc, &SaveOptions::default()).unwrap();
     let saved = Document::open(Arc::new(bytes)).unwrap();
-    let pages = pdfcraft_model::pages(&saved);
+    let pages = pdfwaraq_model::pages(&saved);
     let p2_res = saved.resolve(pages[1].dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     let fonts = saved.resolve(p2_res.get(b"Font").unwrap()).as_dict().unwrap().clone();
     let t3 = saved.resolve(fonts.get(b"T3").unwrap()).as_dict().unwrap().clone();
@@ -800,7 +800,7 @@ fn a_page_s_appearances_share_one_operator_total() {
 /// than being decoded and held in full.
 #[test]
 fn a_page_s_appearances_share_one_decoded_byte_allowance() {
-    let packed = pdfcraft_filters::encode_flate(&vec![b' '; pdfcraft_cos::MAX_PAGE_DECODED / 2 + 1]);
+    let packed = pdfwaraq_filters::encode_flate(&vec![b' '; pdfwaraq_cos::MAX_PAGE_DECODED / 2 + 1]);
     let big = || stream("/Type /XObject /Subtype /Form /BBox [0 0 100 20] /Filter /FlateDecode", packed.as_slice());
     let mut doc = pdf(vec![
         b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
@@ -832,9 +832,9 @@ fn a_page_s_appearances_share_one_decoded_byte_allowance() {
 fn a_page_s_appearances_spend_what_its_content_left_of_the_allowance() {
     let mut content = b"BT /T3 10 Tf 10 100 Td (AC) Tj ET".to_vec();
     content.resize(1 << 20, b' ');
-    let content = pdfcraft_filters::encode_flate(&content);
-    for (size, refused) in [(pdfcraft_cos::MAX_PAGE_DECODED - (1 << 19), true), (1, false)] {
-        let appearance = pdfcraft_filters::encode_flate(&vec![b' '; size]);
+    let content = pdfwaraq_filters::encode_flate(&content);
+    for (size, refused) in [(pdfwaraq_cos::MAX_PAGE_DECODED - (1 << 19), true), (1, false)] {
+        let appearance = pdfwaraq_filters::encode_flate(&vec![b' '; size]);
         let mut doc = pdf(vec![
             b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
             b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
@@ -858,7 +858,7 @@ fn a_page_s_appearances_spend_what_its_content_left_of_the_allowance() {
 fn saved_first_page_lists_font(doc: &Document, name: &[u8]) -> bool {
     let bytes = write_full(doc, &SaveOptions::default()).unwrap();
     let saved = Document::open(Arc::new(bytes)).unwrap();
-    let page = pdfcraft_model::pages(&saved).swap_remove(0);
+    let page = pdfwaraq_model::pages(&saved).swap_remove(0);
     let res = saved.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     res.get(b"Font").and_then(|f| saved.resolve(f).as_dict().map(|fonts| fonts.contains(name))).unwrap_or(false)
 }
@@ -1041,7 +1041,7 @@ fn a_type3_font_written_directly_in_the_pages_resources_is_cleaned() {
     assert_eq!(under(&mut doc, 0, &[[15.1, 95.0, 21.0, 110.0]]), 1, "the unmarked glyph no longer draws");
     assert!(!full_save_holds(&doc, b"REDACTED_GLYPH_A"), "the redacted glyph program survived");
     assert!(full_save_holds(&doc, b"KEPT_GLYPH_B"), "the glyph the page still shows was unlinked");
-    let page = pdfcraft_model::pages(&doc).swap_remove(0);
+    let page = pdfwaraq_model::pages(&doc).swap_remove(0);
     let res = doc.resolve(page.dict.get(b"Resources").unwrap()).as_dict().unwrap().clone();
     let fonts = doc.resolve(res.get(b"Font").unwrap()).as_dict().unwrap().clone();
     assert!(fonts.get(b"T3").unwrap().as_ref().is_some(), "the font is not an object of its own");
@@ -1116,7 +1116,7 @@ fn many_names_of_a_redacted_image_are_unlinked_reading_inherited_forms_once() {
 fn image_named_by_two_generations(repaired: bool, drawn: u16, node: Option<u16>, form: Option<u16>) -> Document {
     let im = |g: Option<u16>| g.map(|g| format!("/Im 7 {g} R")).unwrap_or_default();
     let image = "/Type /XObject /Subtype /Image /Width 15 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8";
-    let bytes = pdfcraft_testkit::Pdf::new()
+    let bytes = pdfwaraq_testkit::Pdf::new()
         .objs(vec![
             b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
             b"<< /Type /Pages /Kids [3 0 R 8 0 R] /Count 1 >>".to_vec(),
@@ -1189,7 +1189,7 @@ fn a_reference_of_a_generation_the_file_does_not_accept_is_left_as_it_is() {
 /// cross-reference row gives object 7 generation 0 and its header generation 1, and both read it.
 fn property_list_named_by_two_generations(drawn: u16, node: Option<u16>, form: Option<u16>) -> Document {
     let props = |g: Option<u16>| g.map(|g| format!("/Properties << /P0 7 {g} R >>")).unwrap_or_default();
-    let bytes = pdfcraft_testkit::Pdf::new()
+    let bytes = pdfwaraq_testkit::Pdf::new()
         .objs(vec![
             b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
             b"<< /Type /Pages /Kids [3 0 R 8 0 R] /Count 1 >>".to_vec(),

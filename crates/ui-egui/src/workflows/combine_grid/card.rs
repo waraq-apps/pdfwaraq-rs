@@ -3,18 +3,18 @@
 
 use std::sync::{Arc, Mutex};
 
-use craft::behavior::IconId;
-use craft::behavior::kurbo::Size;
-use craft::pages::ui::{PagePreview, PageSource};
-use craft::theme::variant::Tone;
-use craft::ui::contract::CommandSet;
-use craft::ui::list::ThumbAspect;
-use craft::ui::primitives::textures::{Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, Thumbnails};
-use craft::ui::style::DataColor;
-use craft::ui::tile_grid::{BadgeKind, BadgeSlot, StackLook, Tile, TileBadge, TileStatus};
+use waraq::behavior::IconId;
+use waraq::behavior::kurbo::Size;
+use waraq::pages::ui::{PagePreview, PageSource};
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::CommandSet;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::primitives::textures::{Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, Thumbnails};
+use waraq::ui::style::DataColor;
+use waraq::ui::tile_grid::{BadgeKind, BadgeSlot, StackLook, Tile, TileBadge, TileStatus};
 
 use super::source::{CombineThumbs, OpenDocuments, page_job, page_size};
-use super::{MAX_EXPAND, PdfCraftApp};
+use super::{MAX_EXPAND, PdfWaraqApp};
 use crate::combine_ui::{CombineFile, CombineKey, Lock};
 
 /// The actions a tile offers in its band, and the rows of its menu.
@@ -299,7 +299,7 @@ impl PageSource for RangePages<'_> {
 /// The file a tile's Preview opened, shown large over the window: one of the pages it adds at a time,
 /// stepped with the buttons or the keys; Escape or Close closes it. It closes by itself when the file
 /// leaves the list, is locked again or has nothing to show.
-pub(crate) fn preview(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn preview(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let Some(p) = app.combine_tab.preview.as_mut() else { return };
     let Some(f) = app.combine_draft.iter().find(|f| f.id == p.file).filter(|f| f.lock.is_none() && f.problem.is_none()) else {
         app.combine_tab.preview = None;

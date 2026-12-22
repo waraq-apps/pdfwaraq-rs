@@ -1,7 +1,7 @@
-param([string] $CraftFontsRoot)
+param([string] $WaraqFontsRoot)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'font-notices.ps1')
-$fixture = Join-Path ([IO.Path]::GetTempPath()) ('pdfcraft-font-notices-' + [guid]::NewGuid())
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('pdfwaraq-font-notices-' + [guid]::NewGuid())
 function Assert-Rejected([scriptblock] $Action, [string] $Message) {
   $rejected = $false
   try { & $Action | Out-Null } catch { $rejected = $true }
@@ -16,25 +16,25 @@ try {
   $chinese = 'Chinese | Regular | fonts/chinese/face.ttf | Hans | OFL-1.1 | fonts/chinese/OFL.txt'
   Set-Content (Join-Path $fixture 'fonts/manifest.txt') @('# comment', $core, $core)
   Set-Content (Join-Path $fixture 'fonts/simplified-chinese-manifest.txt') $chinese
-  if (@(Get-CraftFontNotices $fixture $true).Count -ne 2) { throw 'Expected both unique family notices' }
+  if (@(Get-WaraqFontNotices $fixture $true).Count -ne 2) { throw 'Expected both unique family notices' }
   Set-Content (Join-Path $fixture 'fonts/simplified-chinese-manifest.txt') ($chinese.Replace('fonts/chinese/OFL.txt', 'fonts/core/OFL.txt'))
-  Assert-Rejected { Get-CraftFontNotices $fixture $true } 'another family cannot supply this notice'
+  Assert-Rejected { Get-WaraqFontNotices $fixture $true } 'another family cannot supply this notice'
   Set-Content (Join-Path $fixture 'fonts/simplified-chinese-manifest.txt') $chinese
   Remove-Item (Join-Path $fixture 'fonts/chinese/OFL.txt')
-  Assert-Rejected { Get-CraftFontNotices $fixture $true } 'one remaining OFL cannot cover the Chinese family'
+  Assert-Rejected { Get-WaraqFontNotices $fixture $true } 'one remaining OFL cannot cover the Chinese family'
   Set-Content (Join-Path $fixture 'fonts/chinese/OFL.txt') '' -NoNewline
-  Assert-Rejected { Get-CraftFontNotices $fixture $true } 'empty family notice'
+  Assert-Rejected { Get-WaraqFontNotices $fixture $true } 'empty family notice'
   Set-Content (Join-Path $fixture 'fonts/simplified-chinese-manifest.txt') ($chinese.Replace('fonts/chinese/OFL.txt', '../OFL.txt'))
-  Assert-Rejected { Get-CraftFontNotices $fixture $true } 'notice path escapes font input'
+  Assert-Rejected { Get-WaraqFontNotices $fixture $true } 'notice path escapes font input'
   Remove-Item (Join-Path $fixture 'fonts/simplified-chinese-manifest.txt')
-  Assert-Rejected { Get-CraftFontNotices $fixture $true } 'required Chinese manifest missing'
-  if (@(Get-CraftFontNotices $fixture).Count -ne 1) { throw 'Optional Chinese manifest may be absent' }
+  Assert-Rejected { Get-WaraqFontNotices $fixture $true } 'required Chinese manifest missing'
+  if (@(Get-WaraqFontNotices $fixture).Count -ne 1) { throw 'Optional Chinese manifest may be absent' }
   Set-Content (Join-Path $fixture 'fonts/manifest.txt') 'malformed'
-  Assert-Rejected { Get-CraftFontNotices $fixture } 'malformed metadata'
-  Assert-CraftFontNoticeNames @('OFL-core.txt', 'OFL-chinese.txt') @('SHORT.TXT|OFL-core.txt', 'OFL-chinese.txt')
-  Assert-Rejected { Assert-CraftFontNoticeNames @('OFL-core.txt', 'OFL-chinese.txt') @('OFL-core.txt') } 'MSI lost one staged notice'
-  if ($CraftFontsRoot) {
-    $actual = @(Get-CraftFontNotices $CraftFontsRoot $true)
+  Assert-Rejected { Get-WaraqFontNotices $fixture } 'malformed metadata'
+  Assert-WaraqFontNoticeNames @('OFL-core.txt', 'OFL-chinese.txt') @('SHORT.TXT|OFL-core.txt', 'OFL-chinese.txt')
+  Assert-Rejected { Assert-WaraqFontNoticeNames @('OFL-core.txt', 'OFL-chinese.txt') @('OFL-core.txt') } 'MSI lost one staged notice'
+  if ($WaraqFontsRoot) {
+    $actual = @(Get-WaraqFontNotices $WaraqFontsRoot $true)
     Write-Output "Verified $($actual.Count) notices from the actual native manifests"
   }
   Write-Output 'Font notice regression checks passed'

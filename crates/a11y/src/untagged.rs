@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 use crate::alt::{DecodedStream, Read, decode_page_streams, tree_root, write_streams};
 use crate::untagged_wraps::{Planner, Wraps};
@@ -28,7 +28,7 @@ pub enum UntaggedError {
     #[error("the structure tree is too large to read")]
     TooLarge,
     #[error(transparent)]
-    Cos(#[from] pdfcraft_cos::CosError),
+    Cos(#[from] pdfwaraq_cos::CosError),
 }
 
 /// A page whose untagged content became artifacts.
@@ -163,7 +163,7 @@ pub fn mark_untagged_artifacts(doc: &mut Document, pages: &[usize]) -> Result<Un
 /// after it read the document as it was.
 struct Run {
     claims: Claims,
-    all: Vec<pdfcraft_model::Page>,
+    all: Vec<pdfwaraq_model::Page>,
     chosen: Vec<usize>,
     done: HashSet<usize>,
     out: UntaggedArtifacts,
@@ -174,7 +174,7 @@ impl Run {
     fn new(doc: &Document, pages: &[usize]) -> Result<Self, UntaggedError> {
         let root = tree_root(doc).ok_or(UntaggedError::Untagged)?;
         let claims = Claims::read(doc, &root)?;
-        let all = pdfcraft_model::pages(doc);
+        let all = pdfwaraq_model::pages(doc);
         if let Some(bad) = pages.iter().find(|&&p| p >= all.len()) {
             return Err(UntaggedError::PageOutOfRange(*bad));
         }
@@ -218,10 +218,10 @@ fn contents_readable(doc: &Document, page: &Dict) -> bool {
     page.get(b"Contents").is_none_or(|c| matches!(&*doc.resolve(c), Object::Null | Object::Stream(_) | Object::Array(_)))
 }
 
-type PageWraps = (Vec<DecodedStream>, pdfcraft_content::Pieces, Wraps);
+type PageWraps = (Vec<DecodedStream>, pdfwaraq_content::Pieces, Wraps);
 
 /// The wraps for one page; `None` when it has nothing to read, the reason when it is skipped.
-fn page_wraps(doc: &Document, page: &pdfcraft_model::Page, claims: &Claims) -> Result<Option<PageWraps>, String> {
+fn page_wraps(doc: &Document, page: &pdfwaraq_model::Page, claims: &Claims) -> Result<Option<PageWraps>, String> {
     let keyed = page.dict.get(b"StructParents").is_some_and(|k| doc.resolve(k).as_int().is_some());
     if !keyed && !claims.any_on(page.obj) {
         return Err(NO_TAGS.into());
@@ -237,7 +237,7 @@ fn page_wraps(doc: &Document, page: &pdfcraft_model::Page, claims: &Claims) -> R
     if decoded.is_empty() {
         return Ok(None);
     }
-    let pieces = pdfcraft_content::Pieces::join(&decoded);
+    let pieces = pdfwaraq_content::Pieces::join(&decoded);
     let parsed = pieces.parse();
     if parsed.skipped > 0 || parsed.ambiguous_images > 0 {
         return Err("its content has bytes or inline images that can't be read reliably".into());

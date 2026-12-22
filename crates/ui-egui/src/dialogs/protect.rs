@@ -5,23 +5,23 @@
 //! Advanced Options can also set the other password so an open password and a permissions
 //! password can be configured together.
 
-use craft::theme::variant::Tone;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::controls::disclosure::Disclosure;
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, Help};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{FormDialog, PasswordFields};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::style::TypeRole;
-use craft::ui::text::TextField;
+use waraq::theme::variant::Tone;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::controls::disclosure::Disclosure;
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, Help};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{FormDialog, PasswordFields};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::TextField;
 use egui::Ui;
-use pdfcraft_engine::{Algorithm, Changes, Edit, Printing, Protection};
+use pdfwaraq_engine::{Algorithm, Changes, Edit, Printing, Protection};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// The dialog's state while it is open.
 #[derive(Clone, Debug, PartialEq)]
@@ -74,7 +74,7 @@ impl Drop for ProtectDraft {
 impl ProtectDraft {
     /// Why Apply is disabled, if it is.
     pub fn problem(&self) -> Option<&'static str> {
-        let ascii_only = |pw: &str| self.protection.algorithm != pdfcraft_engine::Algorithm::Aes256 && !pw.chars().all(|c| (' '..='~').contains(&c));
+        let ascii_only = |pw: &str| self.protection.algorithm != pdfwaraq_engine::Algorithm::Aes256 && !pw.chars().all(|c| (' '..='~').contains(&c));
         if self.password.is_empty() {
             Some("Type a password.")
         } else if self.password != self.confirm {
@@ -97,12 +97,12 @@ impl ProtectDraft {
     }
 
     /// Whether the file would take `a` and `b` as one password: encryption keys on a password as
-    /// [`pdfcraft_cos::effective_password`] gives it (128-bit AES and RC4 keep its first 32
+    /// [`pdfwaraq_cos::effective_password`] gives it (128-bit AES and RC4 keep its first 32
     /// bytes, 256-bit AES its SASLprep), and the engine refuses two that come out the same. Checked
     /// here so Apply stays disabled and nothing typed is lost.
     fn same_to_the_file(&self, a: &str, b: &str) -> bool {
         let algorithm = self.protection.algorithm;
-        pdfcraft_cos::effective_password(algorithm, a) == pdfcraft_cos::effective_password(algorithm, b)
+        pdfwaraq_cos::effective_password(algorithm, a) == pdfwaraq_cos::effective_password(algorithm, b)
     }
 
     /// Whether the edit restricts printing, changes and copying (a permissions password is set).
@@ -284,10 +284,10 @@ impl StackDialog for ProtectDialog {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Protect Using Password with an empty draft.
     pub(crate) fn open_protect(&mut self) {
-        // PLAN: assumed `fn open<D: StackDialog>(app: &mut PdfCraftApp, dialog: D)` (pdf-hub-w2)
+        // PLAN: assumed `fn open<D: StackDialog>(app: &mut PdfWaraqApp, dialog: D)` (pdf-hub-w2)
         crate::dialogs::host::open(self, ProtectDialog::new());
     }
 
@@ -349,11 +349,11 @@ mod tests {
         // 128-bit AES keeps a password's first 32 bytes: two that differ only after them are one
         // password to the file, which the engine refuses, so Apply stays disabled.
         let a32 = "a".repeat(32);
-        d.protection.algorithm = pdfcraft_engine::Algorithm::Aes128;
+        d.protection.algorithm = pdfwaraq_engine::Algorithm::Aes128;
         (d.password, d.confirm) = (format!("{a32}1"), format!("{a32}1"));
         (d.second, d.second_confirm) = (format!("{a32}2"), format!("{a32}2"));
         assert_eq!(d.problem(), Some("The document open password and the permissions password must be different."));
-        d.protection.algorithm = pdfcraft_engine::Algorithm::Aes256;
+        d.protection.algorithm = pdfwaraq_engine::Algorithm::Aes256;
         assert_eq!(d.problem(), None, "256-bit AES keeps them apart");
         // Soft hyphens (U+00AD) are dropped by SASLprep, resulting in an empty effective password.
         d.second = "\u{00AD}".into();
@@ -370,7 +370,7 @@ mod tests {
     }
 
     /// Types into the password field `label`: its input, not the field group or its label that share the name.
-    fn type_into(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+    fn type_into(h: &mut Harness<'static, PdfWaraqApp>, label: &str, text: &str) {
         use egui::accesskit::Role;
         h.get_by(|n| n.label().as_deref() == Some(label) && matches!(n.role(), Role::PasswordInput | Role::TextInput)).click();
         h.run_steps(2);
@@ -378,7 +378,7 @@ mod tests {
         h.run_steps(2);
     }
 
-    fn open_and_fill(h: &mut Harness<'static, PdfCraftApp>, password: &str) {
+    fn open_and_fill(h: &mut Harness<'static, PdfWaraqApp>, password: &str) {
         h.state_mut().open_protect();
         h.run_steps(2);
         type_into(h, "Type Password", password);
@@ -386,7 +386,7 @@ mod tests {
         assert!(h.query_by(|n| n.label().as_deref() == Some("Apply") && !n.is_disabled()).is_some(), "matching passwords enable Apply");
     }
 
-    fn assert_fresh(h: &mut Harness<'static, PdfCraftApp>) {
+    fn assert_fresh(h: &mut Harness<'static, PdfWaraqApp>) {
         h.state_mut().open_protect();
         h.run_steps(2);
         assert!(
@@ -398,9 +398,9 @@ mod tests {
     #[test]
     fn closing_the_protect_dialog_clears_the_password_draft() {
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests();
+                let mut app = PdfWaraqApp::for_unit_tests();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app
             }

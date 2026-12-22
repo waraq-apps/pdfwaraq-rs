@@ -1,13 +1,13 @@
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, PointerButton, PressPhase};
-use craft::keymap::Mods;
-use craft::review::ui::annotate::{
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, PointerButton, PressPhase};
+use waraq::keymap::Mods;
+use waraq::review::ui::annotate::{
     AnnotateTool, AnnotateWords, DrawOptions, EmptyPress, EraseMode, FarNudge, HandlesWhileDrawing, InkStrokes, MarkupPress, OpenOn, SelectOptions,
     ToggleMods,
 };
-use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationKind, AnnotationTool, ShiftLock};
-use craft::ui::canvas::{CanvasTool, ToolAccess, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
+use waraq::review::{Annotation as Marked, AnnotationEdit, AnnotationKind, AnnotationTool, ShiftLock};
+use waraq::ui::canvas::{CanvasTool, ToolAccess, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
 use egui::Pos2;
 
 use super::bridge::{self, PageMap};
@@ -25,7 +25,7 @@ pub struct PastePlacement {
     /// How many comments the bundle holds.
     pub count: usize,
     /// Each copied comment's shape, for the outline that follows the pointer.
-    pub outlines: Vec<pdfcraft_engine::CommentOutline>,
+    pub outlines: Vec<pdfwaraq_engine::CommentOutline>,
 }
 
 /// The caret's snap for the page under the pointer: the snapped tip and the caret's side, in page units.
@@ -51,7 +51,7 @@ pub(crate) struct CommentsTool<'a> {
     allowed: bool,
     hidden: bool,
     caret: Option<CaretSnap>,
-    image_aspect: Option<(craft::review::AnnotationId, f64)>,
+    image_aspect: Option<(waraq::review::AnnotationId, f64)>,
 }
 
 impl<'a> CommentsTool<'a> {
@@ -187,7 +187,7 @@ fn eraser_radius(width: f64) -> f32 {
 }
 
 /// A preference colour as straight RGB bytes.
-fn rgb8(color: pdfcraft_engine::Rgb) -> [u8; 3] {
+fn rgb8(color: pdfwaraq_engine::Rgb) -> [u8; 3] {
     let c = super::color32(color);
     [c.r(), c.g(), c.b()]
 }
@@ -528,7 +528,7 @@ pub(crate) fn page_after_text(cx: &PageCx<'_>, tool: QuickTool, finished: bool, 
     if let crate::canvas::ToolMarks::Marks(marks, head) = session.tool_marks(QuickTool::Comment(tool), finished, Some(cx.page), false, cx.info, geo) {
         session.clear_selection();
         let edits = marks.into_iter().map(|(page, quads)| {
-            Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
+            Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
                 page,
                 shape: super::Shape::TextMarkup { kind, quads },
                 style: cx.prefs.style(tool),

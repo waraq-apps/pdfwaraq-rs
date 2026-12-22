@@ -1,6 +1,6 @@
 //! Measurement tools share the engine's PDF user-space geometry and scale semantics.
 use crate::{Args, Automation, Result, ToolError, failed};
-use pdfcraft_engine::{
+use pdfwaraq_engine::{
     Edit, Style,
     measure::{self, Kind, NewMeasurement, PageUnit, Scale, length::parse_length},
 };
@@ -28,7 +28,7 @@ fn real_distance(a: &Args) -> Result<(Option<f64>, String)> {
 /// as displayed), like the points `measure_list` returns (#9393): the fit runs in PDF user space,
 /// where y points up and the crop box, `/Rotate` and `/UserUnit` are not applied. The page's
 /// transform is a turn and a uniform scale, so the radius and residual scale by its length factor.
-fn circle_to_view(doc: &pdfcraft_engine::Document, page: usize, circle: &mut Option<measure::circle::Circle>) -> Result<()> {
+fn circle_to_view(doc: &pdfwaraq_engine::Document, page: usize, circle: &mut Option<measure::circle::Circle>) -> Result<()> {
     let Some(c) = circle.as_mut() else { return Ok(()) };
     let origin = doc.measurement_to_view(page, [0.0, 0.0]).map_err(failed)?;
     let unit = doc.measurement_to_view(page, [1.0, 0.0]).map_err(failed)?;

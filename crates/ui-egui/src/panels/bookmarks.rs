@@ -1,18 +1,18 @@
 use super::right::PanelResult;
-use super::{Nav, PdfCraftApp};
-use craft::behavior::IconId;
-use craft::behavior::{DisplayOrder, GesturePhase, ItemSource, Mixed, Selection};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::IconButton;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Props, SelectMode, Show, ShowCollection, ShowContainer, request_rename};
-use craft::ui::list::{HueTarget, List, ListRow, OpenSet};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::notices::Notice;
-use craft::ui::primitives::IconSpec;
-use craft::ui::style::DataColor;
-use craft::ui::text::TextField;
-use pdfcraft_render::OutlineItem;
+use super::{Nav, PdfWaraqApp};
+use waraq::behavior::IconId;
+use waraq::behavior::{DisplayOrder, GesturePhase, ItemSource, Mixed, Selection};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Props, SelectMode, Show, ShowCollection, ShowContainer, request_rename};
+use waraq::ui::list::{HueTarget, List, ListRow, OpenSet};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::notices::Notice;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::style::DataColor;
+use waraq::ui::text::TextField;
+use pdfwaraq_render::OutlineItem;
 
 /// What the user asked to do with a bookmark (applied after the panel is drawn).
 #[derive(Clone, Debug, PartialEq)]
@@ -52,17 +52,17 @@ pub enum BmAction {
 const MAX_DEPTH: usize = 256;
 
 /// The id of a document's bookmark list, so a new bookmark's rename can be requested from outside the panel.
-pub(crate) fn list_id(doc: pdfcraft_engine::DocId) -> egui::Id {
+pub(crate) fn list_id(doc: pdfwaraq_engine::DocId) -> egui::Id {
     egui::Id::unique(("bookmark-list", doc.0))
 }
 
 /// Asks the bookmark list of `doc` to open the rename editor on the bookmark at `path`.
-pub(crate) fn start_rename(ctx: &egui::Context, doc: pdfcraft_engine::DocId, path: &[usize]) {
+pub(crate) fn start_rename(ctx: &egui::Context, doc: pdfwaraq_engine::DocId, path: &[usize]) {
     request_rename(ctx, list_id(doc), &path.to_vec());
 }
 
 /// The Bookmark options menu rows.
-pub(super) fn options_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
+pub(super) fn options_menu(_app: &PdfWaraqApp) -> Vec<PanelRow> {
     [
         "bookmark.from_structure",
         "bookmark.from_text_styles",
@@ -77,7 +77,7 @@ pub(super) fn options_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
 }
 
 /// The header's New bookmark button, shown while the document may be edited.
-pub(super) fn header(app: &PdfCraftApp, ui: &mut egui::Ui) {
+pub(super) fn header(app: &PdfWaraqApp, ui: &mut egui::Ui) {
     let editable = app.active_ids().and_then(|(_, id)| app.session.get(id)).is_some_and(|d| d.allows_assembly() && d.read_only_reason.is_none());
     if editable {
         IconButton::command(IconSpec::svg(IconId::new("bookmark-plus")), CommandRef::new("bookmark.add")).show(ui);
@@ -212,7 +212,7 @@ impl ItemSource<Vec<usize>> for Rows<'_> {}
 
 /// The Bookmarks panel body: the search field, then the outline as a tree. Navigation goes in `nav`, the actions in
 /// `bookmark`.
-pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
+pub(super) fn body(app: &mut PdfWaraqApp, ui: &mut egui::Ui) -> PanelResult {
     let mut result = PanelResult::default();
     let Some((index, id)) = app.active_ids() else { return result };
     let Some(doc) = app.session.get(id) else { return result };
@@ -227,9 +227,9 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
         // Centred in the panel with a glyph above, as the old panel showed an empty list.
         ui.add_space(40.0);
         ui.vertical_centered(|ui| {
-            craft::ui::display::Icon::new(IconSpec::svg(IconId::new("bookmark-plus"))).show(ui);
+            waraq::ui::display::Icon::new(IconSpec::svg(IconId::new("bookmark-plus"))).show(ui);
             ui.add_space(8.0);
-            craft::ui::display::Text::new(tl!("This document has no bookmarks.").to_string()).show(ui);
+            waraq::ui::display::Text::new(tl!("This document has no bookmarks.").to_string()).show(ui);
         });
         return result;
     }
@@ -386,7 +386,7 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
 
     if info.outline_more {
         Notice::new(
-            craft::theme::variant::Tone::Neutral,
+            waraq::theme::variant::Tone::Neutral,
             tl!("Some bookmarks are not shown here: the panel lists a limited number, nested a limited depth."),
         )
         .show(ui);

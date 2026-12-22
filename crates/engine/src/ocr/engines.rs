@@ -119,7 +119,7 @@ fn installed_tesseract_languages(settings: &OcrSettings) -> Vec<String> {
         return Vec::new();
     };
     let packs = engine.languages();
-    pdfcraft_ocr::tesseract::LANGUAGE_CODES.iter().filter(|(_, t)| packs.iter().any(|(p, _)| p == t)).map(|(c, _)| (*c).to_string()).collect()
+    pdfwaraq_ocr::tesseract::LANGUAGE_CODES.iter().filter(|(_, t)| packs.iter().any(|(p, _)| p == t)).map(|(c, _)| (*c).to_string()).collect()
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -143,7 +143,7 @@ fn addon_entry(m: &addons::OcrModel) -> EngineEntry {
 /// The ocrs model pair `m` holds, preferring the current files.
 #[cfg(not(target_arch = "wasm32"))]
 fn ocrs_pair(m: &addons::OcrModel) -> Option<(&'static str, &'static str)> {
-    pdfcraft_ocr::MODEL_PAIRS.into_iter().find(|(d, r)| m.has_files(&[d, r]))
+    pdfwaraq_ocr::MODEL_PAIRS.into_iter().find(|(d, r)| m.has_files(&[d, r]))
 }
 
 /// Whether `m`'s manifest lists a SHA-256 for `rel`.
@@ -162,7 +162,7 @@ pub fn addon_unrunnable(m: &addons::OcrModel) -> Option<String> {
     match m.engine.as_str() {
         "ocrs" => match ocrs_pair(m) {
             None => {
-                let [(d, r), (ld, lr)] = pdfcraft_ocr::MODEL_PAIRS;
+                let [(d, r), (ld, lr)] = pdfwaraq_ocr::MODEL_PAIRS;
                 Some(format!("the folder holds neither {d} and {r} nor {ld} and {lr}"))
             }
             // The model parser can spin forever on bytes that are not a model, so a model file
@@ -183,7 +183,7 @@ pub fn offered_languages(engine: EngineChoice, addon: Option<&[String]>) -> Vec<
     match engine {
         EngineChoice::Ocrs | EngineChoice::Auto => ocrs(),
         #[cfg(not(target_arch = "wasm32"))]
-        EngineChoice::Tesseract => pdfcraft_ocr::tesseract::LANGUAGE_CODES.iter().map(|(c, _)| (*c).to_string()).collect(),
+        EngineChoice::Tesseract => pdfwaraq_ocr::tesseract::LANGUAGE_CODES.iter().map(|(c, _)| (*c).to_string()).collect(),
         #[cfg(target_arch = "wasm32")]
         EngineChoice::Tesseract => Vec::new(),
     }
@@ -194,10 +194,10 @@ pub fn offered_languages(engine: EngineChoice, addon: Option<&[String]>) -> Vec<
 ///
 /// # Errors
 ///
-/// The set's syntax error ([`pdfcraft_ocr::languages::parse_set`]).
+/// The set's syntax error ([`pdfwaraq_ocr::languages::parse_set`]).
 pub fn unread_languages(language: &str, engine: EngineChoice, addon: Option<&[String]>) -> Result<Vec<String>, String> {
     let offered = offered_languages(engine, addon);
-    let codes = pdfcraft_ocr::languages::parse_set(language)?;
+    let codes = pdfwaraq_ocr::languages::parse_set(language)?;
     Ok(codes.into_iter().filter(|c| !offered.iter().any(|o| o.eq_ignore_ascii_case(c))).collect())
 }
 
@@ -205,7 +205,7 @@ pub fn unread_languages(language: &str, engine: EngineChoice, addon: Option<&[St
 /// add-on does not state: reading either would quietly drop a language. One code for a built-in
 /// engine keeps the engine's own fallback.
 pub(crate) fn check_language_set(settings: &OcrSettings, addon: Option<&[String]>) -> Result<(), String> {
-    if addon.is_none() && !pdfcraft_ocr::languages::is_set(&settings.language) {
+    if addon.is_none() && !pdfwaraq_ocr::languages::is_set(&settings.language) {
         return Ok(());
     }
     let unread = unread_languages(&settings.language, settings.engine, addon)?;
@@ -336,8 +336,8 @@ fn load_addon(m: &addons::OcrModel) -> Result<Arc<dyn Recognizer>, String> {
     let (d, r) = ocrs_pair(m).ok_or_else(|| format!("the OCR add-on `{name}` lost its model files"))?;
     m.verify().map_err(|e| format!("the OCR add-on `{name}` failed its check: {e}"))?;
     let read = |rel: &str| m.read_file(rel, MAX_MODEL_FILE_BYTES).map_err(|e| format!("the OCR add-on `{name}`: {e}"));
-    let ocr = pdfcraft_ocr::Ocr::from_installed_bytes(name, read(d)?, read(r)?).map_err(|e| e.to_string())?;
-    Ok(Arc::new(pdfcraft_ocr::OcrsRecognizer::from_addon(ocr, m.languages())))
+    let ocr = pdfwaraq_ocr::Ocr::from_installed_bytes(name, read(d)?, read(r)?).map_err(|e| e.to_string())?;
+    Ok(Arc::new(pdfwaraq_ocr::OcrsRecognizer::from_addon(ocr, m.languages())))
 }
 
 /// The web build reads no add-on folders.
@@ -421,7 +421,7 @@ mod addon_tests {
 
     impl Scratch {
         fn new(name: &str) -> Scratch {
-            let dir = std::env::temp_dir().join(format!("pdfcraft-ocr-engines-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("pdfwaraq-ocr-engines-{}-{name}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Scratch(dir)
@@ -459,16 +459,16 @@ mod addon_tests {
     fn an_addon_runs_only_with_an_engine_and_files_this_build_has() {
         let r = Scratch::new("runs");
         let pinned = |name: &str, d: &str, r: &str| format!("name = {name}\nengine = ocrs\nsha256 = {d} {ABC}\nsha256 = {r} {ABC}\n");
-        let (d, rec) = (pdfcraft_ocr::DETECTION_MODEL, pdfcraft_ocr::RECOGNITION_MODEL);
+        let (d, rec) = (pdfwaraq_ocr::DETECTION_MODEL, pdfwaraq_ocr::RECOGNITION_MODEL);
         addon(r.path(), "a", &pinned("full", d, rec), &[d, rec]);
         addon(r.path(), "b", &pinned("legacy", "text-detection.rten", "text-recognition.rten"), &["text-detection.rten", "text-recognition.rten"]);
         addon(r.path(), "f", &format!("name = unpinned\nengine = ocrs\nsha256 = {d} {ABC}\n"), &[d, rec]);
-        addon(r.path(), "c", "name = half\nengine = ocrs\n", &[pdfcraft_ocr::DETECTION_MODEL]);
+        addon(r.path(), "c", "name = half\nengine = ocrs\n", &[pdfwaraq_ocr::DETECTION_MODEL]);
         addon(r.path(), "d", "name = tess\nengine = tesseract\n", &[]);
         addon(r.path(), "e", "name = vl\nengine = paddle-vl\n", &[]);
         assert!(addon_unrunnable(&model(r.path(), "full")).is_none());
         assert!(addon_unrunnable(&model(r.path(), "legacy")).is_none());
-        assert!(addon_unrunnable(&model(r.path(), "half")).is_some_and(|w| w.contains(pdfcraft_ocr::RECOGNITION_MODEL)));
+        assert!(addon_unrunnable(&model(r.path(), "half")).is_some_and(|w| w.contains(pdfwaraq_ocr::RECOGNITION_MODEL)));
         assert!(addon_unrunnable(&model(r.path(), "tess")).is_some());
         assert!(addon_unrunnable(&model(r.path(), "vl")).is_some_and(|w| w.contains("paddle-vl")));
         let unpinned = addon_unrunnable(&model(r.path(), "unpinned"));
@@ -479,9 +479,9 @@ mod addon_tests {
     fn a_named_addon_is_refused_with_its_reason_and_never_replaced() {
         let r = Scratch::new("refused");
         let roots = [r.path().to_path_buf()];
-        let (d, rec) = (pdfcraft_ocr::DETECTION_MODEL, pdfcraft_ocr::RECOGNITION_MODEL);
+        let (d, rec) = (pdfwaraq_ocr::DETECTION_MODEL, pdfwaraq_ocr::RECOGNITION_MODEL);
         addon(r.path(), "a", &format!("name = latin\nengine = ocrs\nlanguages = en\nsha256 = {d} {ABC}\nsha256 = {rec} {ABC}\n"), &[d, rec]);
-        addon(r.path(), "b", "name = half\nengine = ocrs\n", &[pdfcraft_ocr::DETECTION_MODEL]);
+        addon(r.path(), "b", "name = half\nengine = ocrs\n", &[pdfwaraq_ocr::DETECTION_MODEL]);
         let all = |_: &Path| true;
         let refusal = |settings: &OcrSettings, name: &str| addon_recognizer_in(&roots, settings, name, &all).err().unwrap();
         let settings = OcrSettings::default();
@@ -502,7 +502,7 @@ mod addon_tests {
             addon(r.path(), "a", &format!("name = latin\nengine = ocrs\nlanguages = {languages}\n"), &[]);
             model(r.path(), "latin")
         };
-        let recognizer = || -> Arc<dyn Recognizer> { Arc::new(pdfcraft_ocr::tesseract::TesseractCli::new(PathBuf::new())) };
+        let recognizer = || -> Arc<dyn Recognizer> { Arc::new(pdfwaraq_ocr::tesseract::TesseractCli::new(PathBuf::new())) };
         let mut loaded = Vec::new();
         let old = found("en");
         remember(&mut loaded, &old, &recognizer());
@@ -518,8 +518,8 @@ mod addon_tests {
     fn a_listed_file_that_does_not_match_stops_the_load() {
         let r = Scratch::new("stops");
         let abc = ABC;
-        let manifest = format!("name = bad\nengine = ocrs\nsha256 = {} {abc}\n", pdfcraft_ocr::DETECTION_MODEL);
-        addon(r.path(), "bad", &manifest, &[pdfcraft_ocr::DETECTION_MODEL, pdfcraft_ocr::RECOGNITION_MODEL]);
+        let manifest = format!("name = bad\nengine = ocrs\nsha256 = {} {abc}\n", pdfwaraq_ocr::DETECTION_MODEL);
+        addon(r.path(), "bad", &manifest, &[pdfwaraq_ocr::DETECTION_MODEL, pdfwaraq_ocr::RECOGNITION_MODEL]);
         let err = load_addon(&model(r.path(), "bad")).err().unwrap();
         assert!(err.contains("failed its check") && err.contains(abc), "{err}");
     }

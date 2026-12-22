@@ -1,5 +1,5 @@
 [package]
-name = "pdfcraft-crypt"
+name = "pdfwaraq-crypt"
 description = "PDF standard security handler (ISO 32000-2 §7.6): RC4 and AES, revisions 2–6"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-craft-pdf = { workspace = true }
+waraq-pdf = { workspace = true }
 
 [dev-dependencies]
 proptest.workspace = true

@@ -1,6 +1,6 @@
 //! Marking a tagged page's untagged content as artifacts.
 
-use pdfcraft_cos::ObjRef;
+use pdfwaraq_cos::ObjRef;
 
 use super::*;
 
@@ -32,7 +32,7 @@ fn form(data: &str, extra: &str) -> String {
 
 /// The first page's content streams: their objects and decoded text.
 fn contents(doc: &Document) -> Vec<(Option<ObjRef>, String)> {
-    let page = pdfcraft_model::pages(doc).remove(0);
+    let page = pdfwaraq_model::pages(doc).remove(0);
     let entries = match page.dict.get(b"Contents").cloned() {
         Some(Object::Array(a)) => a,
         Some(o) => vec![o],
@@ -55,7 +55,7 @@ fn tagged_content(doc: &Document) -> Status {
 /// Whether `q`/`Q`, `BT`/`ET`, `BX`/`EX` and marked content nest properly in `text`.
 fn nests(text: &str) -> bool {
     let mut open: Vec<&[u8]> = Vec::new();
-    for op in pdfcraft_content::ops(text.as_bytes()) {
+    for op in pdfwaraq_content::ops(text.as_bytes()) {
         let want: &[u8] = match op.op.as_slice() {
             b"q" => {
                 open.push(b"q");

@@ -3,7 +3,7 @@
 //! bundled here). Thai is measured as the Thai face shapes it, as it is drawn.
 
 use crate::model::{Font, HAlign, Para, Rect, RichText, Run};
-use pdfcraft_fonts::{Std14, shaped_text};
+use pdfwaraq_fonts::{Std14, shaped_text};
 
 /// The standard-14 family a typeface maps to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

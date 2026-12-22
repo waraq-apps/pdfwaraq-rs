@@ -5,14 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::support::AppHarness as _;
-use craft::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles, Wake};
-use craft::platform::autosave::RecoveryStore;
+use waraq::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles, Wake};
+use waraq::platform::autosave::RecoveryStore;
 use egui::Key;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_engine::Edit;
-use pdfcraft_ui_egui::{AppServices, PdfCraftApp};
+use pdfwaraq_engine::Edit;
+use pdfwaraq_ui_egui::{AppServices, PdfWaraqApp};
 
 fn fixture(n: usize) -> Vec<u8> {
     let mut objs: Vec<String> = vec!["<< /Type /Catalog /Pages 2 0 R >>".into()];
@@ -41,7 +41,7 @@ fn fixture(n: usize) -> Vec<u8> {
 
 /// A recovery folder of this test's own, empty.
 fn folder(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-recovery-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-recovery-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
@@ -65,23 +65,23 @@ struct Rig {
 }
 
 /// An app with recovery in `dir`, built through the host the way the application builds it.
-fn new_app(dir: &Path) -> (PdfCraftApp, Rig) {
+fn new_app(dir: &Path) -> (PdfWaraqApp, Rig) {
     let files = Arc::new(ScriptedFiles::new());
     let jobs = Arc::new(ManualJobs::new());
-    let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    let info = AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
     let host = Host::builder(info).jobs(jobs.clone()).files(files.clone()).build();
     let wake = Wake::none();
-    let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
-    let (intake, _) = craft::platform::open::FileIntake::new(wake.clone());
-    let watch = craft::platform::watch::FileWatch::new(wake.clone());
+    let clipboard = waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::SystemClipboard::new());
+    let (intake, _) = waraq::platform::open::FileIntake::new(wake.clone());
+    let watch = waraq::platform::watch::FileWatch::new(wake.clone());
     // A recovery folder turns autosave and recovery on.
     let services = AppServices::new(wake, clipboard, Some(dir.to_path_buf()), None, intake, watch);
-    let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+    let mut app = PdfWaraqApp::with_host(Arc::new(host), services);
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     (app, Rig { files, jobs })
 }
 
-fn harness_of(app: PdfCraftApp) -> Harness<'static, PdfCraftApp> {
+fn harness_of(app: PdfWaraqApp) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         app
@@ -91,7 +91,7 @@ fn harness_of(app: PdfCraftApp) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Steps the harness, running the background jobs, until `done` holds.
-fn settle(h: &mut Harness<'static, PdfCraftApp>, rig: &Rig, what: &str, done: impl Fn(&PdfCraftApp) -> bool) {
+fn settle(h: &mut Harness<'static, PdfWaraqApp>, rig: &Rig, what: &str, done: impl Fn(&PdfWaraqApp) -> bool) {
     for _ in 0..400 {
         rig.jobs.run_all();
         h.step();
@@ -122,13 +122,13 @@ fn crashed_session(dir: &Path, bytes: Vec<u8>, password: Option<&str>, path: Opt
 }
 
 /// What a store opened after the crash lists.
-fn leftovers(dir: &Path) -> Vec<craft::platform::autosave::RecoveryEntry> {
+fn leftovers(dir: &Path) -> Vec<waraq::platform::autosave::RecoveryEntry> {
     RecoveryStore::open(dir).unwrap().leftovers()
 }
 
 /// The label of the question's "don't save" button on this platform.
 fn dont_save() -> &'static str {
-    // craft-libs fixes the buttons' words on every platform (`DialogWords::unsaved_dont_save`); literal here as the catalog's English.
+    // waraq-libs fixes the buttons' words on every platform (`DialogWords::unsaved_dont_save`); literal here as the catalog's English.
     "Don't Save"
 }
 
@@ -177,10 +177,10 @@ fn saving_or_closing_clears_the_entry_and_nothing_is_written_for_clean_documents
     h.state_mut().apply_edit(&ctx_h, Edit::RotatePages { pages: vec![0], degrees: 90 });
     h.state_mut().autosave_now();
     assert_eq!(files_in(&dir), 2);
-    let out = std::env::temp_dir().join(format!("pdfcraft-recovery-saved-{}.pdf", std::process::id()));
+    let out = std::env::temp_dir().join(format!("pdfwaraq-recovery-saved-{}.pdf", std::process::id()));
     rig.files.queue(Picked::Saved { path: out.clone(), file_type: None });
     let ctx_h = h.ctx.clone();
-    h.state_mut().save_active(&ctx_h, pdfcraft_ui_egui::SaveTarget::InPlace);
+    h.state_mut().save_active(&ctx_h, pdfwaraq_ui_egui::SaveTarget::InPlace);
     settle(&mut h, &rig, "the save clearing the entry", |_| files_in(&dir) == 0);
     // Edit again, autosave, then close and discard.
     let ctx_h = h.ctx.clone();
@@ -198,8 +198,8 @@ fn snapshot_holds(dir: &Path, text: &[u8]) -> bool {
     let copies = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "pdf"));
     copies.filter_map(|p| std::fs::read(p).ok()).any(|bytes| {
         found(&bytes)
-            || pdfcraft_cos::Document::open(Arc::new(bytes)).is_ok_and(|doc| {
-                doc.scan_objects().any(|(_, o)| matches!(&*o, pdfcraft_cos::Object::Stream(st) if st.decoded().is_ok_and(|d| found(&d))))
+            || pdfwaraq_cos::Document::open(Arc::new(bytes)).is_ok_and(|doc| {
+                doc.scan_objects().any(|(_, o)| matches!(&*o, pdfwaraq_cos::Object::Stream(st) if st.decoded().is_ok_and(|d| found(&d))))
             })
     })
 }
@@ -278,9 +278,9 @@ fn quitting_cleanly_leaves_nothing_behind() {
 
 /// `bytes` protected with an open password (AES-256).
 fn encrypted(bytes: Vec<u8>, password: &str) -> Vec<u8> {
-    let mut doc = pdfcraft_cos::Document::open(Arc::new(bytes)).unwrap();
-    doc.set_encryption(&pdfcraft_cos::NewEncryption {
-        algorithm: pdfcraft_cos::Algorithm::Aes256,
+    let mut doc = pdfwaraq_cos::Document::open(Arc::new(bytes)).unwrap();
+    doc.set_encryption(&pdfwaraq_cos::NewEncryption {
+        algorithm: pdfwaraq_cos::Algorithm::Aes256,
         user_password: password,
         owner_password: "owner",
         permissions: -1,
@@ -288,11 +288,11 @@ fn encrypted(bytes: Vec<u8>, password: &str) -> Vec<u8> {
         seed: [2; 32],
     })
     .unwrap();
-    pdfcraft_cos::write_full(&doc, &Default::default()).unwrap()
+    pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap()
 }
 
 /// Types `password` into the password prompt and submits it.
-fn type_password(h: &mut Harness<'static, PdfCraftApp>, password: &str) {
+fn type_password(h: &mut Harness<'static, PdfWaraqApp>, password: &str) {
     // The prompt is laid out in the pass after the one that set it.
     for _ in 0..10 {
         if h.query_by_role_and_label(Role::PasswordInput, "Password").is_some() {

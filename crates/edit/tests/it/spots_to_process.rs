@@ -2,9 +2,9 @@
 //! page content, forms, appearances, images, indexed spaces and shadings, and what can't be
 //! converted or loses its overprint is reported.
 
-use pdfcraft_content::parse;
-use pdfcraft_cos::{Document, ObjRef, Object};
-use pdfcraft_edit::convert_spots_to_process;
+use pdfwaraq_content::parse;
+use pdfwaraq_cos::{Document, ObjRef, Object};
+use pdfwaraq_edit::convert_spots_to_process;
 use std::sync::Arc;
 
 /// A document of `objs` (object k is `k + 1 0 obj`; object 1 is the catalog). A `>>stream:`
@@ -51,7 +51,7 @@ fn gold(t: f64) -> [f64; 4] {
     [0.0, 0.2 * t, t, 0.0]
 }
 
-fn stream(doc: &Document, r: ObjRef) -> pdfcraft_cos::Stream {
+fn stream(doc: &Document, r: ObjRef) -> pdfwaraq_cos::Stream {
     match &*doc.get(r) {
         Object::Stream(s) => s.clone(),
         _ => panic!("{r} is not a stream"),

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use pdfcraft_ui_egui::i18n::LANGUAGES;
+use pdfwaraq_ui_egui::i18n::LANGUAGES;
 
 #[test]
 fn macos_bundle_declares_ui_languages_and_english_fallback() {

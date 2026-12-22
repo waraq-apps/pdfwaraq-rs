@@ -1,4 +1,4 @@
-# Known gaps of the egui-to-craft port
+# Known gaps of the egui-to-waraq port
 
 Status: 10 app tests remain ignored after the port's test phase (2026-11-20). Remove the `#[ignore]` when its gap is
 fixed. Framework items (F-n) are in the port workspace's follow-up list.

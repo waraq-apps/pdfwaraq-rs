@@ -2,16 +2,16 @@
 
 use std::ops::Range;
 
-use craft::behavior::kurbo::Point;
-use craft::pages::ui::PageBody;
-use craft::text::ui::editor::{
+use waraq::behavior::kurbo::Point;
+use waraq::pages::ui::PageBody;
+use waraq::text::ui::editor::{
     CaretAffinity, CaretLine, EditKind, EditorEnd, HostLine, HostRun, TextEditor, TextEditorHost, TextReplacement, TextSelection,
 };
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::runtime::focus::FocusRequest;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::runtime::focus::FocusRequest;
 use egui::{Color32, FontId, Pos2, Rect, Stroke, vec2};
-use pdfcraft_engine::{BorderShape, Edit};
-use pdfcraft_render::DocInfo;
+use pdfwaraq_engine::{BorderShape, Edit};
+use pdfwaraq_render::DocInfo;
 
 use super::submit_text;
 
@@ -249,7 +249,7 @@ pub(crate) fn show(ui: &mut egui::Ui, body: &PageBody<'_>, session: &mut PageSes
             // text, the border around that.
             BorderShape::Circle => {
                 let (bw, size) = (tb.border.width, tb.size);
-                let longest = pdfcraft_engine::annot_text::text_width(host.text.trim(), size);
+                let longest = pdfwaraq_engine::annot_text::text_width(host.text.trim(), size);
                 let (tw, th) = (longest + 8.0 + 2.0 * bw, size * 1.2 + 6.0 + 2.0 * bw);
                 let o = BorderShape::Circle.around([0.0, 0.0, tw, th], bw, Some([longest, size * 1.2]));
                 let centre = corner + vec2((tw / 2.0 - bw) as f32, (th / 2.0 - bw) as f32) * zoom;

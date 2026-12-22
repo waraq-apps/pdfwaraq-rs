@@ -1,86 +1,86 @@
 [
   {
-    "crate": "pdfcraft-cli",
+    "crate": "pdfwaraq-cli",
     "name": "hyper",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-print -> winprint -> reqwest -> hyper"
+    "path": "pdfwaraq-cli -> waraq -> waraq-print -> winprint -> reqwest -> hyper"
   },
   {
-    "crate": "pdfcraft-cli",
+    "crate": "pdfwaraq-cli",
     "name": "reqwest",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-print -> winprint -> reqwest"
+    "path": "pdfwaraq-cli -> waraq -> waraq-print -> winprint -> reqwest"
   },
   {
-    "crate": "pdfcraft-cli",
+    "crate": "pdfwaraq-cli",
     "name": "socket2",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-platform -> wasm-bindgen-futures -> tokio -> socket2"
+    "path": "pdfwaraq-cli -> waraq -> waraq-platform -> wasm-bindgen-futures -> tokio -> socket2"
   },
   {
-    "crate": "pdfcraft-cli",
+    "crate": "pdfwaraq-cli",
     "name": "tokio",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-platform -> wasm-bindgen-futures -> tokio"
+    "path": "pdfwaraq-cli -> waraq -> waraq-platform -> wasm-bindgen-futures -> tokio"
   },
   {
-    "crate": "pdfcraft-cli",
+    "crate": "pdfwaraq-cli",
     "name": "ureq",
     "reachable": true,
-    "path": "pdfcraft-cli -> craft -> craft-update -> ureq"
+    "path": "pdfwaraq-cli -> waraq -> waraq-update -> ureq"
   },
   {
-    "crate": "pdfcraft-automation",
+    "crate": "pdfwaraq-automation",
     "name": "hyper",
     "reachable": true,
-    "path": "pdfcraft-automation -> craft -> craft-print -> winprint -> reqwest -> hyper"
+    "path": "pdfwaraq-automation -> waraq -> waraq-print -> winprint -> reqwest -> hyper"
   },
   {
-    "crate": "pdfcraft-automation",
+    "crate": "pdfwaraq-automation",
     "name": "reqwest",
     "reachable": true,
-    "path": "pdfcraft-automation -> craft -> craft-print -> winprint -> reqwest"
+    "path": "pdfwaraq-automation -> waraq -> waraq-print -> winprint -> reqwest"
   },
   {
-    "crate": "pdfcraft-automation",
+    "crate": "pdfwaraq-automation",
     "name": "socket2",
     "reachable": true,
-    "path": "pdfcraft-automation -> craft -> craft-platform -> wasm-bindgen-futures -> tokio -> socket2"
+    "path": "pdfwaraq-automation -> waraq -> waraq-platform -> wasm-bindgen-futures -> tokio -> socket2"
   },
   {
-    "crate": "pdfcraft-automation",
+    "crate": "pdfwaraq-automation",
     "name": "tokio",
     "reachable": true,
-    "path": "pdfcraft-automation -> craft -> craft-platform -> wasm-bindgen-futures -> tokio"
+    "path": "pdfwaraq-automation -> waraq -> waraq-platform -> wasm-bindgen-futures -> tokio"
   },
   {
-    "crate": "pdfcraft-automation",
+    "crate": "pdfwaraq-automation",
     "name": "ureq",
     "reachable": true,
-    "path": "pdfcraft-automation -> craft -> craft-update -> ureq"
+    "path": "pdfwaraq-automation -> waraq -> waraq-update -> ureq"
   },
   {
-    "crate": "pdfcraft-engine",
+    "crate": "pdfwaraq-engine",
     "name": "hyper",
     "reachable": true,
-    "path": "pdfcraft-engine -> pdfcraft-print -> winprint -> reqwest -> hyper"
+    "path": "pdfwaraq-engine -> pdfwaraq-print -> winprint -> reqwest -> hyper"
   },
   {
-    "crate": "pdfcraft-engine",
+    "crate": "pdfwaraq-engine",
     "name": "reqwest",
     "reachable": true,
-    "path": "pdfcraft-engine -> pdfcraft-print -> winprint -> reqwest"
+    "path": "pdfwaraq-engine -> pdfwaraq-print -> winprint -> reqwest"
   },
   {
-    "crate": "pdfcraft-engine",
+    "crate": "pdfwaraq-engine",
     "name": "socket2",
     "reachable": true,
-    "path": "pdfcraft-engine -> pdfcraft-print -> winprint -> reqwest -> hyper-util -> socket2"
+    "path": "pdfwaraq-engine -> pdfwaraq-print -> winprint -> reqwest -> hyper-util -> socket2"
   },
   {
-    "crate": "pdfcraft-engine",
+    "crate": "pdfwaraq-engine",
     "name": "tokio",
     "reachable": true,
-    "path": "pdfcraft-engine -> pdfcraft-print -> winprint -> reqwest -> tokio"
+    "path": "pdfwaraq-engine -> pdfwaraq-print -> winprint -> reqwest -> tokio"
   }
 ]

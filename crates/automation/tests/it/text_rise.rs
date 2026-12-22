@@ -3,11 +3,11 @@
 
 use std::path::{Path, PathBuf};
 
-use pdfcraft_automation::{Automation, Content, ToolError};
+use pdfwaraq_automation::{Automation, Content, ToolError};
 use serde_json::{Value, json};
 
 fn workdir(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-text-rise-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-text-rise-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -57,7 +57,7 @@ fn text(a: &mut Automation, doc: u64) -> String {
 
 /// Each run of the page's first paragraph that shows `word`: its rise, size and font.
 fn run(a: &Automation, doc: u64, word: &str) -> (f64, f64, String) {
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     let line = lines.iter().find(|l| l.text.contains(word)).unwrap_or_else(|| panic!("no run shows {word:?}"));
     (line.rise(), line.size, line.base_font.clone())
 }
@@ -86,7 +86,7 @@ fn text_too_small_to_raise_is_refused_as_too_small() {
     let mut a = auto(&dir);
     let doc = ok(&mut a, "doc_open", json!({ "path": "a.pdf" }))["doc"].as_u64().unwrap();
     let mut args = script(doc, "superscript", [4, 9]);
-    args["superscript_rise"] = json!(pdfcraft_engine::text_script::MIN_SCRIPT_SHIFT);
+    args["superscript_rise"] = json!(pdfwaraq_engine::text_script::MIN_SCRIPT_SHIFT);
     match a.call("text_script", &args) {
         Err(ToolError::InvalidArgs(m)) => assert!(m.contains("too small"), "{m}"),
         other => panic!("expected a refusal: {other:?}"),
@@ -136,7 +136,7 @@ fn subscript_lowers_the_run_less_than_superscript_raises_it() {
     assert_eq!(x, "H2O and x2", "subscript keeps the characters");
     let end = x.len();
     ok(&mut a, "text_script", script(doc, "superscript", [end - 1, end]));
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     let rises: Vec<f64> = lines.iter().filter(|l| l.text.trim() == "2").map(|l| l.rise()).collect();
     let [lowered, raised] = rises.as_slice() else { panic!("two script runs, got {rises:?}") };
     assert!(*lowered < 0.0 && *raised > 0.0 && lowered.abs() < *raised, "{rises:?}");
@@ -171,7 +171,7 @@ fn a_superscript_from_another_producer_reads_as_raised_and_goes_back_to_the_size
     assert!(rise > 0.0 && size < 12.0, "the source superscript: rise {rise}, size {size}");
     // Already raised, so Superscript lowers it, to the 12 pt of the text before it.
     ok(&mut a, "text_script", script(doc, "superscript", [two, two + 1]));
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     let two = lines.iter().find(|l| l.text.trim() == "2" || l.text.ends_with('2')).unwrap();
     assert!(two.rise().abs() < 1e-6 && (two.size - 12.0).abs() < 1e-6, "rise {}, size {}", two.rise(), two.size);
     assert_eq!(text(&mut a, doc), "E = mc2");
@@ -188,7 +188,7 @@ fn superscript_on_hidden_text_leaves_it_hidden_and_searchable_after_save() {
     let mut a = auto(&dir);
     let doc = ok(&mut a, "doc_open", json!({ "path": "a.pdf" }))["doc"].as_u64().unwrap();
     let hidden = |a: &Automation, doc: u64| {
-        let blocks = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_blocks(0);
+        let blocks = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_blocks(0);
         !blocks.is_empty() && blocks.iter().all(|b| b.invisible)
     };
     assert!(hidden(&a, doc), "the fixture's text starts hidden");
@@ -217,7 +217,7 @@ fn a_paragraph_that_ends_in_hidden_text_is_refused_too() {
     std::fs::write(dir.join("a.pdf"), page("BT /F1 24 Tf 40 150 Td 0 Tr (Q ) Tj 3 Tr (Q2) Tj ET")).unwrap();
     let mut a = auto(&dir);
     let doc = ok(&mut a, "doc_open", json!({ "path": "a.pdf" }))["doc"].as_u64().unwrap();
-    let blocks = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_blocks(0);
+    let blocks = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_blocks(0);
     assert!(blocks.len() == 1 && !blocks[0].invisible, "the fixture is one paragraph that starts visible: {blocks:?}");
     for name in ["superscript", "subscript"] {
         let error = a.call("text_script", &script(doc, name, [2, 4])).map(|_| ()).unwrap_err().to_string();
@@ -228,7 +228,7 @@ fn a_paragraph_that_ends_in_hidden_text_is_refused_too() {
         assert!(error.contains("hidden text"), "{name} characters: {error}");
     }
     assert_eq!(text(&mut a, doc), "Q Q2");
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().any(|l| l.hides()), "the hidden run is still hidden: {lines:?}");
 }
 
@@ -246,7 +246,7 @@ fn the_size_and_distance_are_settings() {
     down["size_ratio"] = json!(0.5);
     down["subscript_drop"] = json!(0.25);
     ok(&mut a, "text_script", down);
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     let twos: Vec<(f64, f64)> = lines.iter().filter(|l| l.text.trim() == "2").map(|l| (l.rise(), l.size)).collect();
     let [(raised, raised_size), (lowered, lowered_size)] = twos.as_slice() else { panic!("two script runs, got {twos:?}") };
     assert!((raised - 4.0).abs() < 1e-3 && (raised_size - 5.0).abs() < 1e-3, "{twos:?}");
@@ -267,7 +267,7 @@ fn a_range_of_only_spaces_is_no_edit() {
     let mut a = auto(&dir);
     let doc = ok(&mut a, "doc_open", json!({ "path": "a.pdf" }))["doc"].as_u64().unwrap();
     assert!(a.call("text_script", &script(doc, "superscript", [3, 4])).is_err());
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().all(|l| l.rise().abs() < 1e-9 && (l.size - 12.0).abs() < 1e-9), "{lines:?}");
     assert_eq!(text(&mut a, doc), "Say hello world");
 }
@@ -283,13 +283,13 @@ fn a_paragraph_of_more_runs_than_one_edit_styles_is_raised() {
     std::fs::write(dir.join("a.pdf"), page(&body)).unwrap();
     let mut a = auto(&dir);
     let doc = ok(&mut a, "doc_open", json!({ "path": "a.pdf" }))["doc"].as_u64().unwrap();
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.len() > 1024, "the fixture draws {} runs", lines.len());
     let before = text(&mut a, doc);
     let mut all = script(doc, "superscript", [0, 1]);
     all.as_object_mut().unwrap().remove("range");
     ok(&mut a, "text_script", all);
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().all(|l| l.text.trim().is_empty() || (l.rise() > 0.0 && l.size < 10.0)), "every run raised and smaller");
     assert_eq!(text(&mut a, doc), before);
 }
@@ -311,15 +311,15 @@ fn a_zero_distance_for_the_script_asked_for_is_refused() {
             assert!(error.contains(key) && error.contains("at least 0.01"), "{name} {distance}: {error}");
         }
     }
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().all(|l| l.rise().abs() < 1e-9 && (l.size - 12.0).abs() < 1e-9), "unchanged: {lines:?}");
     let mut sub = script(doc, "subscript", [8, 9]);
     sub["superscript_rise"] = json!(0.0);
     ok(&mut a, "text_script", sub.clone());
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().any(|l| l.text.trim() == "2" && l.rise() < 0.0), "lowered by its own distance: {lines:?}");
     ok(&mut a, "text_script", sub);
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().all(|l| l.rise().abs() < 1e-9 && (l.size - 12.0).abs() < 1e-9), "back on the baseline: {lines:?}");
 }
 
@@ -337,7 +337,7 @@ fn a_script_is_cleared_with_a_distance_below_the_least() {
         clear[key] = json!(0.0);
         ok(&mut a, "text_script", clear);
     }
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().all(|l| l.rise().abs() < 1e-9 && (l.size - 12.0).abs() < 1e-9), "back on the baseline: {lines:?}");
 }
 
@@ -353,6 +353,6 @@ fn text_too_small_to_move_off_the_baseline_is_refused() {
         let error = a.call("text_script", &args).map(|_| ()).unwrap_err().to_string();
         assert!(error.contains("too small"), "{name}: {error}");
     }
-    let lines = a.session().get(pdfcraft_engine::DocId(doc)).unwrap().text_lines(0);
+    let lines = a.session().get(pdfwaraq_engine::DocId(doc)).unwrap().text_lines(0);
     assert!(lines.iter().all(|l| l.rise() == 0.0 && l.size == 0.00005), "unchanged: {lines:?}");
 }

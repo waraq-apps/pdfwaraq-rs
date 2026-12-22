@@ -8,8 +8,8 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use pdfcraft_content::{Op, Pieces};
-use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
+use pdfwaraq_content::{Op, Pieces};
+use pdfwaraq_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
 
 use crate::untagged::Claims;
 
@@ -332,7 +332,7 @@ impl<'a> Planner<'a> {
         let (props, xobjects) = (sub(self.doc, &res, b"Properties"), sub(self.doc, &res, b"XObject"));
         out.active.push(r);
         let mut stack: Vec<bool> = Vec::new();
-        let mut ops = pdfcraft_content::ops(&data);
+        let mut ops = pdfwaraq_content::ops(&data);
         for op in ops.by_ref() {
             let inside = covered || stack.last().copied().unwrap_or(false);
             match op.op.as_slice() {

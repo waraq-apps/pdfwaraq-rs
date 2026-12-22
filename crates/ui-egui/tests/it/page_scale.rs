@@ -5,8 +5,8 @@ use crate::support::AppHarness as _;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_cos::Object;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_cos::Object;
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 /// Two 300 x 400 pages, each with a content stream.
 const FIXTURE: &[u8] = b"%PDF-1.7
@@ -22,7 +22,7 @@ endobj
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1920.0, 1080.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
@@ -35,17 +35,17 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn size(h: &Harness<'static, PdfCraftApp>, page: usize) -> (f32, f32) {
+fn size(h: &Harness<'static, PdfWaraqApp>, page: usize) -> (f32, f32) {
     let s = h.state();
     let p = &s.session.get(s.views[0].id).unwrap().info.pages[page];
     (p.width, p.height)
 }
 
 /// The factor the page's content is scaled by, read from the saved file.
-fn content_scale(h: &Harness<'static, PdfCraftApp>, page: usize) -> f64 {
+fn content_scale(h: &Harness<'static, PdfWaraqApp>, page: usize) -> f64 {
     let s = h.state();
-    let doc = pdfcraft_cos::Document::open(s.session.save_bytes(s.views[0].id).unwrap()).unwrap();
-    let page = doc.get(pdfcraft_model::pages(&doc)[page].obj).as_dict().cloned().unwrap();
+    let doc = pdfwaraq_cos::Document::open(s.session.save_bytes(s.views[0].id).unwrap()).unwrap();
+    let page = doc.get(pdfwaraq_model::pages(&doc)[page].obj).as_dict().cloned().unwrap();
     let contents = page.get(b"Contents").cloned().unwrap();
     let first = match &*doc.resolve(&contents) {
         Object::Array(a) => a[0].clone(),
@@ -59,13 +59,13 @@ fn content_scale(h: &Harness<'static, PdfCraftApp>, page: usize) -> f64 {
 const FIT: &str = "Fit: show the whole page inside the size";
 const FILL: &str = "Fill: cover the size, hiding what overflows";
 
-fn open_dialog(h: &mut Harness<'static, PdfCraftApp>) {
+fn open_dialog(h: &mut Harness<'static, PdfWaraqApp>) {
     assert!(h.execute("page.scale"));
     h.run_steps(4);
     h.get_by_role_and_label(Role::Dialog, "Scale Pages");
 }
 
-fn pick_paper(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn pick_paper(h: &mut Harness<'static, PdfWaraqApp>, name: &str) {
     h.get_by_label("Paper size").click();
     h.run_steps(2);
     h.get_by_label(name).click();
@@ -73,7 +73,7 @@ fn pick_paper(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
 }
 
 /// Scales the first page only, to the paper `name`, in the mode option labelled `mode`.
-fn scale_first_page(h: &mut Harness<'static, PdfCraftApp>, name: &str, mode: &str) {
+fn scale_first_page(h: &mut Harness<'static, PdfWaraqApp>, name: &str, mode: &str) {
     h.state_mut().views[0].select_pages(&[0]);
     h.run_steps(2);
     open_dialog(h);
@@ -130,7 +130,7 @@ fn a_size_the_engine_refuses_stops_ok_and_says_why() {
 }
 
 /// Types `width` points into the Width row of the open dialog.
-fn type_width_in_points(h: &mut Harness<'static, PdfCraftApp>, width: &str) {
+fn type_width_in_points(h: &mut Harness<'static, PdfWaraqApp>, width: &str) {
     h.get_by_label("Units").click();
     h.run_steps(2);
     h.get_by_label("pt").click();

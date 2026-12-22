@@ -2,20 +2,20 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange};
-use craft::keymap::CommandRef;
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::{CommandSearch, IconButton};
-use craft::ui::contract::{Bind, CollectionEvent, Pad, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::layout_components::Row;
-use craft::ui::menu::{HelpEntry, SearchIndex, SearchWords, Synonyms};
-use craft::ui::patterns::panels::CommandPalette;
-use craft::ui::runtime::env::Env;
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange};
+use waraq::keymap::CommandRef;
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::{CommandSearch, IconButton};
+use waraq::ui::contract::{Bind, CollectionEvent, Pad, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::{HelpEntry, SearchIndex, SearchWords, Synonyms};
+use waraq::ui::patterns::panels::CommandPalette;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
 
-use pdfcraft_engine::catalog::{Availability, TOOL_GROUPS};
+use pdfwaraq_engine::catalog::{Availability, TOOL_GROUPS};
 
-use crate::{Mode, PdfCraftApp};
+use crate::{Mode, PdfWaraqApp};
 
 /// The modes the strip offers. Read is a View command, not a tab.
 const MODES: [(Mode, &str); 4] = [(Mode::AllTools, "All tools"), (Mode::Edit, "Edit"), (Mode::Convert, "Convert"), (Mode::Sign, "E-Sign")];
@@ -44,7 +44,7 @@ impl DisplayOrder<usize> for ModeTabs {
 impl ItemSource<usize> for ModeTabs {}
 
 /// Draw the menus, the mode strip and the buttons after it, then the command palette over them.
-pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(super) fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let hidden = app.hidden_interface();
     let menus = app.native_menu.is_none() && !hidden.menubar;
     Row::new().fill().show(ui, |ui, _| {
@@ -88,7 +88,7 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                     None => strip,
                 };
                 let out = strip
-                    .show_items(ui, &ModeTabs, &mut |key, _| Tab::new(tl!(MODES[*key % MODES.len()].1)).text_role(craft::theme::TypeRole::Label));
+                    .show_items(ui, &ModeTabs, &mut |key, _| Tab::new(tl!(MODES[*key % MODES.len()].1)).text_role(waraq::theme::TypeRole::Label));
                 for event in out.response.events {
                     if let CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } = event
                         && let Some((mode, _)) = keys.last().and_then(|at| MODES.get(*at))
@@ -110,7 +110,7 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// What the palette searches: the menus' commands, each ready tool group, and the catalogue items
 /// that are not commands of their own.
-fn palette_entries(app: &PdfCraftApp, ctx: &egui::Context) -> Vec<HelpEntry> {
+fn palette_entries(app: &PdfWaraqApp, ctx: &egui::Context) -> Vec<HelpEntry> {
     let mut entries = app.menu_bar(ctx).help_entries(crate::menus::shell_target(ctx), &crate::menus::layout_options());
     for group in TOOL_GROUPS {
         if group.availability == Availability::Ready {
@@ -119,7 +119,7 @@ fn palette_entries(app: &PdfCraftApp, ctx: &egui::Context) -> Vec<HelpEntry> {
         }
         for section in group.sections {
             for item in section.items {
-                if item.availability == Availability::Ready && pdfcraft_engine::commands::command(item.command).is_none() {
+                if item.availability == Availability::Ready && pdfwaraq_engine::commands::command(item.command).is_none() {
                     entries.push(HelpEntry::new(item.command, tl!(item.label)).with_path([tl!(group.label)]));
                 }
             }

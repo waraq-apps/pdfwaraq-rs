@@ -1,4 +1,4 @@
-//! Text extraction (bootstrap for `pdfcraft-text`, architecture §8).
+//! Text extraction (bootstrap for `pdfwaraq-text`, architecture §8).
 //!
 //! A hayro `Device` that ignores paint and records every glyph: its Unicode value (ToUnicode →
 //! encoding → glyph name fallbacks, handled by hayro) and its box in *page view space*, i.e.
@@ -8,12 +8,12 @@
 //! On top of the glyph list: line grouping (baseline clustering), word gaps, plain-text output,
 //! case-insensitive search and reading-order selection.
 
-use craft_pdf::interpret::font::Glyph;
-use craft_pdf::interpret::{
+use waraq_pdf::interpret::font::Glyph;
+use waraq_pdf::interpret::{
     BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, InterpreterWarning, Paint, PathDrawMode,
     SoftMask, interpret_page,
 };
-use craft_pdf::syntax::Pdf;
+use waraq_pdf::syntax::Pdf;
 use kurbo::{Affine, BezPath, Rect, Shape};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -804,7 +804,7 @@ const RUNNING_TEXT_RAG: f32 = 0.2;
 /// Lines a selection compares pairwise to tell a table from running text.
 const SIDE_BY_SIDE_LINES: usize = 256;
 
-use craft_pdf::interpret::TransformExt;
+use waraq_pdf::interpret::TransformExt;
 
 mod device;
 mod layout;

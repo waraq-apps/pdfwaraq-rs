@@ -25,7 +25,7 @@ pub enum ThemePreference {
 
 impl ThemePreference {
     /// The colours to draw. `system` is what the operating system says, `None` when it says
-    /// nothing; `fallback` is supplied by the caller. PdfCraft uses Light for an unknown desktop.
+    /// nothing; `fallback` is supplied by the caller. PDFWaraq uses Light for an unknown desktop.
     pub fn resolve(self, system: Option<bool>, fallback: ThemeKind) -> ThemeKind {
         match self {
             Self::Light => ThemeKind::Light,
@@ -124,7 +124,7 @@ impl Tokens {
 
     /// Return the cached theme tokens, falling back to the light palette before the first apply.
     pub fn get(ctx: &egui::Context) -> Self {
-        ctx.data(|d| d.get_temp::<Tokens>(egui::Id::unique("pdfcraft-theme"))).unwrap_or_else(|| Self::for_kind(ThemeKind::Light))
+        ctx.data(|d| d.get_temp::<Tokens>(egui::Id::unique("pdfwaraq-theme"))).unwrap_or_else(|| Self::for_kind(ThemeKind::Light))
     }
 
     pub fn dark(&self) -> bool {
@@ -254,20 +254,20 @@ fn installed_fallback_need(cjk: CjkPreference, has_embedded_hans: bool) -> crate
 ///
 /// - In a Simplified Chinese interface built without an embedded `Hans` face (#826), it is a
 ///   Simplified Chinese system face (Microsoft YaHei, PingFang SC, …), placed before the Japanese
-///   craft-fonts faces: they lack hundreds of the catalog's characters (欢, 导, 签, …), and one
+///   waraq-fonts faces: they lack hundreds of the catalog's characters (欢, 导, 签, …), and one
 ///   line drawn from two faces with different vertical metrics would not sit on one baseline.
 /// - A Traditional Chinese interface always uses an installed `Hant` face before the Japanese
 ///   faces, even when a Simplified-only `Hans` face is embedded: that face cannot supply
 ///   Traditional-only characters (說, 體, …).
 /// - Otherwise it is the last fallback of every family (an Arabic file name in a build without
-///   craft-fonts).
+///   waraq-fonts).
 ///
 /// Installed Devanagari, Telugu, Sinhala, Tamil, Hebrew and Hangul faces, when there are, end
 /// every family just before that one, so Hindi, Telugu (#1531), Sinhala and Tamil (#1688) and
 /// Korean text, such as a file name or a tab title, and Hebrew file names (#586) draw in a build
 /// without such faces.
 ///
-/// `PDFCRAFT_SYSTEM_FONTS=0` leaves them out.
+/// `PDFWARAQ_SYSTEM_FONTS=0` leaves them out.
 pub fn installed_font_definitions(cjk: CjkPreference) -> FontDefinitions {
     #[cfg_attr(target_arch = "wasm32", expect(unused_mut))]
     let mut fonts = font_definitions_for(cjk == CjkPreference::SimplifiedChinese);
@@ -289,10 +289,10 @@ pub fn installed_font_definitions(cjk: CjkPreference) -> FontDefinitions {
                 stack.push(name.to_owned());
             }
         }
-        let need = installed_fallback_need(cjk, !pdfcraft_fonts::ui_chinese_fonts().is_empty());
+        let need = installed_fallback_need(cjk, !pdfwaraq_fonts::ui_chinese_fonts().is_empty());
         if let Some(data) = fallback(need) {
             fonts.font_data.insert(SYSTEM_FALLBACK.to_owned(), data);
-            let japanese: Vec<String> = pdfcraft_fonts::ui_japanese_fonts().iter().map(|f| f.name()).collect();
+            let japanese: Vec<String> = pdfwaraq_fonts::ui_japanese_fonts().iter().map(|f| f.name()).collect();
             for stack in fonts.families.values_mut() {
                 let at = match need {
                     Need::Other => None,
@@ -306,8 +306,8 @@ pub fn installed_font_definitions(cjk: CjkPreference) -> FontDefinitions {
 }
 
 /// The interface fonts: Inter (and JetBrains Mono for code) first, then egui's defaults, then
-/// the CJK, Arabic, Telugu, Hebrew and Thai faces of the optional craft-fonts build input as the
-/// last fallback in every family. Without craft-fonts there is no Japanese, Chinese, Arabic,
+/// the CJK, Arabic, Telugu, Hebrew and Thai faces of the optional waraq-fonts build input as the
+/// last fallback in every family. Without waraq-fonts there is no Japanese, Chinese, Arabic,
 /// Telugu, Hebrew or Thai face here.
 pub fn font_definitions() -> FontDefinitions {
     font_definitions_for(false)
@@ -374,7 +374,7 @@ fn font_definitions_for_platform(prefer_hans: bool, platform: FontPolicyPlatform
         fonts.font_data.insert(name.to_owned(), Arc::new(data));
     };
     // Shared with typed signatures' fallback glyphs, so the font is embedded once.
-    add(&mut fonts, "Inter", pdfcraft_fonts::INTER_REGULAR);
+    add(&mut fonts, "Inter", pdfwaraq_fonts::INTER_REGULAR);
     add(&mut fonts, "Inter-Medium", include_bytes!("../../../assets/fonts/Inter-Medium.ttf"));
     add(&mut fonts, "Inter-SemiBold", include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"));
     add(&mut fonts, "JetBrainsMono", include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf"));
@@ -383,8 +383,8 @@ fn font_definitions_for_platform(prefer_hans: bool, platform: FontPolicyPlatform
     // Keep missing Latin/Cyrillic letters in the app's own faces (for example Bulgarian ѝ,
     // absent from JetBrains Mono), before egui's defaults or optional system/CJK fallbacks.
     fonts.families.entry(FontFamily::Monospace).or_default().insert(1, "Inter".to_owned());
-    // The same static bytes pdfcraft-fonts uses for Japanese/Chinese text in PDFs: one copy, not two.
-    for face in pdfcraft_fonts::ui_cjk_fonts(prefer_hans) {
+    // The same static bytes pdfwaraq-fonts uses for Japanese/Chinese text in PDFs: one copy, not two.
+    for face in pdfwaraq_fonts::ui_cjk_fonts(prefer_hans) {
         let name = face.name();
         // Japanese and Chinese faces have distinct family names, so no collision here.
         if !fonts.font_data.contains_key(&name) {
@@ -397,12 +397,12 @@ fn font_definitions_for_platform(prefer_hans: bool, platform: FontPolicyPlatform
     // Arabic-script faces (file names, document titles), Telugu faces (the Telugu interface,
     // file names), Hebrew faces (file names, text being edited), Thai faces and Devanagari faces
     // (the Hindi interface) after the CJK ones; the ranges don't overlap.
-    for face in pdfcraft_fonts::ui_arabic_fonts()
+    for face in pdfwaraq_fonts::ui_arabic_fonts()
         .into_iter()
-        .chain(pdfcraft_fonts::ui_telugu_fonts())
-        .chain(pdfcraft_fonts::ui_hebrew_fonts())
-        .chain(pdfcraft_fonts::ui_thai_fonts())
-        .chain(pdfcraft_fonts::ui_devanagari_fonts())
+        .chain(pdfwaraq_fonts::ui_telugu_fonts())
+        .chain(pdfwaraq_fonts::ui_hebrew_fonts())
+        .chain(pdfwaraq_fonts::ui_thai_fonts())
+        .chain(pdfwaraq_fonts::ui_devanagari_fonts())
     {
         let name = face.name();
         if !fonts.font_data.contains_key(&name) {
@@ -442,7 +442,7 @@ pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
     ctx.set_theme(egui::ThemePreference::System);
     let rtl = crate::i18n::current().rtl();
     let t = Tokens::for_kind(kind);
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("pdfcraft-theme"), t));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("pdfwaraq-theme"), t));
     let mut v = if t.dark() { Visuals::dark() } else { Visuals::light() };
     v.panel_fill = t.panel;
     v.window_fill = t.card;
@@ -508,7 +508,7 @@ pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
 
 /// Return the stable egui id holding the current right-to-left style flag.
 fn direction_key() -> egui::Id {
-    egui::Id::unique("pdfcraft-style-right-to-left")
+    egui::Id::unique("pdfwaraq-style-right-to-left")
 }
 
 /// Keep stock egui chrome's direction in step with the drawing language, after a language

@@ -1,15 +1,15 @@
-use craft::behavior::{IconId, Mixed};
-use craft::ui::buttons::{IconButton, ToggleButton};
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::form::SliderField;
+use waraq::behavior::{IconId, Mixed};
+use waraq::ui::buttons::{IconButton, ToggleButton};
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::form::SliderField;
 
-use craft::review::ui::annotate::AnnotateWords;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Env;
-use craft::ui::runtime::requests::ColorRequest;
+use waraq::review::ui::annotate::AnnotateWords;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::runtime::requests::ColorRequest;
 
 // PLAN: `mod colours;` is declared in `tools/comments.rs` (pdf-comments-w7).
 use super::colours::{self, RecentColours, fill_choice, palette, to_srgba};
@@ -26,7 +26,7 @@ pub(crate) struct AttachmentRow {
 /// Save attachment… and, for a PDF, Open in a new tab. Reading the file changes nothing, so a read-only document
 /// offers them too.
 pub(crate) fn attachment_rows(info: &DocInfo, a: &Annotation) -> Vec<AttachmentRow> {
-    let source = pdfcraft_render::AttachmentSource::Annotation { page: a.page, index: a.index };
+    let source = pdfwaraq_render::AttachmentSource::Annotation { page: a.page, index: a.index };
     let Some(file) = info.attachments.iter().find(|f| f.source == source) else { return Vec::new() };
     let mut rows = vec![AttachmentRow { label: tl!("Save attachment…"), open_in_tab: false }];
     if file.name.to_lowercase().ends_with(".pdf") {
@@ -185,7 +185,7 @@ pub(crate) fn context_rows(ui: &mut egui::Ui, cx: CommentMenuCx<'_>) -> Option<C
             });
             // The checkmark of the reviewer using this copy: checkmarks are each reviewer's own
             // (ISO 32000-2 Table 174: "The annotation has been marked by the user").
-            let marked = pdfcraft_render::ReviewStates::new(&info.annotations).marked_by(a, &prefs.author);
+            let marked = pdfwaraq_render::ReviewStates::new(&info.annotations).marked_by(a, &prefs.author);
             if row(ui, tl!(if marked { "Remove checkmark" } else { "Mark with checkmark" }), allowed) {
                 action = Some(CanvasAction::Edit(Box::new(Edit::MarkAnnotation { page, index, marked: !marked, author: prefs.author.clone() })));
             }
@@ -283,7 +283,7 @@ pub(crate) fn popover_from(
     let key = resp.id.with("popover-open");
     let mut open = ui.memory(|m| m.data.get_temp::<bool>(key)).unwrap_or(false);
     // A click by the pointer or by keyboard activation.
-    if craft::ui::contract::clicked(&resp) {
+    if waraq::ui::contract::clicked(&resp) {
         open = !open;
     }
     let mut done = false;

@@ -1,8 +1,8 @@
-//! System print spooler supplied by craft-print. PDF composition and permission checks
-//! stay in PdfCraft; these adapters retain the application's print-error surface.
+//! System print spooler supplied by waraq-print. PDF composition and permission checks
+//! stay in PDFWaraq; these adapters retain the application's print-error surface.
 
-pub use craft_print::rgb;
-pub use craft_print::{
+pub use waraq_print::rgb;
+pub use waraq_print::{
     AUTO_SELECT, DriverSettings, Duplex, HANDLED_OPTIONS, HAS_DRIVER_SETTINGS_DIALOG, HAS_PRINTER_PREFERENCES, Job, Printer, PrinterOption, Scaling,
     apply_queue_defaults, lp_args, lpstat_command, parse_lpoptions, parse_lpstat, parse_lpstat_e, parse_ppd, parse_windows_printers, ppd_text,
     printers_parsed,
@@ -12,7 +12,7 @@ pub use craft_print::{
 mod windows_duplex;
 
 /// Windows: the in-box DLLs printing draws and describes jobs with. The executables delay-load
-/// them (`apps/pdfcraft{,-cli}/build.rs`, and `build.rs` for this crate's tests: the same list)
+/// them (`apps/pdfwaraq{,-cli}/build.rs`, and `build.rs` for this crate's tests: the same list)
 /// so a Windows installation without them still starts (#2630); a call into a missing
 /// delay-loaded DLL would end the process, so printing checks for them first.
 #[cfg(windows)]
@@ -77,7 +77,7 @@ pub fn printers() -> Vec<Printer> {
     PRINTER_BACKEND_CALLS.with(|c| c.set(c.get().saturating_add(1)));
     #[cfg(windows)]
     let _provider = print_ticket_provider();
-    craft_print::printers()
+    waraq_print::printers()
 }
 
 /// The system's print queues without asking any driver, so a Print dialog's list never waits on
@@ -88,7 +88,7 @@ pub fn printer_queues() -> Vec<Printer> {
     }
     #[cfg(all(windows, test))]
     PRINTER_BACKEND_CALLS.with(|c| c.set(c.get().saturating_add(1)));
-    craft_print::printer_queues()
+    waraq_print::printer_queues()
 }
 
 /// Whether `printer`'s driver renders XPS itself (Windows: v4 drivers, and v3 drivers with an XPS
@@ -100,13 +100,13 @@ pub fn xps_driver(printer: &str) -> Option<bool> {
     }
     #[cfg(windows)]
     let _provider = print_ticket_provider();
-    craft_print::xps_driver(printer)
+    waraq_print::xps_driver(printer)
 }
 
 /// Whether `printer`'s driver is a GDI (v3) one, which the XPS print API reaches through Windows'
 /// XPS-to-GDI conversion: a page with transparency prints there with halos, as black boxes or not
 /// at all (#5838, #5940, #6155), so the copy for it has its transparent sheets flattened first
-/// (`pdfcraft_engine::spooler::spooler_copy`). False when that can't be told.
+/// (`pdfwaraq_engine::spooler::spooler_copy`). False when that can't be told.
 pub fn gdi_driver(printer: &str) -> bool {
     xps_driver(printer) == Some(false)
 }
@@ -122,7 +122,7 @@ pub fn two_sided(printer: &str) -> Option<bool> {
     PRINTER_BACKEND_CALLS.with(|c| c.set(c.get().saturating_add(1)));
     #[cfg(windows)]
     let _provider = print_ticket_provider();
-    craft_print::two_sided(printer)
+    waraq_print::two_sided(printer)
 }
 
 /// The driver's job options for a printer (CUPS: its PPD, with the queue's current defaults);
@@ -143,7 +143,7 @@ pub fn printer_options_in(printer: &str, lang: &str) -> Vec<PrinterOption> {
     #[cfg(not(all(unix, not(target_arch = "wasm32"))))]
     {
         let _ = lang;
-        craft_print::printer_options(printer)
+        waraq_print::printer_options(printer)
     }
 }
 
@@ -276,12 +276,12 @@ pub(crate) fn printer_options_via_within(
     }
     // The queue's current choices become the defaults (names matched as CUPS matches them). On
     // macOS the paper tray also starts on Auto Select, which is what a job naming no tray asks
-    // for, so the printer isn't held on an empty default tray (#3752, storytold/craft-libs#232).
+    // for, so the printer isn't held on an empty default tray (#3752, waraq-apps/waraq-libs#232).
     apply_queue_defaults(&mut options, &current);
     options
 }
 
-/// Caps that match [`craft_print::parse_ppd`]: a malformed spooler answer is not allowed to
+/// Caps that match [`waraq_print::parse_ppd`]: a malformed spooler answer is not allowed to
 /// dominate memory or the dialog.
 #[cfg(all(unix, not(target_arch = "wasm32")))]
 const MAX_LPOPTIONS_OPTIONS: usize = 400;
@@ -292,7 +292,7 @@ const MAX_LPOPTIONS_LABEL: usize = 256;
 
 /// A PPD keyword: printable ASCII without spaces, `/`, `:`, `=` or `"`.
 #[cfg(all(unix, not(target_arch = "wasm32")))]
-// The three name helpers below mirror `is_ppd_keyword`, `name_label` and `ppd_label` in craft-print,
+// The three name helpers below mirror `is_ppd_keyword`, `name_label` and `ppd_label` in waraq-print,
 // which are private there: keep them in step with that crate, or they will accept in one reader what
 // the other refuses.
 fn is_lpoptions_keyword(s: &str) -> bool {
@@ -317,7 +317,7 @@ fn lpoptions_label(label: &str) -> String {
 
 /// Whether `choice` is a custom-value template. For a choice the user has to type, `lpoptions -l`
 /// prints `Custom`, `Custom.<TYPE>` (`Custom.PASSCODE`, `Custom.STRING`, …) or `Custom.WIDTHxHEIGHT`
-/// in place of the choices, and the value is not something Craft can collect: it would be sent to
+/// in place of the choices, and the value is not something Waraq can collect: it would be sent to
 /// the driver as the literal text. The prefix is reserved by CUPS, case-insensitively.
 #[cfg(all(unix, not(target_arch = "wasm32")))]
 fn is_lpoptions_custom_template(choice: &str) -> bool {
@@ -331,7 +331,7 @@ fn is_lpoptions_custom_template(choice: &str) -> bool {
 /// the fallback when the PPD cannot be read, so there is no group information: every option lands in
 /// one unnamed group, and the listing cannot say which options sit under `InstallableOptions`, so an
 /// optional-hardware entry that [`parse_ppd`] drops may appear here. The starred choice is the
-/// driver's default. Options Craft handles itself ([`HANDLED_OPTIONS`]) and custom-value templates
+/// driver's default. Options Waraq handles itself ([`HANDLED_OPTIONS`]) and custom-value templates
 /// ([`is_lpoptions_custom_template`]) are skipped.
 ///
 /// The line is split at its **last** colon, not its first: `list_group()` prints the option as
@@ -413,7 +413,7 @@ pub(crate) fn with_job_info(job: &Job, owner: Option<&str>) -> Job {
     let mut named = job.clone();
     for (key, value) in [(JOB_NAME_KEY, job.title.as_str()), (JOB_OWNER_KEY, owner.unwrap_or_default())] {
         if !job.options.iter().any(|(k, _)| k.eq_ignore_ascii_case(key)) {
-            named.options.push((key.to_string(), job_option_value(value, "PdfCraft")));
+            named.options.push((key.to_string(), job_option_value(value, "PDFWaraq")));
         }
     }
     named
@@ -445,7 +445,7 @@ pub fn submit(pdf: &[u8], job: &Job) -> Result<String, crate::PrintError> {
     #[cfg(windows)]
     let job = resolved.as_ref();
     let pdf = spooled_pdf(pdf, crate::font_names::RENAME_FOR_SPOOLER);
-    craft_print::submit(&pdf, &spooled(job)).map_err(|e| crate::PrintError::Spool(e.to_string()))
+    waraq_print::submit(&pdf, &spooled(job)).map_err(|e| crate::PrintError::Spool(e.to_string()))
 }
 
 /// [`submit`], told `(sent, sheets)` as each sheet reaches the spooler (Windows; CUPS takes the
@@ -461,7 +461,7 @@ pub fn submit_with_progress(pdf: &[u8], job: &Job, progress: &mut dyn FnMut(usiz
     #[cfg(windows)]
     let job = resolved.as_ref();
     let pdf = spooled_pdf(pdf, crate::font_names::RENAME_FOR_SPOOLER);
-    craft_print::submit_with_progress(&pdf, &spooled(job), progress).map_err(|e| crate::PrintError::Spool(e.to_string()))
+    waraq_print::submit_with_progress(&pdf, &spooled(job), progress).map_err(|e| crate::PrintError::Spool(e.to_string()))
 }
 
 /// The PDF as the system spooler takes it: with `rename` (Windows), its embedded TrueType and
@@ -480,7 +480,7 @@ pub(crate) fn spooled_pdf(pdf: &[u8], rename: bool) -> std::borrow::Cow<'_, [u8]
 
 /// Opens the printer driver's native Printing Preferences window (Windows `printui.dll`).
 pub fn open_printer_preferences(printer: &str) -> Result<(), crate::PrintError> {
-    craft_print::open_printer_preferences(printer).map_err(|e| crate::PrintError::Spool(e.to_string()))
+    waraq_print::open_printer_preferences(printer).map_err(|e| crate::PrintError::Spool(e.to_string()))
 }
 
 /// Open the driver's per-job dialog under the same DLL and provider guards as submission.
@@ -490,7 +490,7 @@ pub fn driver_settings_dialog(job: &mut Job, parent: Option<isize>) -> Result<bo
     }
     #[cfg(windows)]
     let _provider = print_ticket_provider();
-    craft_print::driver_settings_dialog(job, parent).map_err(|e| crate::PrintError::Spool(e.to_string()))
+    waraq_print::driver_settings_dialog(job, parent).map_err(|e| crate::PrintError::Spool(e.to_string()))
 }
 
 /// A named paper with dimensions in points `(width, height)`.
@@ -711,7 +711,7 @@ pub(crate) fn nominal_media_size(media: &str) -> Option<(f64, f64)> {
 /// CUPS: the job with its `media` named by the printer's own PPD keyword when it names one of
 /// the PPD's papers by its label (as [`printer_papers`] lists them), as `Custom.<w>x<h>` points
 /// of one of their sizes ([`crate::custom_media`]), or by a standard name of one of their sizes
-/// ([`nominal_media_size`], such as the `w288h432` of PdfCraft's 4 × 6 in label). Fed under the
+/// ([`nominal_media_size`], such as the `w288h432` of PDFWaraq's 4 × 6 in label). Fed under the
 /// PPD's keyword, the paper is the driver's own: a driver may take no custom sizes, and a label
 /// printer's stock is set up under its keyword. A keyword the PPD has, any other value, a job
 /// without `media` and one for the default destination go as they are.
@@ -770,8 +770,8 @@ pub fn printer_paper_info(printer: &str) -> (Vec<Paper>, Option<Paper>) {
     let (papers, cups_default) = cups_paper_info(printer);
     #[cfg(windows)]
     let default_paper = {
-        let settings = craft_print::rgb::default_settings(printer).ok();
-        let page = settings.as_ref().and_then(|s| craft_print::rgb::page(printer, Some(s)).ok());
+        let settings = waraq_print::rgb::default_settings(printer).ok();
+        let page = settings.as_ref().and_then(|s| waraq_print::rgb::page(printer, Some(s)).ok());
         page.map(|p| resolve_paper_name(&papers, p.paper))
     };
     #[cfg(not(windows))]
@@ -790,7 +790,7 @@ pub fn show_printer_properties(printer: &str, parent: Option<isize>) -> Result<O
     }
     #[cfg(windows)]
     {
-        let devmode = match craft_print::rgb::settings_dialog(printer, None, parent) {
+        let devmode = match waraq_print::rgb::settings_dialog(printer, None, parent) {
             Ok(Some(dm)) => dm,
             Ok(None) => return Ok(None),
             Err(_) => {
@@ -798,7 +798,7 @@ pub fn show_printer_properties(printer: &str, parent: Option<isize>) -> Result<O
                 return Ok(None);
             }
         };
-        let page = craft_print::rgb::page(printer, Some(&devmode)).map_err(|e| crate::PrintError::Spool(e.to_string()))?;
+        let page = waraq_print::rgb::page(printer, Some(&devmode)).map_err(|e| crate::PrintError::Spool(e.to_string()))?;
         let papers = printer_papers(printer);
         Ok(Some(resolve_paper_name(&papers, page.paper)))
     }

@@ -1,21 +1,21 @@
-//! Help ▸ Check for updates and the check at start, through `craft_update`: the flow itself is its
+//! Help ▸ Check for updates and the check at start, through `waraq_update`: the flow itself is its
 //! `Updater`; this module feeds it the app's unsaved-work facts and carries out what it asks for,
 //! and shows the outcome of a check in `UpdateCheckDialog` on the app's `DialogHost`.
 
-// PLAN: `craft::update` needs the `update` feature of the craft facade in crates/ui-egui/Cargo.toml (pdf-hub-w1, L-206).
+// PLAN: `waraq::update` needs the `update` feature of the waraq facade in crates/ui-egui/Cargo.toml (pdf-hub-w1, L-206).
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::dialog::DialogResult;
+use waraq::ui::dialog::DialogResult;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
+use waraq::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::update::updater::{Action, Status};
+use waraq::update::updater::{Action, Status};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
-/// Where every PdfCraft release is listed.
-pub const RELEASES_PAGE: &str = "https://github.com/storytold/pdfcraft/releases";
+/// Where every PDFWaraq release is listed.
+pub const RELEASES_PAGE: &str = "https://github.com/waraq-apps/pdfwaraq-rs/releases";
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Whether the app asks for a newer release on its first frame (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -83,7 +83,7 @@ impl PdfCraftApp {
     fn saves_in_place(&self, index: usize) -> bool {
         let Some(view) = self.views.get(index) else { return false };
         let path = self.session.get(view.id).and_then(|d| d.path.as_deref());
-        path.is_some_and(|p| !craft::dialogs::save::is_mail_temp_copy(std::path::Path::new(p))) && !self.recovered_paths.contains(&view.id)
+        path.is_some_and(|p| !waraq::dialogs::save::is_mail_temp_copy(std::path::Path::new(p))) && !self.recovered_paths.contains(&view.id)
     }
 
     /// Keeps the check-result dialog on the host while the updater has something to report, and

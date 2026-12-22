@@ -35,8 +35,8 @@
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use pdfcraft_cos::{Dict, Document};
-use pdfcraft_edit::TextLine;
+use pdfwaraq_cos::{Dict, Document};
+use pdfwaraq_edit::TextLine;
 
 mod cover;
 
@@ -105,9 +105,9 @@ pub enum AuditError {
     #[error("covered text exceeds the audit's report budget")]
     TooMuchOutput,
     #[error(transparent)]
-    Cos(#[from] pdfcraft_cos::CosError),
+    Cos(#[from] pdfwaraq_cos::CosError),
     #[error(transparent)]
-    Edit(#[from] pdfcraft_edit::EditError),
+    Edit(#[from] pdfwaraq_edit::EditError),
 }
 
 /// Fraction of a text line's ink (the area of its words), or of its box, that must lie under a
@@ -253,12 +253,12 @@ fn audit(doc: &Document, limits: Limits) -> Result<Vec<AuditFinding>, AuditError
     let copying = doc.permissions().is_none_or(|p| p.copy());
     let mut budget = Budget { limits, comparisons: 0, page_cost: 0, text_bounds: None, covered_text: 0 };
     let mut out = Vec::new();
-    for (n, page) in pdfcraft_model::pages(doc).iter().enumerate() {
+    for (n, page) in pdfwaraq_model::pages(doc).iter().enumerate() {
         let crop = page.crop(doc);
         // The glyphs themselves: `/ActualText` is the file's own claim about them, and an empty
         // or substitute one must not hide text a cover sits on.
         let mut blank_clips = std::collections::HashSet::new();
-        let lines = pdfcraft_edit::glyph_text_lines_with_blank_clips(doc, page, &mut blank_clips).map_err(|e| AuditError::Text(n, e.to_string()))?;
+        let lines = pdfwaraq_edit::glyph_text_lines_with_blank_clips(doc, page, &mut blank_clips).map_err(|e| AuditError::Text(n, e.to_string()))?;
         budget.start_page(&lines);
         // 1. Opaque rectangles (filled, or painted by a thick stroke) over extractable text.
         for r in cover::filled_rects(doc, &page.dict, &blank_clips)? {
@@ -497,7 +497,7 @@ fn annots(doc: &Document, page: &Dict) -> Result<Vec<Annot>, AuditError> {
                 // With an appearance stream, what that paints is what shows: its own opacity
                 // decides, not the annotation's keys. Without one, the fill's opacity is `/ca`,
                 // or `/CA` when `/ca` is absent; `/CA` alone is then for the border (as
-                // pdfcraft-annot reads the pair).
+                // pdfwaraq-annot reads the pair).
                 let fill_alpha = if dict.get(b"AP").is_some() {
                     let checker = appearances.get_or_insert_with(|| cover::AppearanceCheck::new(doc));
                     if checker.paints_opaque(doc, dict) { 1.0 } else { 0.0 }
@@ -547,8 +547,8 @@ fn annots(doc: &Document, page: &Dict) -> Result<Vec<Annot>, AuditError> {
 /// loaded fails the audit: the subtype decides whether the object is checked at all.
 fn subtype(doc: &Document, dict: &Dict) -> Result<Option<Vec<u8>>, AuditError> {
     let name = match dict.get(b"Subtype") {
-        Some(pdfcraft_cos::Object::Ref(r)) => doc.try_get(r.num)?.as_name().map(<[u8]>::to_vec),
-        other => other.and_then(pdfcraft_cos::Object::as_name).map(<[u8]>::to_vec),
+        Some(pdfwaraq_cos::Object::Ref(r)) => doc.try_get(r.num)?.as_name().map(<[u8]>::to_vec),
+        other => other.and_then(pdfwaraq_cos::Object::as_name).map(<[u8]>::to_vec),
     };
     Ok(name)
 }

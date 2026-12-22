@@ -1,6 +1,6 @@
 //! Print production ▸ Convert spots to process as a tool (`doc_convert_spots`).
 
-use pdfcraft_engine::{Edit, SpotsConverted};
+use pdfwaraq_engine::{Edit, SpotsConverted};
 use serde_json::{Value, json};
 
 use crate::json::summary;
@@ -37,7 +37,7 @@ impl Automation {
                 arr.iter().map(|x| x.as_str().map(str::to_owned).ok_or_else(wrong)).collect::<Result<_>>()?
             }
         };
-        if let Some(why) = pdfcraft_engine::spot_selection_refusal(&inks) {
+        if let Some(why) = pdfwaraq_engine::spot_selection_refusal(&inks) {
             return Err(ToolError::InvalidArgs(why));
         }
         let id = self.doc(a)?.id;

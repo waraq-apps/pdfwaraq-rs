@@ -30,8 +30,8 @@ use std::ops::{Deref, Range};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use pdfcraft_content::{Matrix, Op, Pieces, ops};
-use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
+use pdfwaraq_content::{Matrix, Op, Pieces, ops};
+use pdfwaraq_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
 
 use crate::AuditError;
 
@@ -1319,7 +1319,7 @@ impl AppearanceCheck {
         }
     }
 
-    fn stream_paints_opaque(&mut self, doc: &Document, stream: &pdfcraft_cos::Stream) -> bool {
+    fn stream_paints_opaque(&mut self, doc: &Document, stream: &pdfwaraq_cos::Stream) -> bool {
         let resources = stream.dict.get(b"Resources").map(|o| held(doc, o));
         let empty = Dict::new();
         let resources = resources.as_deref().and_then(Object::as_dict).unwrap_or(&empty);

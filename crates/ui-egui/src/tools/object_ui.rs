@@ -3,18 +3,18 @@
 
 use std::collections::HashMap;
 
-use craft::behavior::CursorIcon;
-use craft::behavior::hit::HitShape;
-use craft::behavior::item_marquee::MarqueeSelect;
-use craft::behavior::kurbo::BezPath;
-use craft::behavior::press::{PressPhase, PressStart};
-use craft::keymap::Mods;
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::ui::canvas_controls::SelectionOutline;
-use craft::ui::contract::Show as _;
+use waraq::behavior::CursorIcon;
+use waraq::behavior::hit::HitShape;
+use waraq::behavior::item_marquee::MarqueeSelect;
+use waraq::behavior::kurbo::BezPath;
+use waraq::behavior::press::{PressPhase, PressStart};
+use waraq::keymap::Mods;
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::ui::canvas_controls::SelectionOutline;
+use waraq::ui::contract::Show as _;
 use egui::{Pos2, Rect, Ui, Vec2};
-use pdfcraft_engine::{Document, Edit, EditableObject, MAX_MOVE_OBJECTS, ObjectKind, ObjectTarget};
-use pdfcraft_render::DocInfo;
+use pdfwaraq_engine::{Document, Edit, EditableObject, MAX_MOVE_OBJECTS, ObjectKind, ObjectTarget};
+use pdfwaraq_render::DocInfo;
 
 use crate::canvas::page_parts::{Owner, PageLayer, PagePart, PagePress};
 use crate::canvas::{DocView, PageGeometry, PageSession, PageXform};
@@ -555,7 +555,7 @@ pub(crate) fn nudge(session: &mut PageSession, doc: &Document, direction: Vec2, 
     let (page, index) = image?;
     let r = doc.page_images(page).get(index).map(|im| im.rect)?;
     let rect = [r[0] + offset[0], r[1] + offset[1], r[2] + offset[0], r[3] + offset[1]];
-    Some(Edit::EditPageImage { page, index, change: pdfcraft_engine::ImageEdit::Move(rect) })
+    Some(Edit::EditPageImage { page, index, change: pdfwaraq_engine::ImageEdit::Move(rect) })
 }
 
 /// Delete removes the selected objects, as in Acrobat: a paragraph selected by its frame, or
@@ -571,7 +571,7 @@ pub(crate) fn delete(session: &PageSession) -> Option<Edit> {
 }
 
 /// Keep the UI refusal actionable and translated; headless callers retain the detailed error.
-pub(crate) fn move_error(error: &pdfcraft_engine::EditError) -> String {
+pub(crate) fn move_error(error: &pdfwaraq_engine::EditError) -> String {
     let detail = error.to_string();
     match detail.as_str() {
         "vertical text cannot be moved in a group" => tl!("Vertical text cannot be moved with this selection.").into(),
@@ -582,9 +582,9 @@ pub(crate) fn move_error(error: &pdfcraft_engine::EditError) -> String {
 
 /// The accent as outline ink: production outlines the selection and the editable paragraphs in blue, not in
 /// the overlay grey the outline component defaults to.
-pub(crate) fn accent_ink(ui: &egui::Ui, share: f32) -> craft::ui::style::DataColor {
-    let [r, g, b, a] = craft::ui::runtime::env::Env::of(ui).tokens.color.accent.solid.0;
-    craft::ui::style::DataColor::new(egui::Color32::from_rgba_unmultiplied(r, g, b, a).gamma_multiply(share))
+pub(crate) fn accent_ink(ui: &egui::Ui, share: f32) -> waraq::ui::style::DataColor {
+    let [r, g, b, a] = waraq::ui::runtime::env::Env::of(ui).tokens.color.accent.solid.0;
+    waraq::ui::style::DataColor::new(egui::Color32::from_rgba_unmultiplied(r, g, b, a).gamma_multiply(share))
 }
 
 #[cfg(test)]

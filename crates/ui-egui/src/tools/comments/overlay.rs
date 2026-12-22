@@ -1,16 +1,16 @@
-use craft::behavior::kurbo::{BezPath, Point, Rect as DocRect, Shape as _, Size};
-use craft::behavior::{Input, Sense};
-use craft::pages::ui::PageBody;
-use craft::review::annotate::pick_at;
-use craft::review::ui::annotate::{AnnotationOverlay, BodyPaint};
-use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationId, AnnotationKind, HandleRule};
-use craft::ui::canvas::ToolContext;
-use craft::ui::canvas_controls::{HoverOutline, HoverShape};
-use craft::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Role, Show as _};
-use craft::ui::primitives::{Draw, PaintShape, StrokeWidth, TextRun};
-use craft::ui::style::{ComponentStyle, DataColor, Metrics, StyleColor, StyleCx};
+use waraq::behavior::kurbo::{BezPath, Point, Rect as DocRect, Shape as _, Size};
+use waraq::behavior::{Input, Sense};
+use waraq::pages::ui::PageBody;
+use waraq::review::annotate::pick_at;
+use waraq::review::ui::annotate::{AnnotationOverlay, BodyPaint};
+use waraq::review::{Annotation as Marked, AnnotationEdit, AnnotationId, AnnotationKind, HandleRule};
+use waraq::ui::canvas::ToolContext;
+use waraq::ui::canvas_controls::{HoverOutline, HoverShape};
+use waraq::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Role, Show as _};
+use waraq::ui::primitives::{Draw, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::style::{ComponentStyle, DataColor, Metrics, StyleColor, StyleCx};
 use egui::{Color32, Pos2, Rect, Response, Vec2, vec2};
-use pdfcraft_engine::CommentOutline as O;
+use pdfwaraq_engine::CommentOutline as O;
 
 use super::bridge::{self, PageMap};
 use super::state::Settling;
@@ -167,7 +167,7 @@ pub struct RedactionHoverStyle {
 /// A redaction mark's areas filled while the pointer is over the mark, so the marked area reads before anything is
 /// applied. Paint only.
 // `unregistered`: it needs a live document with a redaction mark, so the suite has no sample of it.
-#[derive(craft::ui::contract::Component)]
+#[derive(waraq::ui::contract::Component)]
 #[component(canvas_control, unregistered)]
 struct RedactionHover {
     #[common]

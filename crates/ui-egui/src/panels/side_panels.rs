@@ -8,27 +8,27 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::automation::dock as dock_rpc;
-use craft::behavior::dock::{
+use waraq::automation::dock as dock_rpc;
+use waraq::behavior::dock::{
     Action, Column, DockEdge, DockError, DockPlacement, Floating, Group, Layout, Node, PanelPlace, PanelState, Permissions, SplitSize, Target,
     Workspace, node_at,
 };
-use craft::behavior::{Axis, DockSide, IconId};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{Bind, BodyCx, PlainData, Props as _, Show as _, SizeLimits};
-use craft::ui::docking::{
+use waraq::behavior::{Axis, DockSide, IconId};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{Bind, BodyCx, PlainData, Props as _, Show as _, SizeLimits};
+use waraq::ui::docking::{
     DockConfig, DockGrid, DockPanels, DockSizes, GroupAt, HidePanels, IconicMode, IconicSizes, PanelKey, PanelSpec, PanelSpecs,
 };
-use craft::ui::menu::PanelRow;
-use craft::ui::patterns::dock::DockArea;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::Env;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::patterns::dock::DockArea;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::Env;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{LeftPanel, Mode, PdfCraftApp, RightPanel};
+use crate::{LeftPanel, Mode, PdfWaraqApp, RightPanel};
 
 /// Deepest split tree the old layout migration walks; the old renderer allowed far fewer.
 const MAX_DEPTH: usize = 32;
@@ -234,7 +234,7 @@ fn active_side_tab(workspace: &Workspace<PanelId>) -> Option<PanelId> {
 /// The floating quick toolbar sits in the left margin of the page area, as production's does. The page area starts where
 /// the Tools pane ends, so the toolbar moves by the pane's width when the pane closes and opens, and stays clear of the
 /// page text. A toolbar the user has dragged elsewhere (not in the strip the pane's edge defines) stays where it is.
-fn keep_toolbar_in_the_margin(app: &mut PdfCraftApp) {
+fn keep_toolbar_in_the_margin(app: &mut PdfWaraqApp) {
     let open = app.dock.layout().contains(&PanelId::Tools);
     if open == app.toolbar_tools_open {
         return;
@@ -261,7 +261,7 @@ fn keep_toolbar_in_the_margin(app: &mut PdfCraftApp) {
 /// dragged further into the page stays where it is, and so does one something else placed since the last pass
 /// (`forget_a_placed_toolbar`). Like the rules above, this one is for a left-to-right layout: a mirrored (`rtl`) one
 /// leaves the toolbar alone.
-fn keep_toolbar_beside_the_page_edge(app: &mut PdfCraftApp, columns: &[(PanelId, egui::Rect)], area: Option<egui::Rect>, rtl: bool) -> bool {
+fn keep_toolbar_beside_the_page_edge(app: &mut PdfWaraqApp, columns: &[(PanelId, egui::Rect)], area: Option<egui::Rect>, rtl: bool) -> bool {
     let Some(area) = area else { return false };
     let Some(rect) = toolbar_rect(&app.dock).filter(|_| !rtl) else {
         app.toolbar_margin = None;
@@ -298,7 +298,7 @@ fn keep_toolbar_beside_the_page_edge(app: &mut PdfCraftApp, columns: &[(PanelId,
 /// the panel beside it, just past the edge instead. The toolbar follows the edge while Home, Read mode or full screen
 /// hides those panels, and settings saved then hold that position, which a restart would otherwise show over the pane
 /// (#9348). A toolbar at or past the edge stays where it is. Returns whether it moved the toolbar.
-fn settle_a_restored_toolbar(app: &mut PdfCraftApp) -> bool {
+fn settle_a_restored_toolbar(app: &mut PdfWaraqApp) -> bool {
     let (Some((edge, _)), Some(rect)) = (app.toolbar_margin, toolbar_rect(&app.dock)) else { return false };
     if !edge.is_finite() || rect.left() >= edge - 0.5 {
         return false;
@@ -312,7 +312,7 @@ fn settle_a_restored_toolbar(app: &mut PdfCraftApp) -> bool {
 /// it: since then a drag, an automation request, a reset or restored settings placed it, and it stays where it was
 /// put, even when the same change also moved the page edge. The next pass measures the edge afresh. Call it at the
 /// start of the pass, before the Tools pane's rules move the toolbar.
-fn forget_a_placed_toolbar(app: &mut PdfCraftApp) {
+fn forget_a_placed_toolbar(app: &mut PdfWaraqApp) {
     let Some((_, placed)) = app.toolbar_margin else { return };
     if toolbar_rect(&app.dock).is_none_or(|rect| (rect.left() - placed).abs() >= 0.5) {
         app.toolbar_margin = None;
@@ -325,7 +325,7 @@ fn forget_a_placed_toolbar(app: &mut PdfCraftApp) {
 /// columns, and `area` the dock's rect, `None` on a pass the dock reported nothing. A right-to-left language mirrors the
 /// dock (`rtl`), which puts the start edge on the right: the toolbar then stays where `default_workspace` put it, as
 /// `keep_toolbar_in_the_margin` and `fit_tools_to_window` also assume left to right. Returns whether the toolbar moved.
-fn place_toolbar_by_the_page(app: &mut PdfCraftApp, columns: &[(PanelId, egui::Rect)], area: Option<egui::Rect>, rtl: bool) -> bool {
+fn place_toolbar_by_the_page(app: &mut PdfWaraqApp, columns: &[(PanelId, egui::Rect)], area: Option<egui::Rect>, rtl: bool) -> bool {
     let Some(area) = area else { return false };
     app.place_toolbar = false;
     let Some(rect) = toolbar_rect(&app.dock).filter(|_| !rtl) else { return false };
@@ -345,7 +345,7 @@ fn place_toolbar_by_the_page(app: &mut PdfCraftApp, columns: &[(PanelId, egui::R
 /// Drops a reset's pending toolbar placement once the user's dock gestures or an automation dock method moved the
 /// toolbar from `before`, its rect when they began: a toolbar put somewhere while the placement waits (for the window
 /// controls to come back, say) stays where it was put.
-fn keep_a_placed_toolbar(app: &mut PdfCraftApp, before: Option<egui::Rect>) {
+fn keep_a_placed_toolbar(app: &mut PdfWaraqApp, before: Option<egui::Rect>) {
     if app.place_toolbar && toolbar_rect(&app.dock) != before {
         app.place_toolbar = false;
     }
@@ -357,12 +357,12 @@ fn toolbar_rect(workspace: &Workspace<PanelId>) -> Option<egui::Rect> {
 }
 
 /// Moves the floating toolbar's window to `rect`. A refused move (a locked layout) leaves it where it is.
-fn move_toolbar(app: &mut PdfCraftApp, rect: egui::Rect) {
+fn move_toolbar(app: &mut PdfWaraqApp, rect: egui::Rect) {
     drop(Arc::make_mut(&mut app.dock).apply(Action::move_floating(PanelId::Toolbar, rect), false, permissions));
 }
 
 /// Older workspaces stored a width in points. Fit it to whole toolbar cells, including the one-cell minimum.
-fn restore_toolbar_steps(app: &mut PdfCraftApp, ui: &Ui) {
+fn restore_toolbar_steps(app: &mut PdfWaraqApp, ui: &Ui) {
     let layout = app.dock.layout();
     let Some(place) = layout.place(&PanelId::Toolbar) else { return };
     let Some(column) = layout.column(&place).filter(|column| column.steps.is_none()) else { return };
@@ -377,7 +377,7 @@ fn restore_toolbar_steps(app: &mut PdfCraftApp, ui: &Ui) {
 
 /// Home fits the localized tool list. An open document also needs room for the editing controls
 /// that share this dock, so switching tools keeps both the controls and the page in place.
-fn fit_tools_to_window(app: &mut PdfCraftApp, ui: &Ui) {
+fn fit_tools_to_window(app: &mut PdfWaraqApp, ui: &Ui) {
     let list_width = super::tools::all_tools_width(ui, app.all_tools_expanded);
     let width = if app.active.is_some() { list_width.max(TOOLS_WIDTH) } else { list_width };
     let previous = app.default_tools_width;
@@ -534,7 +534,7 @@ pub(crate) struct DockSpecs {
 
 impl DockSpecs {
     /// The specs' inputs as `app` stands.
-    fn of(app: &PdfCraftApp) -> Self {
+    fn of(app: &PdfWaraqApp) -> Self {
         let doc = app.active_ids().and_then(|(_, id)| app.session.get(id));
         let info = doc.map(|doc| &doc.info);
         let calc_order = app.left == LeftPanel::CalculationOrder;
@@ -549,7 +549,7 @@ impl DockSpecs {
         };
         DockSpecs {
             side_labels: SIDE.into_iter().filter_map(PanelId::side).map(side_label).collect(),
-            listed_layers: info.map(|info| info.layer_order.iter().filter(|row| matches!(row.item, pdfcraft_render::LayerItem::Layer(_))).count()),
+            listed_layers: info.map(|info| info.layer_order.iter().filter(|row| matches!(row.item, pdfwaraq_render::LayerItem::Layer(_))).count()),
             comments: info.map(crate::comments_panel::count),
             pages: info.map(|info| info.pages.len()),
             attachments: info.map(|info| info.attachments.len()),
@@ -606,7 +606,7 @@ impl PanelSpecs<PanelId> for DockSpecs {
 }
 
 /// Reads the specs' inputs from the app, moving the specs' revision only when one changed.
-fn refresh_specs(app: &mut PdfCraftApp, ui: &Ui) {
+fn refresh_specs(app: &mut PdfWaraqApp, ui: &Ui) {
     let mut specs = DockSpecs::of(app);
     let layout = app.dock.layout();
     if let Some(PanelPlace::Node(path)) = layout.place(&PanelId::Toolbar)
@@ -628,7 +628,7 @@ fn refresh_specs(app: &mut PdfCraftApp, ui: &Ui) {
 /// The dock's panels over the app in one pass.
 struct Panels<'a> {
     rail_height: f32,
-    app: &'a mut PdfCraftApp,
+    app: &'a mut PdfWaraqApp,
 }
 
 impl DockPanels<PanelId> for Panels<'_> {
@@ -720,7 +720,7 @@ impl Panels<'_> {
         let Some((index, id)) = self.app.active_ids() else { return };
         let enabled: Vec<&str> = ["comment.hide_all", "comment.summarize", "comment.export", "comment.import", "comment.flatten"]
             .into_iter()
-            .filter(|id| pdfcraft_engine::commands::command(id).is_some_and(|spec| self.app.command_enabled(spec)))
+            .filter(|id| pdfwaraq_engine::commands::command(id).is_some_and(|spec| self.app.command_enabled(spec)))
             .collect();
         let command = {
             let Some(doc) = self.app.session.get(id) else { return };
@@ -735,7 +735,7 @@ impl Panels<'_> {
 /// The document panel's view in `rect`: the active document alone on black in full screen, the OCR Verify screen
 /// (its four panes under the window's tabs, menus and toolbar, which stay, #6485), the expanded All tools view, or
 /// the page area.
-fn document_view(app: &mut PdfCraftApp, ui: &mut Ui, rect: egui::Rect) {
+fn document_view(app: &mut PdfWaraqApp, ui: &mut Ui, rect: egui::Rect) {
     app.settle_document_view();
     if app.full_screen_document() {
         ui.painter().rect_filled(rect, 0.0, egui::Color32::BLACK);
@@ -756,7 +756,7 @@ fn document_view(app: &mut PdfCraftApp, ui: &mut Ui, rect: egui::Rect) {
 
 /// A visible panel in the navigation rail anchors the fixed view controls. If all panels have
 /// moved away or are hidden, the shell keeps the controls available on its own rail.
-pub(crate) fn rail_anchor(app: &PdfCraftApp) -> Option<PanelId> {
+pub(crate) fn rail_anchor(app: &PdfWaraqApp) -> Option<PanelId> {
     if app.active.is_none() || app.full_screen_document() || app.hidden_interface().window_ui || (app.mode == Mode::AllTools && app.all_tools_full) {
         return None;
     }
@@ -776,7 +776,7 @@ pub(crate) fn rail_anchor(app: &PdfCraftApp) -> Option<PanelId> {
 ///
 /// The area gets the app's workspace `Arc` and reports every change of the pass; they are applied to `app.dock` here,
 /// the area's own actions first, then the ones the bodies requested. A pass applies only what it reported.
-pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
+pub fn dock(app: &mut PdfWaraqApp, ui: &mut Ui) {
     let active = app.active.is_some();
     let read = app.mode == Mode::Read;
     // The expanded All tools view covers the panels but keeps the rail.
@@ -895,7 +895,7 @@ fn keep_rail_icons(action: Action<PanelId>) -> Option<Action<PanelId>> {
 }
 
 /// What `ui.panel` and `ui.state` report.
-pub fn state(app: &PdfCraftApp) -> Value {
+pub fn state(app: &PdfWaraqApp) -> Value {
     let side = open_side(&app.dock);
     json!({
         "tools_side": edge_name(tools_edge(&app.dock)),
@@ -913,7 +913,7 @@ fn refused() -> String {
 }
 
 /// Opens or closes `panel` in the workspace, the one write path for panel visibility.
-fn show_panel(app: &mut PdfCraftApp, panel: PanelId, visible: bool) -> Result<(), String> {
+fn show_panel(app: &mut PdfWaraqApp, panel: PanelId, visible: bool) -> Result<(), String> {
     set_shown(Arc::make_mut(&mut app.dock), panel, visible).map_err(|_| refused())
 }
 
@@ -941,19 +941,19 @@ pub(crate) fn right_of(workspace: &Workspace<PanelId>) -> Option<RightPanel> {
 }
 
 /// Opens or closes `panel`, telling the user when the dock refuses.
-pub(crate) fn set_panel_visible(app: &mut PdfCraftApp, panel: PanelId, visible: bool) {
+pub(crate) fn set_panel_visible(app: &mut PdfWaraqApp, panel: PanelId, visible: bool) {
     if let Err(error) = show_panel(app, panel, visible) {
         app.notify(error);
     }
 }
 
 /// Whether the left panel `panel` is the one the tool panels show and the dock has them open.
-pub(crate) fn panel_visible(app: &PdfCraftApp, panel: LeftPanel) -> bool {
+pub(crate) fn panel_visible(app: &PdfWaraqApp, panel: LeftPanel) -> bool {
     app.left == panel && app.dock.layout().contains(&PanelId::Tools)
 }
 
 /// Moves the column holding `panel` to the `edge` dock.
-fn move_to_edge(app: &mut PdfCraftApp, panel: PanelId, edge: DockEdge) -> Result<(), String> {
+fn move_to_edge(app: &mut PdfWaraqApp, panel: PanelId, edge: DockEdge) -> Result<(), String> {
     if !app.dock.layout().contains(&panel) {
         return Err(format!("open the {} panel first", panel.name()));
     }
@@ -970,7 +970,7 @@ fn move_to_edge(app: &mut PdfCraftApp, panel: PanelId, edge: DockEdge) -> Result
 
 /// Puts the rail, and the side panels that share its edge, on `side`. The toolbar goes along only while it is docked at
 /// the rail's edge: a floating toolbar, or one docked at the other edge, stays where the user put it (#9348).
-pub(crate) fn set_rail_side(app: &mut PdfCraftApp, side: DockSide) -> Result<(), String> {
+pub(crate) fn set_rail_side(app: &mut PdfWaraqApp, side: DockSide) -> Result<(), String> {
     let edge = rail_edge(side);
     let toolbar = (edge_of(&app.dock, PanelId::Toolbar) == Some(rail_edge(app.rail_side))).then_some(PanelId::Toolbar);
     for panel in toolbar.into_iter().chain(SIDE) {
@@ -993,13 +993,13 @@ fn tools_edge(workspace: &Workspace<PanelId>) -> Option<DockEdge> {
 }
 
 /// Whether the tools panel is docked at the end edge, or a closed one opens there; `false` at the start edge.
-pub(crate) fn tools_on_right(app: &PdfCraftApp) -> bool {
+pub(crate) fn tools_on_right(app: &PdfWaraqApp) -> bool {
     tools_edge(&app.dock) == Some(DockEdge::End)
 }
 
 /// Docks the tools panel at the end (`on_right`) or the start edge. A closed panel stays closed and opens at that edge
 /// (#9451): it is opened, moved and closed again, so the dock records the new place.
-pub(crate) fn set_tools_on_right(app: &mut PdfCraftApp, on_right: bool) -> Result<(), String> {
+pub(crate) fn set_tools_on_right(app: &mut PdfWaraqApp, on_right: bool) -> Result<(), String> {
     let edge = if on_right { DockEdge::End } else { DockEdge::Start };
     if app.dock.layout().contains(&PanelId::Tools) {
         return move_to_edge(app, PanelId::Tools, edge);
@@ -1032,7 +1032,7 @@ fn edge_param(value: &str, key: &str) -> Result<DockEdge, String> {
 ///
 /// A request is checked whole before anything changes. Panel sizes are not parameters: they are the dock's, set by
 /// dragging a divider or by `ui.dock.apply`.
-pub fn command(app: &mut PdfCraftApp, reset: bool, params: &Value) -> Result<Value, String> {
+pub fn command(app: &mut PdfWaraqApp, reset: bool, params: &Value) -> Result<Value, String> {
     if reset {
         Arc::make_mut(&mut app.dock).replace(default_workspace(app.rail_side));
         app.place_toolbar = true;
@@ -1094,28 +1094,28 @@ pub fn command(app: &mut PdfCraftApp, reset: bool, params: &Value) -> Result<Val
 
 /// `ui.dock.apply {action}`: one dock action applied to the workspace under the panels' permissions.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn dock_method(app: &mut PdfCraftApp, method: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn dock_method(app: &mut PdfWaraqApp, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let toolbar_before = toolbar_rect(&app.dock);
     let result = dock_rpc::dock_method(Arc::make_mut(&mut app.dock), &*app.dock_specs, false, method, params);
     keep_a_placed_toolbar(app, toolbar_before);
     result
 }
 
-/// The framework's dock table is the desktop's (`craft::automation::dock`): the web answers no dock method.
+/// The framework's dock table is the desktop's (`waraq::automation::dock`): the web answers no dock method.
 #[cfg(target_arch = "wasm32")]
-pub fn dock_method(_app: &mut PdfCraftApp, _method: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub fn dock_method(_app: &mut PdfWaraqApp, _method: &str, _params: &Value) -> Option<Result<Value, String>> {
     None
 }
 
 /// The dock's layout for `ui.inspect`.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn dock_inspect(app: &PdfCraftApp) -> Value {
+pub fn dock_inspect(app: &PdfWaraqApp) -> Value {
     dock_rpc::inspect(&app.dock)
 }
 
 /// The dock's layout for `ui.inspect`: the web has no dock table to read it with.
 #[cfg(target_arch = "wasm32")]
-pub fn dock_inspect(_app: &PdfCraftApp) -> Value {
+pub fn dock_inspect(_app: &PdfWaraqApp) -> Value {
     Value::Null
 }
 
@@ -1248,7 +1248,7 @@ fn read_side_panels(value: &Value) -> Option<Old> {
     })
 }
 
-/// The old `docking` value (craft-ui's `Workspace`) as plain JSON. `None` when it has no document view, which the
+/// The old `docking` value (waraq-ui's `Workspace`) as plain JSON. `None` when it has no document view, which the
 /// old layout always held.
 fn read_docking(saved: &Value) -> Option<Old> {
     let old = saved.get("docking")?;
@@ -1472,11 +1472,11 @@ mod tests {
         assert_eq!(take(&workspace(deep, json!([]), json!([]))), default);
     }
 
-    fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+    fn harness(setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, PdfWaraqApp> {
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests();
+                let mut app = PdfWaraqApp::for_unit_tests();
                 app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 setup(&mut app);
                 app
@@ -1486,7 +1486,7 @@ mod tests {
         h
     }
 
-    fn toolbar_x(h: &Harness<'static, PdfCraftApp>) -> f32 {
+    fn toolbar_x(h: &Harness<'static, PdfWaraqApp>) -> f32 {
         h.state().dock.layout().floating.iter().find(|window| window.contains(&PanelId::Toolbar)).map_or(f32::NAN, |window| window.rect.min.x)
     }
 
@@ -1523,7 +1523,7 @@ mod tests {
     fn a_toolbar_placed_while_the_tools_pane_resizes_stays_where_it_was_put() {
         let mut h = harness(|_| {});
         let start = toolbar_rect(&h.state().dock).expect("a floating toolbar");
-        let tools = |h: &Harness<'static, PdfCraftApp>| {
+        let tools = |h: &Harness<'static, PdfWaraqApp>| {
             dock_columns(&h.state().dock, DockEdge::Start)
                 .iter()
                 .find(|column| column.panels().any(|p| *p == PanelId::Tools))
@@ -1566,7 +1566,7 @@ mod tests {
         assert!(toolbar_x(&open) > open.state().default_tools_width, "the default arrangement keeps the toolbar beside the Tools pane");
     }
 
-    fn tools_x(h: &Harness<'static, PdfCraftApp>) -> f32 {
+    fn tools_x(h: &Harness<'static, PdfWaraqApp>) -> f32 {
         h.get_by_label("Expand all tools").rect().center().x
     }
 

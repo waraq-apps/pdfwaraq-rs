@@ -1,6 +1,6 @@
 //! Properties of reachable indirect structure elements.
 
-use pdfcraft_cos::{CosError, Dict, Document, ObjRef, Object, PdfString};
+use pdfwaraq_cos::{CosError, Dict, Document, ObjRef, Object, PdfString};
 
 use crate::alt;
 
@@ -93,7 +93,7 @@ impl TagProperty {
 pub enum TagError {
     #[error("object {0} is not a reachable indirect structure tag")]
     NotATag(ObjRef),
-    #[error("the structure tree has more than {limit} tags, the most PdfCraft reads, and object {0} is not among them", limit = alt::MAX_STRUCTURE_ELEMENTS)]
+    #[error("the structure tree has more than {limit} tags, the most PDFWaraq reads, and object {0} is not among them", limit = alt::MAX_STRUCTURE_ELEMENTS)]
     PastLimit(ObjRef),
     #[error("a tag type must be a nonempty PDF name using letters, digits, colon, period, underscore or hyphen")]
     InvalidType,
@@ -173,7 +173,7 @@ pub fn move_tag(doc: &mut Document, object: ObjRef, anchor: ObjRef, placement: T
     Ok(())
 }
 
-fn text(doc: &Document, d: &pdfcraft_cos::Dict, key: &[u8]) -> Option<String> {
+fn text(doc: &Document, d: &pdfwaraq_cos::Dict, key: &[u8]) -> Option<String> {
     d.get(key).map(|o| doc.resolve(o)).and_then(|o| o.as_string().map(PdfString::to_text))
 }
 
@@ -196,7 +196,7 @@ pub fn tags(doc: &Document) -> Vec<TagInfo> {
 /// List reachable, indirect tags in structure-tree order, and whether the tree was too large to
 /// read whole.
 pub fn tag_listing(doc: &Document) -> alt::Listing<TagInfo> {
-    let pages = pdfcraft_model::pages(doc);
+    let pages = pdfwaraq_model::pages(doc);
     let page_index: std::collections::HashMap<ObjRef, usize> = pages.iter().enumerate().map(|(i, p)| (p.obj, i)).collect();
     let class_map = alt::tree_root(doc).and_then(|root| root.get(b"ClassMap").map(|o| doc.resolve(o)));
     let class_map = class_map.as_deref().and_then(Object::as_dict);
@@ -229,7 +229,7 @@ pub fn tag_listing(doc: &Document) -> alt::Listing<TagInfo> {
 /// levels. Child structure elements do not count as direct marks.
 pub fn tag_content(doc: &Document, object: ObjRef) -> Result<Vec<TagContentItem>, TagError> {
     let element = find_tag(doc, object)?;
-    let pages = pdfcraft_model::pages(doc);
+    let pages = pdfwaraq_model::pages(doc);
     let page_index: std::collections::HashMap<ObjRef, usize> = pages.iter().enumerate().map(|(i, p)| (p.obj, i)).collect();
     let mut marks = Vec::new();
     let mut seen = std::collections::HashSet::new();

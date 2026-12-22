@@ -2,11 +2,11 @@ use super::*;
 use crate::Block;
 use crate::tests::part;
 
-fn xml(text: &str) -> craft_xml::El {
-    craft_xml::parse(text.as_bytes()).expect("valid package XML")
+fn xml(text: &str) -> waraq_xml::El {
+    waraq_xml::parse(text.as_bytes()).expect("valid package XML")
 }
 
-fn relationship_target<'a>(rels: &'a craft_xml::El, id: &str) -> &'a str {
+fn relationship_target<'a>(rels: &'a waraq_xml::El, id: &str) -> &'a str {
     rels.children("Relationship").find(|r| r.attr("Id") == Some(id)).and_then(|r| r.attr("Target")).expect("referenced relationship")
 }
 
@@ -415,7 +415,7 @@ fn pptx_opens_in_libreoffice() {
     let bytes = pptx(&[p], "LibreOffice Check");
     // A new folder of our own, never one left (or planted) at a guessable name.
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    let dir = std::env::temp_dir().join(format!("pdfcraft-pptx-lo-{}-{nanos:x}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-pptx-lo-{}-{nanos:x}", std::process::id()));
     // Only Unix sets a mode on it, so elsewhere `made` is never changed.
     #[cfg_attr(not(unix), allow(unused_mut))]
     let mut made = std::fs::DirBuilder::new();

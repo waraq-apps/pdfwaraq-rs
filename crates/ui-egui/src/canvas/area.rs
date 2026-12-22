@@ -1,9 +1,9 @@
-use super::{DocInfo, LayerOp, PageXform, PdfCraftApp, Pos2, Rect, Vec2, pos2, vec2};
+use super::{DocInfo, LayerOp, PageXform, PdfWaraqApp, Pos2, Rect, Vec2, pos2, vec2};
 use std::collections::HashMap;
 
 /// Whether what the pages show of the signatures differs between `before` and `after`: a verdict,
 /// or whether a signature's appearance draws it.
-pub(crate) fn signature_states_changed(before: &[pdfcraft_engine::SignatureInfo], after: &[pdfcraft_engine::SignatureInfo]) -> bool {
+pub(crate) fn signature_states_changed(before: &[pdfwaraq_engine::SignatureInfo], after: &[pdfwaraq_engine::SignatureInfo]) -> bool {
     before.len() != after.len()
         || before.iter().zip(after).any(|(b, a)| b.field != a.field || b.status != a.status || b.verdict_shown != a.verdict_shown)
 }
@@ -61,14 +61,14 @@ pub(super) fn verdict_mark_rect(widget: Rect, page: Rect, anchor: Pos2) -> Optio
 /// A validation badge drawn over a signature widget: the widget rectangle (user space), the verdict it shows, and its hover text.
 pub(crate) struct SignatureBadge {
     pub rect: [f64; 4],
-    pub status: pdfcraft_engine::SignatureStatus,
+    pub status: pdfwaraq_engine::SignatureStatus,
     pub summary: &'static str,
 }
 
 /// The validation badges drawn over one page's signature widgets: signed, visible widgets
 /// on this page with coordinates that survive the cast to screen space. Hostile files can
 /// carry NaN, infinite or gigantic rectangles, which must never reach the painter.
-pub(crate) fn signature_badges(signatures: &[pdfcraft_engine::SignatureInfo], page: usize) -> Vec<SignatureBadge> {
+pub(crate) fn signature_badges(signatures: &[pdfwaraq_engine::SignatureInfo], page: usize) -> Vec<SignatureBadge> {
     signatures
         .iter()
         // A signature whose appearance draws its state keeps the badge too: the document controls
@@ -92,8 +92,8 @@ pub(crate) fn signature_badges(signatures: &[pdfcraft_engine::SignatureInfo], pa
 /// of that name is a signature field that isn't read-only, with a shown widget at that place
 /// that isn't read-only on its own.
 pub(crate) fn sign_tabs<'a>(
-    signatures: &'a [pdfcraft_engine::SignatureInfo],
-    form: &[pdfcraft_engine::FormField],
+    signatures: &'a [pdfwaraq_engine::SignatureInfo],
+    form: &[pdfwaraq_engine::FormField],
     page: usize,
     can_fill: bool,
 ) -> Vec<(&'a str, [f64; 4], usize)> {
@@ -109,7 +109,7 @@ pub(crate) fn sign_tabs<'a>(
     // over the form: a file with thousands of fields costs no more per frame than the field hit test does, and the
     // caller needs no second look-up by name for each tab (#10488).
     let mut signable: HashMap<(&str, [u64; 4]), usize> = HashMap::new();
-    for (index, f) in form.iter().enumerate().filter(|(_, f)| f.kind == pdfcraft_engine::FormFieldKind::Signature && !f.read_only()) {
+    for (index, f) in form.iter().enumerate().filter(|(_, f)| f.kind == pdfwaraq_engine::FormFieldKind::Signature && !f.read_only()) {
         for w in f.widgets.iter().filter(|w| w.page == Some(page) && !w.hidden && !w.read_only) {
             signable.entry((f.name.as_str(), w.rect.map(f64::to_bits))).or_insert(index);
         }
@@ -176,14 +176,14 @@ pub(crate) fn sign_tab_on_page(field: Rect, page: Rect, label_width: f32) -> Opt
 
 /// Run a push button's action (the ones that need no JavaScript engine).
 pub(super) fn run_button(
-    app: &mut PdfCraftApp,
+    app: &mut PdfWaraqApp,
     ctx: &egui::Context,
     index: usize,
     name: &str,
     identity: u64,
-    action: pdfcraft_engine::form_scripts::ButtonAction,
+    action: pdfwaraq_engine::form_scripts::ButtonAction,
 ) {
-    use pdfcraft_engine::form_scripts::ButtonAction as B;
+    use pdfwaraq_engine::form_scripts::ButtonAction as B;
     let pages = app.session.get(app.views[index].id).map_or(0, |d| d.info.pages.len());
     match action {
         B::Reset { fields, exclude } => {
@@ -195,11 +195,11 @@ pub(super) fn run_button(
                 (false, true) => Some(all.iter().filter(|n| !listed(n)).cloned().collect()),
             };
             app.discard_form_typing(app.views[index].id, names.as_deref());
-            app.views[index].session.pending_edit = Some(pdfcraft_engine::Edit::ResetForm { names });
+            app.views[index].session.pending_edit = Some(pdfwaraq_engine::Edit::ResetForm { names });
         }
         B::Named(n) => match n.as_str() {
             "Print" => app.open_print(),
-            // What PdfCraft's XFA buttons use, and what a script's `execMenuItem("Save")`
+            // What PDFWaraq's XFA buttons use, and what a script's `execMenuItem("Save")`
             // does too: the Save As dialog, so a click never overwrites the file unasked.
             "SaveAs" => app.run_command(ctx, "file.save_as"),
             "NextPage" => app.views[index].step_page(true),
@@ -213,13 +213,13 @@ pub(super) fn run_button(
         B::ShowHide { fields, hide } => {
             let listed = |n: &String| fields.iter().any(|f| n == f || n.starts_with(&format!("{f}.")));
             // `display.hidden` 1, `display.visible` 0, as a script setting `field.display` would.
-            let changes: Vec<pdfcraft_engine::FieldChange> = app
+            let changes: Vec<pdfwaraq_engine::FieldChange> = app
                 .session
                 .get(app.views[index].id)
                 .map(|d| d.form.iter().filter(|f| listed(&f.name)).map(|f| f.name.clone()).collect::<Vec<_>>())
                 .unwrap_or_default()
                 .into_iter()
-                .map(|name| pdfcraft_engine::FieldChange {
+                .map(|name| pdfwaraq_engine::FieldChange {
                     name,
                     value: None,
                     formatted: false,
@@ -235,11 +235,11 @@ pub(super) fn run_button(
             if !changes.is_empty() {
                 let label = if hide { "Hide a field" } else { "Show a field" };
                 app.views[index].session.pending_edit =
-                    Some(pdfcraft_engine::Edit::Batch { label: label.into(), edits: vec![pdfcraft_engine::Edit::ApplyScriptChanges { changes }] });
+                    Some(pdfwaraq_engine::Edit::Batch { label: label.into(), edits: vec![pdfwaraq_engine::Edit::ApplyScriptChanges { changes }] });
             }
         }
         B::SetLayers { changes, preserve_rb } => {
-            use pdfcraft_engine::form_scripts::LayerOp as Op;
+            use pdfwaraq_engine::form_scripts::LayerOp as Op;
             let changes: Vec<(LayerOp, (u32, u16))> = changes
                 .into_iter()
                 .map(|(op, ocg)| {
@@ -255,7 +255,7 @@ pub(super) fn run_button(
         }
         B::Alert(m) => app.notify(m),
         B::Submit(url) => app.notify_fmt(
-            "{name} submits the form to {url}; PdfCraft doesn't send form data. Save the document to keep your entries.",
+            "{name} submits the form to {url}; PDFWaraq doesn't send form data. Save the document to keep your entries.",
             &[("name", name), ("url", &url)],
         ),
         B::ImportIcon => app.choose_field_image_target(app.views[index].id, name, Some(identity)),
@@ -268,7 +268,7 @@ pub(super) fn run_button(
 
 /// Run a set-layer-visibility action from a button or link. It changes what is shown, as the
 /// Layers panel does (which follows), not the document.
-pub(super) fn set_layers(app: &mut PdfCraftApp, index: usize, changes: &[(LayerOp, (u32, u16))], preserve_rb: bool) {
+pub(super) fn set_layers(app: &mut PdfWaraqApp, index: usize, changes: &[(LayerOp, (u32, u16))], preserve_rb: bool) {
     let id = app.views[index].id;
     if app.session.set_layer_state(id, changes, preserve_rb) {
         app.views[index].invalidate_content();
@@ -278,13 +278,13 @@ pub(super) fn set_layers(app: &mut PdfCraftApp, index: usize, changes: &[(LayerO
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pdfcraft_engine::form_scripts::ButtonAction;
+    use pdfwaraq_engine::form_scripts::ButtonAction;
 
     /// A reset button resets the fields it names: typing queued for another field (a scroll-out commit) stays.
     #[test]
     fn a_partial_reset_keeps_the_scroll_commit_of_another_field() {
         for (fields, kept) in [("city", true), ("name", false)] {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             let ctx = egui::Context::default();
             app.open_bytes(&ctx, "source.pdf", None, include_bytes!("../../tests/data/form.pdf").to_vec()).unwrap();
             let form = app.session.get(app.views[0].id).unwrap().form.clone();
@@ -309,7 +309,7 @@ mod tests {
     #[test]
     fn a_partial_reset_keeps_the_refused_draft_of_another_field() {
         for (fields, kept, split) in [("city", true, false), ("name", false, false), ("city", true, true), ("name", false, true)] {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PdfWaraqApp::for_unit_tests();
             let ctx = egui::Context::default();
             app.open_bytes(&ctx, "source.pdf", None, include_bytes!("../../tests/data/form.pdf").to_vec()).unwrap();
             let (button, other) = if split {

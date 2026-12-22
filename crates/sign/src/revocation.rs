@@ -159,7 +159,7 @@ pub struct CertificateList {
 
 impl CertificateList {
     pub fn parse(bytes: &[u8]) -> Result<CertificateList, SignError> {
-        let parsed = craft_pkcs7::revocation::CertificateList::parse(bytes).map_err(crate::der::app_error)?.into_parts();
+        let parsed = waraq_pkcs7::revocation::CertificateList::parse(bytes).map_err(crate::der::app_error)?.into_parts();
         Ok(Self {
             tbs: parsed.tbs,
             sig_alg: parsed.sig_alg,
@@ -348,7 +348,7 @@ pub struct OcspResponse {
 
 impl OcspResponse {
     pub fn parse(bytes: &[u8]) -> Result<OcspResponse, SignError> {
-        use craft_pkcs7::revocation as shared;
+        use waraq_pkcs7::revocation as shared;
         let parsed = shared::OcspResponse::parse(bytes).map_err(crate::der::app_error)?.into_parts();
         let responder_id = match parsed.responder_id {
             shared::ResponderId::ByName(v) => ResponderId::ByName(v),
@@ -362,18 +362,18 @@ impl OcspResponse {
             .map(|(response, may_be_lifted)| {
                 let (id, status, this_update, next_update) = response.into_parts();
                 let hash_alg = match id.hash_alg {
-                    craft_pkcs7::DigestAlg::Sha1 => DigestAlg::Sha1,
-                    craft_pkcs7::DigestAlg::Sha224 => DigestAlg::Sha224,
-                    craft_pkcs7::DigestAlg::Sha256 => DigestAlg::Sha256,
-                    craft_pkcs7::DigestAlg::Sha384 => DigestAlg::Sha384,
-                    craft_pkcs7::DigestAlg::Sha512 => DigestAlg::Sha512,
-                    craft_pkcs7::DigestAlg::Sha512_224 => DigestAlg::Sha512_224,
-                    craft_pkcs7::DigestAlg::Sha512_256 => DigestAlg::Sha512_256,
-                    craft_pkcs7::DigestAlg::Sha3_224 => DigestAlg::Sha3_224,
-                    craft_pkcs7::DigestAlg::Sha3_256 => DigestAlg::Sha3_256,
-                    craft_pkcs7::DigestAlg::Sha3_384 => DigestAlg::Sha3_384,
-                    craft_pkcs7::DigestAlg::Sha3_512 => DigestAlg::Sha3_512,
-                    craft_pkcs7::DigestAlg::Ripemd160 => DigestAlg::Ripemd160,
+                    waraq_pkcs7::DigestAlg::Sha1 => DigestAlg::Sha1,
+                    waraq_pkcs7::DigestAlg::Sha224 => DigestAlg::Sha224,
+                    waraq_pkcs7::DigestAlg::Sha256 => DigestAlg::Sha256,
+                    waraq_pkcs7::DigestAlg::Sha384 => DigestAlg::Sha384,
+                    waraq_pkcs7::DigestAlg::Sha512 => DigestAlg::Sha512,
+                    waraq_pkcs7::DigestAlg::Sha512_224 => DigestAlg::Sha512_224,
+                    waraq_pkcs7::DigestAlg::Sha512_256 => DigestAlg::Sha512_256,
+                    waraq_pkcs7::DigestAlg::Sha3_224 => DigestAlg::Sha3_224,
+                    waraq_pkcs7::DigestAlg::Sha3_256 => DigestAlg::Sha3_256,
+                    waraq_pkcs7::DigestAlg::Sha3_384 => DigestAlg::Sha3_384,
+                    waraq_pkcs7::DigestAlg::Sha3_512 => DigestAlg::Sha3_512,
+                    waraq_pkcs7::DigestAlg::Ripemd160 => DigestAlg::Ripemd160,
                 };
                 let cert_id = CertId { hash_alg, issuer_name_hash: id.issuer_name_hash, issuer_key_hash: id.issuer_key_hash, serial: id.serial };
                 let status = match status {

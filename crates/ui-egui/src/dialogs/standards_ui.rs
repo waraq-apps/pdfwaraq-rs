@@ -1,19 +1,19 @@
 //! Standards ▸ PDF/A: what the document declares, verifying it against PDF/A-2b or 3b, and
 //! fixing what can be fixed (Save as PDF/A).
 
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Show as _, ShowCollection as _, ShowContainer as _, WordSetCx as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::list::{Finding, Findings, FindingsList, FindingsSummary, FindingsWords, Severity};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowCollection as _, ShowContainer as _, WordSetCx as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::list::{Finding, Findings, FindingsList, FindingsSummary, FindingsWords, Severity};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::sections::{DialogRole, FooterButton};
 use egui::Ui;
-use pdfcraft_engine::pdfa::{Issue, Level};
+use pdfwaraq_engine::pdfa::{Issue, Level};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// The dialog's remembered choice: the level.
 #[derive(Clone, Debug, PartialEq)]
@@ -67,11 +67,11 @@ pub(crate) struct PdfaDialog {
     action: Option<Action>,
 }
 
-fn removal() -> pdfcraft_engine::Edit {
-    pdfcraft_engine::Edit::RemoveStandardId { standard: pdfcraft_engine::Standard::PdfA }
+fn removal() -> pdfwaraq_engine::Edit {
+    pdfwaraq_engine::Edit::RemoveStandardId { standard: pdfwaraq_engine::Standard::PdfA }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// What the active document declares: the text, the removal button's label and the output intents.
     fn pdfa_declared(&self) -> Shown {
         let doc = self.active_ids().and_then(|(_, id)| self.session.get(id));
@@ -91,11 +91,11 @@ impl PdfCraftApp {
     /// Opens the PDF/A dialog on the remembered level, with nothing verified yet.
     pub(crate) fn open_pdfa(&mut self) {
         let dialog = PdfaDialog { id: dialog_id("pdfa"), form: LevelForm { level: self.pdfa.level }, shown: self.pdfa_declared(), action: None };
-        // PLAN: assumed `fn open<D: StackDialog>(app: &mut PdfCraftApp, dialog: D)` (pdf-hub-w2)
+        // PLAN: assumed `fn open<D: StackDialog>(app: &mut PdfWaraqApp, dialog: D)` (pdf-hub-w2)
         crate::dialogs::host::open(self, dialog);
     }
 
-    /// What PdfCraft's checks find in the active document at the chosen level; `Err` when the
+    /// What PDFWaraq's checks find in the active document at the chosen level; `Err` when the
     /// document's objects could not be read, so it was not checked.
     fn pdfa_verify(&self) -> Option<Result<Vec<Issue>, String>> {
         let (_, id) = self.active_ids()?;
@@ -106,7 +106,7 @@ impl PdfCraftApp {
     /// Converts, then what is left to fix; `None` when the conversion did not apply.
     fn pdfa_convert(&mut self, ctx: &egui::Context) -> Option<Result<Vec<Issue>, String>> {
         let level = self.pdfa.level;
-        if !self.apply_edit(ctx, pdfcraft_engine::Edit::ConvertPdfA { level }) {
+        if !self.apply_edit(ctx, pdfwaraq_engine::Edit::ConvertPdfA { level }) {
             return None;
         }
         let issues = match self.pdfa_verify().unwrap_or(Ok(Vec::new())) {
@@ -117,7 +117,7 @@ impl PdfCraftApp {
         let left = issues.len();
         self.notify(if left == 0 {
             crate::i18n::fmt(
-                tl!("PdfCraft's checks now find no problems for {level}. This is not a validator result. Save to keep the changes."),
+                tl!("PDFWaraq's checks now find no problems for {level}. This is not a validator result. Save to keep the changes."),
                 &[("level", level.label())],
             )
         } else if left == 1 {
@@ -191,7 +191,7 @@ impl StackDialog for PdfaDialog {
                     }
                     Some(Ok(v)) if v.is_empty() => {
                         Text::new(crate::i18n::fmt(
-                            tl!("PdfCraft's checks found no problems for {level}. This is not a validator result."),
+                            tl!("PDFWaraq's checks found no problems for {level}. This is not a validator result."),
                             &[("level", f.level.label())],
                         ))
                         .show(ui);
@@ -236,7 +236,7 @@ fn finding(id: u64, i: &Issue) -> Finding {
 
 #[cfg(test)]
 mod wording_tests {
-    /// The Standards panel reports what PdfCraft's own checks found; only a run of an external
+    /// The Standards panel reports what PDFWaraq's own checks found; only a run of an external
     /// validator can state the stronger thing, and none is recorded here.
     #[test]
     fn no_standards_panel_wording_claims_conformance() {

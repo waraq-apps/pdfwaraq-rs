@@ -86,7 +86,7 @@ impl Automation {
     }
 
     /// The page as a PNG, followed by a JSON part listing the render warnings when there are any,
-    /// so a caller can tell that the picture is incomplete, as `pdfcraft-cli render` does (#4340).
+    /// so a caller can tell that the picture is incomplete, as `pdfwaraq-cli render` does (#4340).
     pub(crate) fn page_render(&mut self, a: &Args) -> Result<Vec<Content>> {
         let id = self.doc(a)?.id;
         let page = self.page(a)?;
@@ -128,7 +128,7 @@ impl Automation {
     /// the `page_render` tool only returns PNG, and encoding one to decode it again is wasted
     /// work on every scroll. It uses the same renderer, and the same per-document cache, as
     /// `page_render`.
-    pub fn render_pixels(&mut self, doc: u64, page: usize, scale: f32) -> Result<(u32, u32, pdfcraft_render::Pixels)> {
+    pub fn render_pixels(&mut self, doc: u64, page: usize, scale: f32) -> Result<(u32, u32, pdfwaraq_render::Pixels)> {
         if !(scale.is_finite() && scale > 0.0 && scale <= (MAX_DPI / 72.0) as f32) {
             return Err(ToolError::InvalidArgs(format!("scale must be between 0 and {}", MAX_DPI / 72.0)));
         }
@@ -218,7 +218,7 @@ impl Automation {
     }
 
     pub(crate) fn text_word_count(&self, a: &Args) -> Result<Value> {
-        use pdfcraft_engine::word_count::{self, Counts, Options};
+        use pdfwaraq_engine::word_count::{self, Counts, Options};
         let doc = self.doc_to_copy(a)?;
         let pages = match a.opt_ints("pages")? {
             Some(_) => self.pages(a, "pages")?,
@@ -277,7 +277,7 @@ impl Automation {
             if html {
                 // Copy with formatting: the same glyphs as an HTML fragment, within one budget for
                 // the whole call; a page past it gets none and the call says so.
-                let mut copy = pdfcraft_engine::RichCopy::default();
+                let mut copy = pdfwaraq_engine::RichCopy::default();
                 if !spent {
                     let glyphs: Vec<usize> = match rect {
                         Some(r) => t.glyphs_in(r),
@@ -288,7 +288,7 @@ impl Automation {
                         Some(left) => html_left = left,
                         None => {
                             spent = true;
-                            copy = pdfcraft_engine::RichCopy::default();
+                            copy = pdfwaraq_engine::RichCopy::default();
                         }
                     }
                 }
@@ -421,7 +421,7 @@ impl Automation {
             Some(_) => self.pages(a, "pages")?,
             None => (0..n).collect(),
         };
-        let query = pdfcraft_engine::find_replace::Replace {
+        let query = pdfwaraq_engine::find_replace::Replace {
             find: a.str("find")?.to_owned(),
             with: a.str("replace")?.to_owned(),
             case_sensitive: a.opt_bool("case_sensitive")?.unwrap_or(false),
@@ -434,18 +434,18 @@ impl Automation {
         // Pages whose text the find bar couldn't read, reported with the plan, not dropped.
         let mut unreadable: Vec<(usize, String)> = Vec::new();
         let (which, found) = if all {
-            let mut found = pdfcraft_engine::find_replace::Found::new();
+            let mut found = pdfwaraq_engine::find_replace::Found::new();
             for (p, text) in self.page_text_results(id, &pages, &mut *extract)? {
                 match text {
                     Ok(text) => {
                         let matches = text.find_opts(&query.find, query.case_sensitive, query.whole_words);
-                        found.insert(p, matches.iter().map(|m| pdfcraft_engine::find_replace::match_ends(&text, m)).collect());
+                        found.insert(p, matches.iter().map(|m| pdfwaraq_engine::find_replace::match_ends(&text, m)).collect());
                     }
                     Err(e) => unreadable.push((p, e)),
                 }
             }
             unreadable.sort();
-            (Some(pdfcraft_engine::find_replace::Which::All), Some(found))
+            (Some(pdfwaraq_engine::find_replace::Which::All), Some(found))
         } else {
             // The first match the find bar shows, and that one only: pages are read in order until
             // one holds a match, and a page that can't be read stops the search there.
@@ -472,13 +472,13 @@ impl Automation {
                 start = end;
                 batch = batch.saturating_mul(2).min(FIND_MAX_BATCH);
             }
-            (pdfcraft_engine::find_replace::Which::first_in(texts.iter().map(|(p, t)| (*p, t.as_ref())), &query), None)
+            (pdfwaraq_engine::find_replace::Which::first_in(texts.iter().map(|(p, t)| (*p, t.as_ref())), &query), None)
         };
         let mut plan = match which {
             Some(which) => self.doc(a)?.plan_replace(&pages, &query, which, found.as_ref()).map_err(failed)?,
             None => {
                 // Nothing to replace: still the permission and query checks of a plan.
-                self.doc(a)?.plan_replace(&[], &query, pdfcraft_engine::find_replace::Which::All, None).map_err(failed)?
+                self.doc(a)?.plan_replace(&[], &query, pdfwaraq_engine::find_replace::Which::All, None).map_err(failed)?
             }
         };
         for (p, e) in &unreadable {
@@ -535,13 +535,13 @@ impl Automation {
 
 /// A rendered raster as PNG, through the engine's encoder (Export ▸ Image writes the same).
 pub(crate) fn encode_png(width: u32, height: u32, premultiplied: &[u8]) -> Result<Vec<u8>> {
-    pdfcraft_engine::export::encode_png(width, height, premultiplied).map_err(failed)
+    pdfwaraq_engine::export::encode_png(width, height, premultiplied).map_err(failed)
 }
 
 /// The output of a page-rendering tool: the PNG of the 0-based `page`, followed by a JSON part
 /// listing its render warnings when there are any. Without warnings it is the PNG alone, as it
 /// always was.
-pub(crate) fn rendered_content(out: &pdfcraft_render::RenderedPage, page: usize) -> Result<Vec<Content>> {
+pub(crate) fn rendered_content(out: &pdfwaraq_render::RenderedPage, page: usize) -> Result<Vec<Content>> {
     let data = encode_png(out.width, out.height, &out.rgba)?;
     let mut content = vec![Content::Png { data, width: out.width, height: out.height }];
     if !out.warnings.is_empty() {
@@ -552,9 +552,9 @@ pub(crate) fn rendered_content(out: &pdfcraft_render::RenderedPage, page: usize)
     Ok(content)
 }
 
-/// What a render warning means, in the words `pdfcraft-cli render` prints for it.
-fn render_warning_text(warning: pdfcraft_render::RenderWarning) -> &'static str {
-    use pdfcraft_render::RenderWarning;
+/// What a render warning means, in the words `pdfwaraq-cli render` prints for it.
+fn render_warning_text(warning: pdfwaraq_render::RenderWarning) -> &'static str {
+    use pdfwaraq_render::RenderWarning;
     match warning {
         RenderWarning::ContentTruncated => {
             "content past the page's safety budget, or a picture whose JBIG2 mask is past a decoder limit, was skipped"

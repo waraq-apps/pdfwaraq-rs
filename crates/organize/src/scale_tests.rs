@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, SaveOptions, write_full};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, SaveOptions, write_full};
 
 use super::*;
 use crate::pages;
@@ -150,7 +150,7 @@ fn a_user_unit_page_is_sized_in_points() {
 
 #[test]
 fn a_user_unit_a_reader_ignores_or_caps_is_read_as_the_reader_reads_it() {
-    for (unit, read) in [("0.5", 1.0), ("100000", pdfcraft_model::MAX_USER_UNIT)] {
+    for (unit, read) in [("0.5", 1.0), ("100000", pdfwaraq_model::MAX_USER_UNIT)] {
         let mut doc = letter(&format!("/UserUnit {unit}"));
         scale_pages(&mut doc, &[0], ScaleRequest { orientation: ScaleOrientation::Exact, ..request(400.0, 600.0) }).unwrap();
         let (w, h) = size(rect_at(&doc, &page(&doc, 0), b"MediaBox"));

@@ -4,20 +4,20 @@
 
 use std::collections::HashMap;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::style::Span;
-use craft::ui::text::TextField;
-use pdfcraft_render::PageInfo;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::style::Span;
+use waraq::ui::text::TextField;
+use pdfwaraq_render::PageInfo;
 
 use super::right::PanelResult;
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// Glyphs of context shown on each side of a match.
 const CONTEXT: usize = 36;
@@ -54,7 +54,7 @@ impl DisplayOrder<Hit> for Results {
 impl ItemSource<Hit> for Results {}
 
 /// Draw the Search panel with its query, options, progress and clickable result excerpts.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
+pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) -> PanelResult {
     let result = PanelResult::default();
     let Some((index, id)) = app.active_ids() else { return result };
     let page_info: &[PageInfo] = app.session.get(id).map_or(&[], |d| &d.info.pages);

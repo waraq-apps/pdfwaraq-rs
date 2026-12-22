@@ -1,8 +1,8 @@
 //! The opacity of one image or placed form: an `ExtGState` with `CA` and `ca` set by `gs` in a
 //! `q … Q` of its own around that `Do` (ISO 32000-2 §8.4.5), and the opacity each image is drawn at.
 
-use pdfcraft_content::Op;
-use pdfcraft_cos::{Dict, Document, Object};
+use pdfwaraq_content::Op;
+use pdfwaraq_cos::{Dict, Document, Object};
 
 use crate::EditError;
 use crate::images::{PageImage, page_images};
@@ -128,7 +128,7 @@ fn sets_own_opacity(doc: &Document, xobject: &Object, inherited: &Dict, budget: 
     let Ok(data) = s.decoded_strict_within(MAX_FORM_BYTES) else { return true };
     let res = s.dict.get(b"Resources").map(|r| doc.resolve(r)).and_then(|r| r.as_dict().cloned()).unwrap_or_else(|| inherited.clone());
     let (states, xobjects) = (sub_dict(doc, &res, b"ExtGState"), sub_dict(doc, &res, b"XObject"));
-    pdfcraft_content::parse(&data).ops.iter().any(|op| match op.op.as_slice() {
+    pdfwaraq_content::parse(&data).ops.iter().any(|op| match op.op.as_slice() {
         b"gs" => op
             .name(0)
             .and_then(|n| states.get(n))

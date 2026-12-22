@@ -8,28 +8,28 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::Arc;
 
-use craft::behavior::{CanvasView, PointerButton, PressPhase, Selection};
-use craft::host::queue::{JobQueue, QueueOptions};
-use craft::pages::ui::{
+use waraq::behavior::{CanvasView, PointerButton, PressPhase, Selection};
+use waraq::host::queue::{JobQueue, QueueOptions};
+use waraq::pages::ui::{
     GoToPlace, MarkArea, MarkKind, PageBody, PageTexts as _, PageView, PageViewOutput, PageViewState, PlacedPage, TextMark, TextMarks,
     TextSelectState, TextSelection,
 };
-use craft::review::ui::annotate::AnnotateWords;
-use craft::ui::canvas::{ContextRequest, Momentary, NavigationOptions, PageBorder, PasteboardColor, ToolHost};
-use craft::ui::contract::{Props as _, Show as _};
-use craft::ui::display::Text;
-use craft::ui::list::OpenSet;
-use craft::ui::primitives::TextureStatistics;
-use craft::ui::primitives::textures::TextureState;
-use craft::ui::runtime::env::Env;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::style::DataColor;
+use waraq::review::ui::annotate::AnnotateWords;
+use waraq::ui::canvas::{ContextRequest, Momentary, NavigationOptions, PageBorder, PasteboardColor, ToolHost};
+use waraq::ui::contract::{Props as _, Show as _};
+use waraq::ui::display::Text;
+use waraq::ui::list::OpenSet;
+use waraq::ui::primitives::TextureStatistics;
+use waraq::ui::primitives::textures::TextureState;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::style::DataColor;
 use egui::{Color32, Pos2, Rect, Vec2, pos2, vec2};
-use pdfcraft_engine::text_links::TextLink;
-use pdfcraft_engine::{DocId, Edit};
-use pdfcraft_render::{DestView, DocInfo, LayerOp, LinkTarget, PageText, RenderRequest, RequestKind};
+use pdfwaraq_engine::text_links::TextLink;
+use pdfwaraq_engine::{DocId, Edit};
+use pdfwaraq_render::{DestView, DocInfo, LayerOp, LinkTarget, PageText, RenderRequest, RequestKind};
 
-use crate::{PdfCraftApp, QuickTool, RightPanel, comments};
+use crate::{PdfWaraqApp, QuickTool, RightPanel, comments};
 
 mod area;
 pub(crate) mod bars;
@@ -60,7 +60,7 @@ pub(crate) use area::signature_states_changed;
 use area::{run_button, set_layers};
 use bars::{Notice, notices, page_size_hint};
 pub(crate) use cache::{BASE_SIDE, TILE_THRESHOLD, texture_image};
-pub use craft::pages::{Fit, PageDisplay, PageSpacing, ViewDefaults, display_token, parse_display_token};
+pub use waraq::pages::{Fit, PageDisplay, PageSpacing, ViewDefaults, display_token, parse_display_token};
 pub use find::Find;
 use find::find_bar;
 use organize::organize_grid;
@@ -78,12 +78,12 @@ pub const PT: f32 = 96.0 / 72.0;
 
 /// User-space editing frame: explicit PDF/editor crops apply, but the page edge does not
 /// truncate a selected image's handles. Body hit testing still respects page visibility.
-pub fn image_selectable_bounds(im: &pdfcraft_engine::PageImage) -> [f64; 4] {
+pub fn image_selectable_bounds(im: &pdfwaraq_engine::PageImage) -> [f64; 4] {
     im.frame_rect().unwrap_or(im.rect)
 }
 
 /// Screen-space editing frame, including selected handles outside the page.
-pub fn image_screen_rect(im: &pdfcraft_engine::PageImage, xf: &PageXform, info: &DocInfo, page: usize) -> Rect {
+pub fn image_screen_rect(im: &pdfwaraq_engine::PageImage, xf: &PageXform, info: &DocInfo, page: usize) -> Rect {
     xf.user_rect_f64(info, page, image_selectable_bounds(im))
 }
 
@@ -127,7 +127,7 @@ pub struct Snapshot {
 /// A snapshot reads like its source document, plus the snapshot suffix that tells
 /// the tabs apart. Without a title the file name (which already carries the suffix)
 /// is enough.
-pub(crate) fn tab_label(app: &PdfCraftApp, index: usize) -> Option<String> {
+pub(crate) fn tab_label(app: &PdfWaraqApp, index: usize) -> Option<String> {
     let view = app.views.get(index)?;
     let doc = app.session.get(view.id)?;
     let Some(snap) = view.snapshot.as_ref() else { return Some(doc.display_name()) };
@@ -218,8 +218,8 @@ pub struct DocView {
     pub forward: Vec<usize>,
     /// Target place (`GoTo` destination, point, or scrolled page fraction) aligned 1:1 with
     /// `back` and `forward` (`None` when a stack entry was pushed externally without a place, #6848).
-    pub(crate) back_places: Vec<Option<craft::pages::ui::view::GoTo>>,
-    pub(crate) forward_places: Vec<Option<craft::pages::ui::view::GoTo>>,
+    pub(crate) back_places: Vec<Option<waraq::pages::ui::view::GoTo>>,
+    pub(crate) forward_places: Vec<Option<waraq::pages::ui::view::GoTo>>,
     /// The interface the document hid in this tab, and what is hidden now (ISO 32000-2 Table 147
     /// `HideToolbar`, `HideMenubar`, `HideWindowUI`). Never saved.
     pub interface: crate::viewer_prefs::TabInterface,
@@ -245,7 +245,7 @@ pub struct DocView {
     pub(crate) auto_ocr_skipped: std::collections::HashMap<usize, u64>,
     /// Scans Edit found while no engine could read them, with the document's edit generation
     /// then: they wait for one (the web build downloads the models when first needed), and are
-    /// read once the models are in (see `PdfCraftApp::ocr_models_loaded`) or the document changes.
+    /// read once the models are in (see `PdfWaraqApp::ocr_models_loaded`) or the document changes.
     pub(crate) auto_ocr_awaiting_models: std::collections::HashMap<usize, u64>,
     /// Pages selected in the organize grid or the Pages panel (0-based). Empty means "the current page".
     pub selected: Selection<usize>,
@@ -264,7 +264,7 @@ pub struct DocView {
     pub panel_gap: Option<usize>,
     /// Files dropped on a gap of the page grid or the Pages panel, with the gap, until the app
     /// inserts them.
-    pub(crate) dropped_files: Option<(usize, Vec<craft::ui::runtime::drag::OsFile>)>,
+    pub(crate) dropped_files: Option<(usize, Vec<waraq::ui::runtime::drag::OsFile>)>,
     /// Transient keyboard owner for this document's Pages sidebar.
     pub(crate) pages_focus_id: Option<egui::Id>,
     /// Scale of the thumbnails in the Pages inspector, independent of document and grid zoom.
@@ -280,7 +280,7 @@ pub struct DocView {
     /// The bookmarks open in the Bookmarks panel, by their path in the outline.
     pub(crate) bookmarks_open: OpenSet<Vec<usize>>,
     /// How many Apply redactions steps are in effect in this view. While it is above 0, Save
-    /// proposes the name with `_Redacted` ([`pdfcraft_engine::redacted_file_name`]), and while it is
+    /// proposes the name with `_Redacted` ([`pdfwaraq_engine::redacted_file_name`]), and while it is
     /// above `redactions_downloaded`, Save asks where.
     /// Undo of an Apply redactions step takes one off and Redo adds it back. Reload and a desktop
     /// save set it to 0; after a desktop save the document has the name it was saved under. Revert
@@ -373,7 +373,7 @@ pub struct PageSession {
     pub(crate) marks_across_pages: Option<usize>,
     /// Edit text: the lines per page (with the document generation they were read at), and the
     /// line being edited.
-    pub(crate) edit_lines: HashMap<usize, (u64, Vec<pdfcraft_engine::TextBlock>)>,
+    pub(crate) edit_lines: HashMap<usize, (u64, Vec<pdfwaraq_engine::TextBlock>)>,
     /// Edit text: a click on grouped artwork with text queued [`Edit::PrepareText`] for its page:
     /// the page and the point clicked (user space), whose paragraph opens once the page is
     /// prepared, so one click on grouped text starts editing it.
@@ -385,13 +385,13 @@ pub struct PageSession {
     /// The box a click switched to while another paragraph was being edited: it opens once the
     /// queued edit has applied, so its index and geometry come from the document it now is (#2022).
     /// It is held as the paragraph's text and box, not an index: the edit can regroup the page.
-    pub(crate) pending_text_open: Option<(usize, pdfcraft_engine::BlockKey)>,
+    pub(crate) pending_text_open: Option<(usize, pdfwaraq_engine::BlockKey)>,
     pub(crate) text_background: crate::edit_text_ui::TextBackground,
     pub(crate) move_background: crate::content_ui::MoveBackground,
     pub(crate) objects: crate::object_ui::ObjectSelection,
     pub image_selection: Option<crate::edit_text_ui::ImageSelection>,
     /// Tells each picture preview cut for a gesture from the one before it under the same name.
-    pub(crate) image_serials: craft::ui::primitives::Serials,
+    pub(crate) image_serials: waraq::ui::primitives::Serials,
     /// Select tool: the picture clicked, to copy in its original format.
     pub picked_image: Option<crate::image_pick::PickedImage>,
     /// A click (page, user-space point, document generation) whose picture is still being looked for.
@@ -426,15 +426,15 @@ pub struct PageSession {
     /// Complete the Fill & Sign draft only after its queued edit applies.
     pub(crate) fill_text_placement: Option<crate::fill_sign::TextPlacement>,
     /// The caret and selection in the Fill & Sign text being typed.
-    pub fill_selection: craft::text::ui::editor::TextSelection,
+    pub fill_selection: waraq::text::ui::editor::TextSelection,
     pub(crate) signature_drag: crate::signature_drag::SignatureDrag,
     /// The rectangle being dragged on a page by Snapshot, Crop, Redact or a signature area: the page tools are built
     /// each pass, so the drag lives here from its press to its release.
     pub(crate) box_drag: PageBoxDrag,
     /// The Hand tool and Marquee Zoom's Zoom tool: each keeps its gesture (the press, the last
     /// point, a flick's glide) from pass to pass, so the page tool lends them rather than building them.
-    pub(crate) hand: craft::ui::canvas::HandTool,
-    pub(crate) marquee_zoom: craft::ui::canvas::ZoomTool,
+    pub(crate) hand: waraq::ui::canvas::HandTool,
+    pub(crate) marquee_zoom: waraq::ui::canvas::ZoomTool,
     /// What an area-mark press (Redact or Highlight off text) is doing, from the press to its release.
     pub(crate) mark_gesture: crate::tools::redact_ui::tool::AreaMarkGesture,
     /// The Stamp tool's press, from the press to its release.
@@ -506,8 +506,8 @@ impl PageSession {
             fill_selection: Default::default(),
             signature_drag: Default::default(),
             box_drag: PageBoxDrag::default(),
-            hand: craft::ui::canvas::HandTool::new(Default::default()),
-            marquee_zoom: craft::ui::canvas::ZoomTool::new(Default::default()),
+            hand: waraq::ui::canvas::HandTool::new(Default::default()),
+            marquee_zoom: waraq::ui::canvas::ZoomTool::new(Default::default()),
             mark_gesture: Default::default(),
             stamp_press: None,
             menu_for: None,
@@ -640,7 +640,7 @@ impl DocView {
     pub(crate) fn cancel_pointer_gestures(&mut self, ctx: &egui::Context) {
         self.session.comments.tool.cancel_drawing();
         self.cancel_page_drags(ctx);
-        craft::ui::primitives::cancel_press_of(ctx, page_parts::control_id(self.view_key()));
+        waraq::ui::primitives::cancel_press_of(ctx, page_parts::control_id(self.view_key()));
     }
 
     /// A view of a newly opened document, shown as `defaults` say, with fields highlighted when `highlight_fields`
@@ -830,7 +830,7 @@ impl DocView {
 }
 
 /// Acts on the notice bar button that was clicked.
-fn apply_notice(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, notice: Option<Notice>) {
+fn apply_notice(app: &mut PdfWaraqApp, ctx: &egui::Context, index: usize, notice: Option<Notice>) {
     match notice {
         #[cfg(not(target_arch = "wasm32"))]
         Some(Notice::Reload) => app.reload_request = app.views.get(index).map(|view| view.id),
@@ -870,7 +870,7 @@ fn apply_notice(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, notice
 /// tab is looked up by its view key (indices may have shifted since the click, and split view can
 /// show one document in two tabs), and the flag rides its own view, so a stale flag can never
 /// close the wrong tab. Whether a tab was closed (or asked about).
-fn close_requested_tab(ctx: &egui::Context, app: &mut PdfCraftApp, index: usize) -> bool {
+fn close_requested_tab(ctx: &egui::Context, app: &mut PdfWaraqApp, index: usize) -> bool {
     let pending = app.views.get(index).filter(|v| v.close_requested).map(|v| v.view_key()).and_then(|key| app.tab_with_key(key));
     let Some(i) = pending else { return false };
     app.views[i].close_requested = false;
@@ -881,7 +881,7 @@ fn close_requested_tab(ctx: &egui::Context, app: &mut PdfCraftApp, index: usize)
 /// Follows the link, or the bookmark's action, that was clicked. A link to another file, or to a
 /// PDF attached to this one, comes back, to be opened once the document is no longer borrowed
 /// ([`open_link`]).
-pub(crate) fn follow_link(app: &mut PdfCraftApp, index: usize, target: Option<LinkTarget>) -> Option<LinkOpen> {
+pub(crate) fn follow_link(app: &mut PdfWaraqApp, index: usize, target: Option<LinkTarget>) -> Option<LinkOpen> {
     let view_id = app.views[index].id;
     match target? {
         LinkTarget::Page(p, dest) => {
@@ -894,7 +894,7 @@ pub(crate) fn follow_link(app: &mut PdfCraftApp, index: usize, target: Option<Li
         LinkTarget::SetLayers { changes, preserve_rb } => set_layers(app, index, &changes, preserve_rb),
         LinkTarget::RemoteGoTo { file, destination, .. } => return Some(LinkOpen::Remote(view_id, file, destination)),
         LinkTarget::EmbeddedGoTo { source, destination, .. } => return Some(LinkOpen::Embedded(view_id, source, destination)),
-        // Run by `PdfCraftApp::run_link_script`, which needs the link's page and index.
+        // Run by `PdfWaraqApp::run_link_script`, which needs the link's page and index.
         LinkTarget::JavaScript(_) => {}
         LinkTarget::Other(s) => app.notify_fmt("This PDF uses the unsupported {s} action.", &[("s", &s)]),
     }
@@ -904,7 +904,7 @@ pub(crate) fn follow_link(app: &mut PdfCraftApp, index: usize, target: Option<Li
 /// A Snapshot area's bar choice, a signature rectangle drawn, or an empty signature field clicked.
 /// Returns the tool to go on with.
 fn finish_sign_requests(
-    app: &mut PdfCraftApp,
+    app: &mut PdfWaraqApp,
     ctx: &egui::Context,
     index: usize,
     mut tool: QuickTool,
@@ -951,7 +951,7 @@ fn finish_sign_requests(
 /// What the page body reads besides the session, settled before the page view is shown: the document, the tool and
 /// the frame's facts. One per pass; the body never changes it.
 struct PageBodyCx<'a> {
-    doc: &'a pdfcraft_engine::Document,
+    doc: &'a pdfwaraq_engine::Document,
     info: &'a DocInfo,
     revisions: &'a PageRevisions,
     /// The tool the page sees ([`page_tool`] keeps the rule that copied comments on the pointer make it Select).
@@ -992,7 +992,7 @@ struct PageBodyCx<'a> {
     prefs: &'a comments::CommentPrefs,
     /// The user's Redaction Tool Properties hover colour and opacity, a data colour, not a theme role (L-90).
     redact_hover: ([f64; 3], f64),
-    form: &'a Arc<Vec<pdfcraft_engine::FormField>>,
+    form: &'a Arc<Vec<pdfwaraq_engine::FormField>>,
     today: (i64, u32, u32),
     units: crate::units::Unit,
     shown_boxes: &'a [[Option<[f64; 4]>; 3]],
@@ -1057,7 +1057,7 @@ struct BodyOut {
     /// The page a primary press started on in this pass, so clicking a page in continuous view makes it current.
     pressed_page: Option<usize>,
     /// An arrow a focused link was given, for the page to scroll or turn by.
-    link_arrow: Option<(craft::behavior::NavMove, craft::behavior::MoveMods)>,
+    link_arrow: Option<(waraq::behavior::NavMove, waraq::behavior::MoveMods)>,
 }
 
 /// The part list of a pass, in paint order: pictures, paragraphs and added items, links and text links (only under
@@ -1098,7 +1098,7 @@ fn page_parts_of(ui: &mut egui::Ui, body: &PageBody<'_>, session: &mut PageSessi
         // icon size, both as the tools on the canvas read them.
         let env = Env::of(ui);
         let map = comments::PageMap::new(cx.info, body.pages, cx.rotation, body.view);
-        let pointer = ui.input(|i| i.pointer.hover_pos()).map(|p| craft::behavior::kurbo::Point::new(p.x.into(), p.y.into()));
+        let pointer = ui.input(|i| i.pointer.hover_pos()).map(|p| waraq::behavior::kurbo::Point::new(p.x.into(), p.y.into()));
         let (tolerance, icon_side) = (map.doc_len(env.hit_reach()), map.doc_len(env.tokens.size.icon.md));
         let on_link = ui
             .input(|i| i.pointer.hover_pos())
@@ -1307,12 +1307,12 @@ fn route_press(
 }
 
 /// Request the clipboard at a page-space menu point.
-fn request_paste_at_page(app: &PdfCraftApp, ctx: &egui::Context, index: usize, page: usize, at: [f64; 2]) {
+fn request_paste_at_page(app: &PdfWaraqApp, ctx: &egui::Context, index: usize, page: usize, at: [f64; 2]) {
     let Some(view) = app.views.get(index) else { return };
     let Some(info) = app.session.get(view.id).and_then(|doc| doc.info.pages.get(page)) else { return };
     let Some(xf) = view.page_xform(page) else { return };
     let point = info.user_to_view(at[0] as f32, at[1] as f32);
-    craft::ui::runtime::commands::request_paste_at(ctx, xf.norm_to_screen(point[0] / xf.pw, point[1] / xf.ph));
+    waraq::ui::runtime::commands::request_paste_at(ctx, xf.norm_to_screen(point[0] / xf.pw, point[1] / xf.ph));
 }
 
 /// A right-click no part took, or the Menu key, at `at`. The page's menu is anchored on the page under it, the first
@@ -1631,7 +1631,7 @@ fn page_body(ui: &mut egui::Ui, body: &PageBody<'_>, callbacks: &mut PageCallbac
         for placed in body.pages.iter().filter(|p| matches!(p.picture, TextureState::Ready(_))) {
             session.forms.unbaked.retain(|(_, p)| *p != placed.page);
             let (document, page) = cx.revisions.of(placed.page);
-            if placed.picture_revision == Some(craft::pages::ui::PageRevision { document, page }) {
+            if placed.picture_revision == Some(waraq::pages::ui::PageRevision { document, page }) {
                 if session.pending_edit.is_none() {
                     session.comments.page_rendered(placed.page);
                 }
@@ -1774,7 +1774,7 @@ fn text_demand(view: &DocView, visible: std::ops::Range<usize>, hand: bool) -> (
 }
 
 /// Draws the document tab at `index` in the room left in `ui`: [`document_area_at`] with the available rect.
-pub fn document_area(app: &mut PdfCraftApp, index: usize, ui: &mut egui::Ui) {
+pub fn document_area(app: &mut PdfWaraqApp, index: usize, ui: &mut egui::Ui) {
     let rect = ui.available_rect_before_wrap();
     // The output is for callers that place two views (Compare); a whole tab has nothing to sync.
     let _ = document_area_at(app, index, rect, ui);
@@ -1787,7 +1787,7 @@ pub fn document_area(app: &mut PdfCraftApp, index: usize, ui: &mut egui::Ui) {
 /// It records the pass's facts on the view for readers between frames (`textures`, `spacing`, the viewport, the
 /// canvas view, the middle-button scroll); nothing in the next pass reads them to compute its result.
 #[allow(clippy::cognitive_complexity)]
-pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mut egui::Ui) -> Option<PageViewOutput> {
+pub fn document_area_at(app: &mut PdfWaraqApp, index: usize, rect: Rect, ui: &mut egui::Ui) -> Option<PageViewOutput> {
     // The seam returns `None` for a tab that closes, has no pages or shows the Organize grid: no page view runs there,
     // and `PageViewOutput` cannot be built outside its crate.
     // The Search panel closed: its search moves to the find bar.
@@ -1941,7 +1941,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
         sizes: &page_sizes[..],
         rotation: state.rotation,
         viewport: Rect::NOTHING,
-        view: CanvasView::new(Rect::NOTHING, craft::behavior::kurbo::Point::ORIGIN, 1.0),
+        view: CanvasView::new(Rect::NOTHING, waraq::behavior::kurbo::Point::ORIGIN, 1.0),
         button_held: false,
         pages_panel,
         over_pages_panel: false,
@@ -2130,7 +2130,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
     // it needs.
     if view.session.text_queue.is_none() {
         let ctx = ui.ctx().clone();
-        let wake = craft::host::Wake::new(move || ctx.request_repaint());
+        let wake = waraq::host::Wake::new(move || ctx.request_repaint());
         view.session.text_queue =
             Some(JobQueue::new(app.host.jobs_shared().clone(), wake, QueueOptions { name: "text-layers", ..QueueOptions::default() }));
     }
@@ -2206,7 +2206,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
         )
     };
     let mut open_props: Option<(usize, usize)> = None;
-    let mut recolour: Option<pdfcraft_engine::Rgb> = None;
+    let mut recolour: Option<pdfwaraq_engine::Rgb> = None;
     let mut image_action = pick.image;
     match pick.canvas {
         Some(comments::CanvasAction::Edit(e)) => app.views[index].session.pending_edit = Some(*e),
@@ -2225,7 +2225,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
         }
         // Other…: the picker's answer colours every selected comment, as a colour cell does.
         Some(comments::CanvasAction::ColourRequest(request)) => {
-            app.open_colour_picker(crate::colour_picker::PickerHost::App, request, |app: &mut PdfCraftApp, ctx: &egui::Context, colour| {
+            app.open_colour_picker(crate::colour_picker::PickerHost::App, request, |app: &mut PdfWaraqApp, ctx: &egui::Context, colour| {
                 app.colour_selected_comments(ctx, comments::to_rgb(colour));
             });
         }
@@ -2276,7 +2276,7 @@ struct FrameRequests {
     form_notice: Option<crate::forms_ui::FormNotice>,
     copy_selected: bool,
     /// A colour picked for every selected comment (Colour in the page's menu).
-    recolour: Option<pdfcraft_engine::Rgb>,
+    recolour: Option<pdfwaraq_engine::Rgb>,
     link_open: Option<LinkOpen>,
     /// A table drawn with the prepare tool: its page and user-space rectangle.
     open_table: Option<(usize, [f64; 4])>,
@@ -2286,17 +2286,17 @@ struct FrameRequests {
     drawn_crop: Option<(usize, [f64; 4])>,
     /// Fill & Sign needs a signature (`false`) or initials (`true`) first.
     open_signature: Option<bool>,
-    form: Arc<Vec<pdfcraft_engine::FormField>>,
+    form: Arc<Vec<pdfwaraq_engine::FormField>>,
     generation: u64,
 }
 
 /// Opens what a field's menu item picked in view `index`; Properties is handled with the other property requests.
 fn open_field_menu_pick(
-    app: &mut PdfCraftApp,
+    app: &mut PdfWaraqApp,
     ctx: &egui::Context,
     index: usize,
     pick: FieldMenu,
-    form: &[pdfcraft_engine::FormField],
+    form: &[pdfwaraq_engine::FormField],
     generation: u64,
 ) {
     match pick {
@@ -2315,7 +2315,7 @@ fn open_field_menu_pick(
 
 /// Opens the dialogs and runs the app commands the frame asked for.
 #[allow(clippy::cognitive_complexity)]
-fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, requests: FrameRequests) {
+fn apply_frame_requests(app: &mut PdfWaraqApp, ctx: &egui::Context, index: usize, requests: FrameRequests) {
     let FrameRequests {
         open_props,
         field_props,
@@ -2366,15 +2366,15 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
     }
     if let Some((made_by, marks, head)) = app.views[index].session.pending_marks.take() {
         let author = app.comment_prefs.author.clone();
-        let edits: Vec<pdfcraft_engine::Edit> = marks
+        let edits: Vec<pdfwaraq_engine::Edit> = marks
             .into_iter()
             .map(|(page, quads)| {
                 if made_by == QuickTool::Comment(comments::CommentTool::Highlight) {
                     // An area highlight: a highlight over the box.
                     let style = app.comment_prefs.style(comments::CommentTool::Highlight);
-                    pdfcraft_engine::Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
+                    pdfwaraq_engine::Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
                         page,
-                        shape: pdfcraft_engine::Shape::TextMarkup { kind: pdfcraft_engine::Markup::Highlight, quads },
+                        shape: pdfwaraq_engine::Shape::TextMarkup { kind: pdfwaraq_engine::Markup::Highlight, quads },
                         style,
                         contents: String::new(),
                         author: author.clone(),
@@ -2477,7 +2477,7 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
         }
         Some(PageMenuAction::FlattenComments) => {
             app.views[index].session.comments.select(None);
-            app.views[index].session.pending_edit = Some(pdfcraft_engine::Edit::Flatten { comments: true, fields: false });
+            app.views[index].session.pending_edit = Some(pdfwaraq_engine::Edit::Flatten { comments: true, fields: false });
         }
         Some(PageMenuAction::AddBookmark) => {
             app.bookmark_action(ctx, crate::panels::BmAction::New);
@@ -2559,7 +2559,7 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
 }
 
 /// Open the document a followed link or bookmark leads to ([`follow_link`]).
-pub(crate) fn open_link(app: &mut PdfCraftApp, ctx: &egui::Context, open: LinkOpen) {
+pub(crate) fn open_link(app: &mut PdfWaraqApp, ctx: &egui::Context, open: LinkOpen) {
     match open {
         LinkOpen::Remote(source, file, destination) => app.open_remote_link(source, file, destination),
         LinkOpen::Embedded(doc, source, destination) => app.open_embedded_link(ctx, doc, source, destination),
@@ -2569,9 +2569,9 @@ pub(crate) fn open_link(app: &mut PdfCraftApp, ctx: &egui::Context, open: LinkOp
 /// A clicked link or bookmark that opens another document once the frame no longer borrows this one.
 pub(crate) enum LinkOpen {
     /// A GoToR or Launch link: the document it is in, the file, and where in it to go.
-    Remote(pdfcraft_engine::DocId, String, pdfcraft_render::RemoteDestination),
+    Remote(pdfwaraq_engine::DocId, String, pdfwaraq_render::RemoteDestination),
     /// A GoToE link: the document it is in, its attachment, and where in it to go.
-    Embedded(pdfcraft_engine::DocId, pdfcraft_render::AttachmentSource, pdfcraft_render::RemoteDestination),
+    Embedded(pdfwaraq_engine::DocId, pdfwaraq_render::AttachmentSource, pdfwaraq_render::RemoteDestination),
 }
 
 pub(crate) mod page_box_drag;

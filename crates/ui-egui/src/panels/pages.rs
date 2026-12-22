@@ -1,16 +1,16 @@
 use super::right::PanelResult;
-use super::{Nav, PdfCraftApp};
-use craft::behavior::GesturePhase;
-use craft::keymap::CommandRef;
-use craft::pages::ui::{PageThumbnails, ThumbnailEvent, moved_page};
-use craft::ui::contract::{Props, Show, ShowContainer};
-use craft::ui::display::Text;
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::style::DataColor;
+use super::{Nav, PdfWaraqApp};
+use waraq::behavior::GesturePhase;
+use waraq::keymap::CommandRef;
+use waraq::pages::ui::{PageThumbnails, ThumbnailEvent, moved_page};
+use waraq::ui::contract::{Props, Show, ShowContainer};
+use waraq::ui::display::Text;
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::style::DataColor;
 
 /// The Pages panel's tools menu rows: insert a blank page or pages from a file, rotate, extract and delete. Each
 /// runs its command on the selected pages (the current page when none is), so it does what Pages ▸ … does.
-pub(super) fn tools_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
+pub(super) fn tools_menu(_app: &PdfWaraqApp) -> Vec<PanelRow> {
     // The commands are enabled by the catalog's own gate (`doc.allows_assembly()`, no dialog).
     ["page.insert_blank", "page.insert", "page.rotate_ccw", "page.rotate", "page.extract", "page.delete"]
         .into_iter()
@@ -21,7 +21,7 @@ pub(super) fn tools_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
 /// The page thumbnails. A click goes to the page; ⌘/Ctrl-click and ⇧-click pick several pages (the selection page
 /// commands and Print act on) without moving the document. The context menu offers Extract, Cut, Copy and Paste on
 /// the picked pages; dragging moves them to the gap they are dropped on.
-pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
+pub(super) fn body(app: &mut PdfWaraqApp, ui: &mut egui::Ui) -> PanelResult {
     let mut result = PanelResult::default();
     let Some((index, id)) = app.active_ids() else { return result };
     let modal = app.modal_open() || app.palette_open;
@@ -40,7 +40,7 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
     let mut zoom = f64::from(before);
     let current = view.current();
     let grid_id = crate::canvas::organize::pages_panel_grid_id(view);
-    let dragging = craft::ui::runtime::drag::active::<craft::ui::contract::ListDrag<usize>>(ui.ctx()).is_some_and(|drag| drag.list == grid_id);
+    let dragging = waraq::ui::runtime::drag::active::<waraq::ui::contract::ListDrag<usize>>(ui.ctx()).is_some_and(|drag| drag.list == grid_id);
     // A view rotation turns the cards, which moves the rows, so it brings the current page back into view like a zoom.
     let turned = view.panel_followed != Some(current) || view.panel_zoom_followed != before || view.panel_rotation_followed != view.view.rotation;
     let reveal = (!dragging && turned).then_some(current);
@@ -83,11 +83,11 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
                 let to = mv.to;
                 view.select_pages(&(to..to + pages.len()).collect::<Vec<_>>());
                 view.view.current = moved_page(mv, current, count);
-                result.edit = Some(pdfcraft_engine::Edit::MovePages { pages, to });
+                result.edit = Some(pdfwaraq_engine::Edit::MovePages { pages, to });
             }
             ThumbnailEvent::Delete(_) => {
                 // The menu bar owns keys while its menu is open, even over the thumbnails.
-                if editable && !craft::ui::menu::bar::is_open(ui.ctx()) {
+                if editable && !waraq::ui::menu::bar::is_open(ui.ctx()) {
                     delete_pages(view, count, doc.edit_generation());
                 }
             }
@@ -161,13 +161,13 @@ fn delete_pages(view: &mut crate::DocView, n: usize, generation: u64) {
 
 #[cfg(test)]
 mod tests {
-    use crate::PdfCraftApp;
-    use craft::platform::clipboard::{Clipboard, MemoryClipboard};
+    use crate::PdfWaraqApp;
+    use waraq::platform::clipboard::{Clipboard, MemoryClipboard};
 
     #[test]
     fn copied_page_creates_new_pdf_from_clipboard() -> Result<(), Box<dyn std::error::Error>> {
         let ctx = egui::Context::default();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.set_option(&ctx, "language", "en")?;
         app.clipboard = Clipboard::new(MemoryClipboard::default());
         let bytes = app.session.create_blank(300.0, 500.0, 2)?;
@@ -217,7 +217,7 @@ mod tests {
         let src_id = app.views[0].id;
         app.session.apply(
             src_id,
-            pdfcraft_engine::Edit::Protect(pdfcraft_engine::Protection {
+            pdfwaraq_engine::Edit::Protect(pdfwaraq_engine::Protection {
                 open_password: Some("user".into()),
                 permissions_password: Some("owner".into()),
                 ..Default::default()
@@ -236,13 +236,13 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn copied_pages_debug_leaves_out_the_password() -> Result<(), Box<dyn std::error::Error>> {
         let ctx = egui::Context::default();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.clipboard = Clipboard::new(MemoryClipboard::default());
         let blank = app.session.create_blank(300.0, 500.0, 1)?;
         app.open_bytes(&ctx, "plain.pdf", None, (*blank).clone())?;
         let plain = app.views[0].id;
-        let protection = pdfcraft_engine::Protection { open_password: Some("open-pw-10239".into()), ..Default::default() };
-        app.session.apply(plain, pdfcraft_engine::Edit::Protect(protection))?;
+        let protection = pdfwaraq_engine::Protection { open_password: Some("open-pw-10239".into()), ..Default::default() };
+        app.session.apply(plain, pdfwaraq_engine::Edit::Protect(protection))?;
         let protected = app.session.save_bytes(plain)?;
 
         app.open_bytes(&ctx, "secret.pdf", None, (*protected).clone())?;

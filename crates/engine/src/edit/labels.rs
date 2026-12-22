@@ -211,7 +211,7 @@ impl Edit {
             Edit::SetPageBox { .. } => Label::of("Set page boxes"),
             Edit::ScalePages { pages, .. } => plural("Scale page", "Scale pages", pages.iter().collect::<std::collections::BTreeSet<_>>().len()),
             Edit::SetTransition { .. } => Label::of("Set page transitions"),
-            // The four `/Info` keys PdfCraft itself offers get a wording of their own, so each can
+            // The four `/Info` keys PDFWaraq itself offers get a wording of their own, so each can
             // be said in another language; any other key is the document's and goes in as it stands.
             Edit::SetInfo { key, .. } => match key.as_str() {
                 "Title" => Label::of("Change Title"),
@@ -235,19 +235,19 @@ impl Edit {
             Edit::NumberPages { .. } => Label::of("Number pages"),
             // What was measured is part of the wording too, for the same reason.
             Edit::AddMeasurement(m) => Label::of(match m.kind {
-                pdfcraft_measure::Kind::Distance => "Measure distance",
-                pdfcraft_measure::Kind::Perimeter => "Measure perimeter",
-                pdfcraft_measure::Kind::Area => "Measure area",
-                pdfcraft_measure::Kind::Angle => "Measure angle",
-                pdfcraft_measure::Kind::Radius => "Measure radius",
-                pdfcraft_measure::Kind::Diameter => "Measure diameter",
+                pdfwaraq_measure::Kind::Distance => "Measure distance",
+                pdfwaraq_measure::Kind::Perimeter => "Measure perimeter",
+                pdfwaraq_measure::Kind::Area => "Measure area",
+                pdfwaraq_measure::Kind::Angle => "Measure angle",
+                pdfwaraq_measure::Kind::Radius => "Measure radius",
+                pdfwaraq_measure::Kind::Diameter => "Measure diameter",
             }),
             Edit::SetMeasurementScale { .. } => Label::of("Set measurement scale"),
             Edit::MeasurementGroup(g) => Label::of(match g {
-                pdfcraft_measure::groups::GroupEdit::Add { .. } => "Add measurement group",
-                pdfcraft_measure::groups::GroupEdit::Rename { .. } => "Rename measurement group",
-                pdfcraft_measure::groups::GroupEdit::Delete { .. } => "Delete measurement group",
-                pdfcraft_measure::groups::GroupEdit::Assign { .. } => "Move to measurement group",
+                pdfwaraq_measure::groups::GroupEdit::Add { .. } => "Add measurement group",
+                pdfwaraq_measure::groups::GroupEdit::Rename { .. } => "Rename measurement group",
+                pdfwaraq_measure::groups::GroupEdit::Delete { .. } => "Delete measurement group",
+                pdfwaraq_measure::groups::GroupEdit::Assign { .. } => "Move to measurement group",
             }),
             Edit::AddAnnotation(a) => Label::of(add_annotation(&a.shape)),
             Edit::AddCustomStamp { .. } => Label::of("Add stamp"),
@@ -335,10 +335,10 @@ impl Edit {
                 ImageEdit::Replace { .. } => "Replace image",
                 ImageEdit::Delete => "Delete image",
                 ImageEdit::Arrange(ord) => match ord {
-                    pdfcraft_edit::ArrangeOrder::BringToFront => "Bring to front",
-                    pdfcraft_edit::ArrangeOrder::BringForward => "Bring forward",
-                    pdfcraft_edit::ArrangeOrder::SendBackward => "Send backward",
-                    pdfcraft_edit::ArrangeOrder::SendToBack => "Send to back",
+                    pdfwaraq_edit::ArrangeOrder::BringToFront => "Bring to front",
+                    pdfwaraq_edit::ArrangeOrder::BringForward => "Bring forward",
+                    pdfwaraq_edit::ArrangeOrder::SendBackward => "Send backward",
+                    pdfwaraq_edit::ArrangeOrder::SendToBack => "Send to back",
                 },
                 ImageEdit::RemoveCrop => "Remove crop",
                 ImageEdit::Ungroup => "Ungroup artwork",

@@ -175,7 +175,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     // staging file is written, flushed (delayed writeback failures surface before the
     // destination is replaced or a document marked clean), closed and renamed; a failure at any
     // step removes it and leaves the destination as it was.
-    craft::atomic::atomic_write(path, bytes).map_err(|e| failed(format!("{}: {e}", path.display())))
+    waraq::atomic::atomic_write(path, bytes).map_err(|e| failed(format!("{}: {e}", path.display())))
 }
 
 #[cfg(test)]

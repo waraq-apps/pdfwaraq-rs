@@ -21,7 +21,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 use crate::EditError;
 
@@ -449,7 +449,7 @@ impl<'d> Renamer<'d> {
 mod tests {
     use std::sync::Arc;
 
-    use pdfcraft_cos::{Document, ObjRef, Object};
+    use pdfwaraq_cos::{Document, ObjRef, Object};
 
     use super::{MAX_DEPTH, MAX_INK_NAME, rename_ink};
 

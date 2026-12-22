@@ -1,2 +1,2 @@
-//! PDF object layer (`craft-pdf::cos`).
-pub use craft_pdf::cos::*;
+//! PDF object layer (`waraq-pdf::cos`).
+pub use waraq_pdf::cos::*;

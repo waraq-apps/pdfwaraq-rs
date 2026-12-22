@@ -88,24 +88,24 @@ pub(crate) fn check_form_xml_depth(text: &str) -> Result<(), DataError> {
     Ok(())
 }
 
-pub(crate) fn parse_form_xml(text: &str) -> Result<craft_xml::El, craft_xml::Error> {
-    let mut opts = craft_xml::Options { strict: true, doctype: craft_xml::Doctype::Reject, ..Default::default() };
+pub(crate) fn parse_form_xml(text: &str) -> Result<waraq_xml::El, waraq_xml::Error> {
+    let mut opts = waraq_xml::Options { strict: true, doctype: waraq_xml::Doctype::Reject, ..Default::default() };
     opts.limits.max_nodes = MAX_NODES as usize;
     opts.limits.max_depth = MAX_XML_DEPTH.max(1024);
     opts.parse(text.as_bytes())
 }
 
-pub(crate) fn el_text(el: &craft_xml::El) -> String {
+pub(crate) fn el_text(el: &waraq_xml::El) -> String {
     el.children
         .iter()
         .filter_map(|n| match n {
-            craft_xml::Node::Text(t) => Some(t.as_str()),
+            waraq_xml::Node::Text(t) => Some(t.as_str()),
             _ => None,
         })
         .collect()
 }
 
-pub(crate) use craft_xml::esc_attr as esc;
+pub(crate) use waraq_xml::esc_attr as esc;
 
 pub(crate) fn n(v: f64) -> String {
     let s = format!("{v:.4}");
@@ -161,7 +161,7 @@ pub(crate) fn quad_has_area(q: &[f64; 8]) -> bool {
 pub(crate) fn text_of(doc: &Document, d: &Dict, k: &[u8]) -> Option<String> {
     d.get(k).and_then(|o| match &*doc.resolve(o) {
         Object::String(s) => Some(s.to_text()),
-        Object::Name(n) => Some(pdfcraft_forms::name_text(n)),
+        Object::Name(n) => Some(pdfwaraq_forms::name_text(n)),
         _ => None,
     })
 }
@@ -206,7 +206,7 @@ pub(crate) fn xml_name(name: &str) -> String {
 }
 
 pub(crate) fn walk_xfdf(
-    node: &craft_xml::El,
+    node: &waraq_xml::El,
     prefix: &str,
     out: &mut Vec<(String, Vec<String>)>,
     depth: usize,
@@ -215,19 +215,19 @@ pub(crate) fn walk_xfdf(
     if depth > MAX_DEPTH {
         return Err(DataError::Malformed(format!("XFDF fields nest more than {MAX_DEPTH} deep")));
     }
-    for f in node.children(craft_xml::Local("field")) {
+    for f in node.children(waraq_xml::Local("field")) {
         let Some(name) = f.attr("name") else { continue };
         // Charge temporary parent names too, before allocation/recursion can amplify them.
         let full_len = if prefix.is_empty() { name.len() } else { prefix.len().saturating_add(1).saturating_add(name.len()) };
         charge_xfdf_text(bytes, full_len)?;
         let full = if prefix.is_empty() { name.to_string() } else { format!("{prefix}.{name}") };
         let mut vals = Vec::new();
-        for value in f.children(craft_xml::Local("value")) {
+        for value in f.children(waraq_xml::Local("value")) {
             let len = value
                 .children
                 .iter()
                 .filter_map(|n| match n {
-                    craft_xml::Node::Text(t) => Some(t.len()),
+                    waraq_xml::Node::Text(t) => Some(t.len()),
                     _ => None,
                 })
                 .fold(0, usize::saturating_add);

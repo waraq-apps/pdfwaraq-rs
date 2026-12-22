@@ -1,11 +1,11 @@
 //! The Digitally sign and Certify (visible signature) page tool: drag a rectangle on a page.
 
-use craft::behavior::{CancelReason, Cursor, CursorIcon};
-use craft::pages::ui::PlacedPage;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon};
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
 use egui::Pos2;
-use pdfcraft_render::DocInfo;
+use pdfwaraq_render::DocInfo;
 
 use crate::canvas::{PageBoxDrag, PageXform};
 

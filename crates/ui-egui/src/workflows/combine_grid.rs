@@ -3,21 +3,21 @@
 //! [`CombineKey`]s and binds the same selection as the table, so both views share the selection, the
 //! order and the undo history; this module maps the grid's events onto the [`RowAction`]s of the list.
 //!
-//! Pictures are [`Thumbnails`](craft::ui::primitives::textures::Thumbnails) over `source::CombineThumbs`:
+//! Pictures are [`Thumbnails`](waraq::ui::primitives::textures::Thumbnails) over `source::CombineThumbs`:
 //! the framework keeps the textures, the lanes and the budgets, and the source renders a page through
-//! [`pdfcraft_render::RenderPool`].
+//! [`pdfwaraq_render::RenderPool`].
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use craft::behavior::{EditEvent, IconId, ReorderKeys, Selection, keyed};
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, ReorderMove, ReorderRule, ShowCollection as _, SpaceAction};
-use craft::ui::menu::Menu;
-use craft::ui::primitives::textures::{TextureState, ThumbRequest};
-use craft::ui::tile_grid::{GridEvent, GridZoom, Tile, TileActionPlace, TileGrid, TileGroup, TilePartEvent, TileZoom};
-use pdfcraft_render::RenderConfig;
+use waraq::behavior::{EditEvent, IconId, ReorderKeys, Selection, keyed};
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Props as _, ReorderMove, ReorderRule, ShowCollection as _, SpaceAction};
+use waraq::ui::menu::Menu;
+use waraq::ui::primitives::textures::{TextureState, ThumbRequest};
+use waraq::ui::tile_grid::{GridEvent, GridZoom, Tile, TileActionPlace, TileGrid, TileGroup, TilePartEvent, TileZoom};
+use pdfwaraq_render::RenderConfig;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::combine_ui::{CombineFile, CombineKey, CombineTab, RowAction};
 
 mod card;
@@ -224,7 +224,7 @@ fn delete_action(selection: &Selection<CombineKey>) -> Option<RowAction> {
 /// `twice` whether its file is in the list again, both in list order. Returns what the user did, in order.
 // PLAN: the signature is `(app, ui, checks, twice) -> Vec<RowAction>`: the table's colours and selection
 // flags are gone, and one pass can report several actions (owner of the caller: pdf-workflows-w6).
-pub(crate) fn grid(app: &mut PdfCraftApp, ui: &mut egui::Ui, checks: &[Result<usize, String>], twice: &[bool]) -> Vec<RowAction> {
+pub(crate) fn grid(app: &mut PdfWaraqApp, ui: &mut egui::Ui, checks: &[Result<usize, String>], twice: &[bool]) -> Vec<RowAction> {
     let ctx = ui.ctx().clone();
     let lists = app.combine_page_lists();
     let rows = rows_of(&app.combine_draft, &lists);
@@ -320,7 +320,7 @@ pub(crate) fn grid(app: &mut PdfCraftApp, ui: &mut egui::Ui, checks: &[Result<us
     actions
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The pages of each file shown as its pages in the grid, by entry id.
     fn combine_page_lists(&self) -> HashMap<u64, PageList> {
         let expanded = &self.combine_tab.expanded;

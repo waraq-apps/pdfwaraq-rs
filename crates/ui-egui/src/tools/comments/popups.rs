@@ -1,5 +1,5 @@
-use craft::review::ui::thread::{NOTE_POPUP_LIMITS, NoteDrafts, NotePopup, NotePopupMessage};
-use craft::ui::contract::overlay::PlacementKind;
+use waraq::review::ui::thread::{NOTE_POPUP_LIMITS, NoteDrafts, NotePopup, NotePopupMessage};
+use waraq::ui::contract::overlay::PlacementKind;
 
 use super::state::PageCx;
 use super::{Annotation, CommentPrefs, DocInfo, DocView, Edit, Rect};
@@ -178,8 +178,8 @@ pub(crate) fn note_popups(
 ) -> Option<Edit> {
     let mut edits: Vec<Edit> = Vec::new();
     // The comment each reply files under, as the Comments panel threads them (by reference).
-    let tops = pdfcraft_render::thread_tops(&info.annotations);
-    let now = (craft::platform::clock::unix_ms() / 1000.0) as i64;
+    let tops = pdfwaraq_render::thread_tops(&info.annotations);
+    let now = (waraq::platform::clock::unix_ms() / 1000.0) as i64;
     let limits = NOTE_POPUP_LIMITS;
     let max = limits.max.unwrap_or(egui::Vec2::splat(f32::MAX));
     let clamp = |s: egui::Vec2| s.max(limits.min).min(max);

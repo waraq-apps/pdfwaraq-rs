@@ -11,15 +11,15 @@
 //! The file's numbers are bounded: a transition plays for at most `MAX_TRANSITION` seconds, and a
 //! display time waits at most `MAX_DISPLAY`.
 
-use craft::keymap::{Chord, Key};
-use craft::pages::PageDisplay;
-use craft::pages::ui::PlacedPage;
-use craft::ui::canvas::ToolKey;
-use craft::ui::primitives::textures::{CachedTexture, TextureState};
-use craft::ui::runtime::frame::request_repaint_after;
+use waraq::keymap::{Chord, Key};
+use waraq::pages::PageDisplay;
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::canvas::ToolKey;
+use waraq::ui::primitives::textures::{CachedTexture, TextureState};
+use waraq::ui::runtime::frame::request_repaint_after;
 use egui::{Color32, CornerRadius, Painter, Pos2, Rect, pos2};
-use pdfcraft_render::transition::{self, Effect, Piece};
-use pdfcraft_render::{DocInfo, PageTransition};
+use pdfwaraq_render::transition::{self, Effect, Piece};
+use pdfwaraq_render::{DocInfo, PageTransition};
 
 /// Seconds the pointer stays still before full screen hides it.
 pub(crate) const HIDE_POINTER_AFTER: f64 = 3.0;
@@ -31,7 +31,7 @@ const MAX_DISPLAY: f64 = 24.0 * 3600.0;
 
 /// The single chords full screen takes from the page while the tool runs (Enter arrives as the
 /// tool host's submit key).
-// PLAN: assumed `Key::Space` and `Key::Backspace` variant names of craft::keymap::Key.
+// PLAN: assumed `Key::Space` and `Key::Backspace` variant names of waraq::keymap::Key.
 pub(crate) const PRESENT_KEYS: &[Chord] = &[Chord::plain(Key::Space), Chord::plain(Key::Backspace)];
 
 /// What full screen remembers between frames.
@@ -350,7 +350,7 @@ mod tests {
 
     #[test]
     fn only_a_visible_effect_with_a_length_plays() {
-        use pdfcraft_render::TransitionStyle;
+        use pdfwaraq_render::TransitionStyle;
         let t = |style, duration| PageTransition {
             page: 1,
             style,

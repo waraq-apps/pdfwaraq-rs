@@ -1,11 +1,11 @@
 use super::{Arc, DocInfo, DocView, Edit, PageGeometry, PageSession, PageText, Pos2, Range, Rect, comments};
 use crate::QuickTool;
-use craft::behavior::kurbo::{self, Point};
-use craft::behavior::{IconId, Selection};
-use craft::pages::ui::{PageBody, PageTextSource, PageTexts, TextSelection, TextSpan as FwSpan};
-use craft::ui::buttons::IconButton;
-use craft::ui::canvas_controls::TaskBar;
-use craft::ui::contract::{Props as _, Show as _};
+use waraq::behavior::kurbo::{self, Point};
+use waraq::behavior::{IconId, Selection};
+use waraq::pages::ui::{PageBody, PageTextSource, PageTexts, TextSelection, TextSpan as FwSpan};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::canvas_controls::TaskBar;
+use waraq::ui::contract::{Props as _, Show as _};
 use std::collections::{HashMap, HashSet};
 
 /// The text layer of a page that could not be read: a page with nothing to select, which a selection across
@@ -628,9 +628,9 @@ pub(super) fn selection_bar(
             let Some(kind) = tool.markup() else { return false };
             session.clear_selection();
             let edits = marks.into_iter().map(|(page, quads)| {
-                Edit::AddAnnotation(pdfcraft_engine::NewAnnotation {
+                Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
                     page,
-                    shape: pdfcraft_engine::Shape::TextMarkup { kind, quads },
+                    shape: pdfwaraq_engine::Shape::TextMarkup { kind, quads },
                     style: prefs.style(tool),
                     contents: String::new(),
                     author: prefs.author.clone(),
@@ -650,7 +650,7 @@ mod tests {
 
     #[test]
     fn footer_margin_keeps_rotated_hits_and_selection_rectangles_with_the_body() {
-        let glyph = |word: &str, y: f32| pdfcraft_render::TextGlyph {
+        let glyph = |word: &str, y: f32| pdfwaraq_render::TextGlyph {
             text: word.to_owned(),
             rect: [10., y, 20., y + 8.],
             quad: [[10., y], [20., y], [20., y + 8.], [10., y + 8.]],

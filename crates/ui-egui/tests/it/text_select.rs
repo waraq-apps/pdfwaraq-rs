@@ -3,7 +3,7 @@
 
 use egui::{Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, TouchPhase};
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 use crate::support::AppHarness as _;
 use crate::support::RecordingClipboard;
@@ -32,12 +32,12 @@ trailer << /Root 1 0 R >>
 
 /// The page on screen and the pointer over the "u" of "quick". Frames are 1/60 s: a click takes
 /// two frames (press, release), and egui counts a double-click only within 0.3 s.
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'static, PdfCraftApp>, Pos2) {
+fn harness(setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> (Harness<'static, PdfWaraqApp>, Pos2) {
     harness_with(two_lines(), setup)
 }
 
 /// `harness` with another document; the pointer ends over glyph 5 of its first page.
-fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'static, PdfCraftApp>, Pos2) {
+fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> (Harness<'static, PdfWaraqApp>, Pos2) {
     harness_clip(pdf, RecordingClipboard::default(), setup)
 }
 
@@ -45,8 +45,8 @@ fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) ->
 fn harness_clip(
     pdf: Vec<u8>,
     clipboard: RecordingClipboard,
-    setup: impl FnOnce(&mut PdfCraftApp) + 'static,
-) -> (Harness<'static, PdfCraftApp>, Pos2) {
+    setup: impl FnOnce(&mut PdfWaraqApp) + 'static,
+) -> (Harness<'static, PdfWaraqApp>, Pos2) {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -71,13 +71,13 @@ fn harness_clip(
 }
 
 /// The app on the injected `clipboard`.
-fn app_on(clipboard: RecordingClipboard) -> PdfCraftApp {
-    // PLAN: assumed support::app_with_clipboard(RecordingClipboard) -> PdfCraftApp (pdf-chrome-w9: `PdfCraftApp::with_host` over `AppServices` holding the clipboard)
+fn app_on(clipboard: RecordingClipboard) -> PdfWaraqApp {
+    // PLAN: assumed support::app_with_clipboard(RecordingClipboard) -> PdfWaraqApp (pdf-chrome-w9: `PdfWaraqApp::with_host` over `AppServices` holding the clipboard)
     crate::support::app_with_clipboard(clipboard)
 }
 
 // Keep the word under test clear of the floating quick toolbar.
-fn readable_zoom(app: &mut PdfCraftApp) {
+fn readable_zoom(app: &mut PdfWaraqApp) {
     app.set_option(&egui::Context::default(), "zoom", "100%").unwrap();
 }
 
@@ -95,7 +95,7 @@ fn html_sets(clipboard: &RecordingClipboard) -> Vec<(String, String)> {
 }
 
 /// Press and release without moving or leaving the page.
-fn click(h: &mut Harness<'static, PdfCraftApp>, pos: Pos2) {
+fn click(h: &mut Harness<'static, PdfWaraqApp>, pos: Pos2) {
     for pressed in [true, false] {
         h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
     }
@@ -135,7 +135,7 @@ fn quick_clicks_with_the_highlighter_mark_only_the_word() {
 /// Wait for the page a mark just re-rendered to have its text layer back, glyph `g` of page 1
 /// on screen, within the multi-click window: at most 12 frames of 1/60 s, with real time between
 /// them for the render to finish.
-fn text_back(h: &mut Harness<'static, PdfCraftApp>, g: usize) {
+fn text_back(h: &mut Harness<'static, PdfWaraqApp>, g: usize) {
     for _ in 0..12 {
         if !h.state().render_pending() && h.state().views[0].glyph_screen_pos(0, g).is_some() {
             return;
@@ -188,7 +188,7 @@ fn footer_margin_applies_to_pages_loaded_by_a_background_copy() {
 }
 
 /// Press at `from`, move to `to` and release there.
-fn drag(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'static, PdfWaraqApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.run_steps(1);
     for k in 1..=4 {
@@ -213,7 +213,7 @@ fn selected_text_copy_edit_and_context_menus() {
     let (mut h, at) = harness_clip(two_lines(), clipboard.clone(), readable_zoom);
     click(&mut h, at);
     click(&mut h, at);
-    h.state_mut().quick_tool = pdfcraft_ui_egui::QuickTool::Hand;
+    h.state_mut().quick_tool = pdfwaraq_ui_egui::QuickTool::Hand;
     h.run_steps(2); // Hide floating Copy so this test can only reach menu entries.
     crate::support::open_menu(&mut h, "Edit");
     crate::support::menu_row(&h, "Copy").click();
@@ -222,7 +222,7 @@ fn selected_text_copy_edit_and_context_menus() {
     }
     assert!(copied(&clipboard, "quick"), "Edit Copy emits the selected text");
     let writes = clipboard.writes().len();
-    h.state_mut().quick_tool = pdfcraft_ui_egui::QuickTool::Hand;
+    h.state_mut().quick_tool = pdfwaraq_ui_egui::QuickTool::Hand;
     h.run_steps(2); // Hide the floating bar: the remaining Copy must be in the context menu.
     h.event(Event::PointerMoved(at));
     for pressed in [true, false] {
@@ -274,9 +274,9 @@ fn copy_with_nothing_selected_does_not_blame_the_documents_security() {
 fn selected_text_copy_floating_button_honours_permissions() {
     use egui_kittest::kittest::Queryable;
     for password in ["pw", "owner"] {
-        let mut doc = pdfcraft_cos::Document::open(std::sync::Arc::new(two_lines())).unwrap();
-        doc.set_encryption(&pdfcraft_cos::NewEncryption {
-            algorithm: pdfcraft_cos::Algorithm::Aes256,
+        let mut doc = pdfwaraq_cos::Document::open(std::sync::Arc::new(two_lines())).unwrap();
+        doc.set_encryption(&pdfwaraq_cos::NewEncryption {
+            algorithm: pdfwaraq_cos::Algorithm::Aes256,
             user_password: "pw",
             owner_password: "owner",
             permissions: -1 ^ 0b1_0000,
@@ -284,7 +284,7 @@ fn selected_text_copy_floating_button_honours_permissions() {
             seed: [4; 32],
         })
         .unwrap();
-        let bytes = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+        let bytes = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
         let clipboard = RecordingClipboard::default();
         let app_clipboard = clipboard.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
@@ -319,7 +319,7 @@ fn selected_text_copy_floating_button_honours_permissions() {
     }
 }
 
-fn any_copy_text(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn any_copy_text(h: &Harness<'static, PdfWaraqApp>) -> bool {
     h.output().platform_output.commands.iter().any(|c| matches!(c, egui::OutputCommand::CopyText(_)))
 }
 
@@ -389,9 +389,9 @@ fn selected_text_copy_falls_back_to_plain_text_when_html_is_refused() {
 /// A document that withholds copying gives neither the text nor its HTML.
 #[test]
 fn selected_text_copy_with_formatting_honours_permissions() {
-    let mut doc = pdfcraft_cos::Document::open(std::sync::Arc::new(two_lines())).unwrap();
-    doc.set_encryption(&pdfcraft_cos::NewEncryption {
-        algorithm: pdfcraft_cos::Algorithm::Aes256,
+    let mut doc = pdfwaraq_cos::Document::open(std::sync::Arc::new(two_lines())).unwrap();
+    doc.set_encryption(&pdfwaraq_cos::NewEncryption {
+        algorithm: pdfwaraq_cos::Algorithm::Aes256,
         user_password: "pw",
         owner_password: "owner",
         permissions: -1 ^ 0b1_0000,
@@ -399,7 +399,7 @@ fn selected_text_copy_with_formatting_honours_permissions() {
         seed: [4; 32],
     })
     .unwrap();
-    let bytes = pdfcraft_cos::write_full(&doc, &Default::default()).unwrap();
+    let bytes = pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap();
     let clipboard = RecordingClipboard::default();
     let (mut h, _) = harness_clip(bytes, clipboard.clone(), |app| app.submit_password(&egui::Context::default(), Some("pw".into())));
     h.set_option("zoom", "100%").unwrap();
@@ -508,7 +508,7 @@ fn pages_with_lines(n: usize, content: impl Fn(usize) -> String) -> Vec<u8> {
 }
 
 /// Press at `from` and move to `to`, keeping the button down.
-fn press_and_move(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+fn press_and_move(h: &mut Harness<'static, PdfWaraqApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.run_steps(1);
     for k in 1..=4 {
@@ -518,7 +518,7 @@ fn press_and_move(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
 }
 
 /// One wheel event, with time to scroll (egui spreads a wheel line over a few frames).
-fn wheel(h: &mut Harness<'static, PdfCraftApp>, unit: MouseWheelUnit, dy: f32) {
+fn wheel(h: &mut Harness<'static, PdfWaraqApp>, unit: MouseWheelUnit, dy: f32) {
     h.event(Event::MouseWheel {
         unit,
         delta: egui::vec2(0.0, dy),
@@ -530,7 +530,7 @@ fn wheel(h: &mut Harness<'static, PdfCraftApp>, unit: MouseWheelUnit, dy: f32) {
 }
 
 /// The top edge of `page` on screen.
-fn page_top(h: &Harness<'static, PdfCraftApp>, page: usize) -> f32 {
+fn page_top(h: &Harness<'static, PdfWaraqApp>, page: usize) -> f32 {
     h.state().views[0].page_screen_rect(page).expect("page on screen").min.y
 }
 
@@ -543,7 +543,7 @@ fn a_selection_drag_keeps_scrolling_over_the_gap_and_the_next_page() {
         app.set_option(&egui::Context::default(), "layout", "continuous").unwrap();
         app.set_option(&egui::Context::default(), "zoom", "200").unwrap();
     });
-    let glyph = |h: &Harness<'static, PdfCraftApp>, g: usize| h.state().views[0].glyph_screen_pos(0, g).expect("glyph on screen");
+    let glyph = |h: &Harness<'static, PdfWaraqApp>, g: usize| h.state().views[0].glyph_screen_pos(0, g).expect("glyph on screen");
     // "ends" (glyphs 7..=10) in "Page 1 ends with this line".
     let (from, to) = (glyph(&h, 7), glyph(&h, 10));
     press_and_move(&mut h, from, to);
@@ -578,7 +578,7 @@ fn a_selection_drag_keeps_scrolling_over_the_gap_and_the_next_page() {
 }
 
 /// `bottom_lines(3)` at 75 %, every page on screen with its text layer read.
-fn three_pages() -> Harness<'static, PdfCraftApp> {
+fn three_pages() -> Harness<'static, PdfWaraqApp> {
     let (mut h, _) = harness_with(bottom_lines(3), |app| {
         app.set_option(&egui::Context::default(), "layout", "continuous").unwrap();
         app.set_option(&egui::Context::default(), "zoom", "75").unwrap();
@@ -591,7 +591,7 @@ fn three_pages() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn glyph_on(h: &Harness<'static, PdfCraftApp>, page: usize, g: usize) -> Pos2 {
+fn glyph_on(h: &Harness<'static, PdfWaraqApp>, page: usize, g: usize) -> Pos2 {
     h.state().views[0].glyph_screen_pos(page, g).expect("glyph on screen")
 }
 
@@ -605,7 +605,7 @@ fn a_selection_across_pages_is_marked_on_every_page_in_one_step() {
     h.run_steps(3);
     h.get_by_label("Underline").click();
     h.run_steps(3);
-    let marks = |h: &Harness<'static, PdfCraftApp>| {
+    let marks = |h: &Harness<'static, PdfWaraqApp>| {
         let app = h.state();
         let doc = app.session.get(app.views[0].id).unwrap();
         doc.info.annotations.iter().map(|a| (a.page, a.subtype.clone())).collect::<Vec<_>>()
@@ -764,7 +764,7 @@ fn a_flick_back_onto_the_page_before_selects_to_the_release() {
 /// and so does picking a markup tool with such a selection already made.
 #[test]
 fn markup_tools_mark_a_selection_across_pages_on_every_page() {
-    let marks = |h: &Harness<'static, PdfCraftApp>| {
+    let marks = |h: &Harness<'static, PdfWaraqApp>| {
         let app = h.state();
         let doc = app.session.get(app.views[0].id).unwrap();
         doc.info.annotations.iter().map(|a| (a.page, a.subtype.clone())).collect::<Vec<_>>()
@@ -845,7 +845,7 @@ fn a_highlight_across_pages_selects_its_last_part_and_opens_its_note() {
             .panel
             .editing
             .as_ref()
-            .is_some_and(|(thread, _, _)| *thread == pdfcraft_ui_egui::comments::thread_id(1, on_page_2)),
+            .is_some_and(|(thread, _, _)| *thread == pdfwaraq_ui_egui::comments::thread_id(1, on_page_2)),
         "its note is open"
     );
 }
@@ -871,7 +871,7 @@ fn a_highlight_dragged_back_across_pages_selects_its_part_where_the_drag_ended()
             .panel
             .editing
             .as_ref()
-            .is_some_and(|(thread, _, _)| *thread == pdfcraft_ui_egui::comments::thread_id(0, on_page_1)),
+            .is_some_and(|(thread, _, _)| *thread == pdfwaraq_ui_egui::comments::thread_id(0, on_page_1)),
         "its note is open"
     );
 }

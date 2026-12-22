@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use crate::as_docx::{image_mime, room_for};
 use crate::{Image, Page, Run, Table, hex};
-use craft_pptx::table::{Cell, Table as DmlTable};
-use craft_pptx::text::{Paragraph, Run as DmlRun, RunKind, RunProps, TextBody};
-use craft_pptx::{
+use waraq_pptx::table::{Cell, Table as DmlTable};
+use waraq_pptx::text::{Paragraph, Run as DmlRun, RunKind, RunProps, TextBody};
+use waraq_pptx::{
     ColorBase, ColorRef, Fill, Geom, Line, MediaId, MediaItem, Plain, Presentation, Rgba, Shape, ShapeId, ShapeKind, Size, Slide, SlideId, Xfrm,
     style::PictureFill,
 };
@@ -109,7 +109,7 @@ fn pptx_table(shape_id: u32, t: &Table, x: f64, y: f64, content_w: f64) -> (Shap
         for _ in used..t.cols.len() {
             cells.push(Cell { borders: borders.clone(), ..Default::default() });
         }
-        rows.push(craft_pptx::table::Row { height: row_h, cells });
+        rows.push(waraq_pptx::table::Row { height: row_h, cells });
     }
 
     let shape = Shape {
@@ -283,7 +283,7 @@ pub fn pptx(pages: &[Page], title: &str) -> Vec<u8> {
     let mut pres = Presentation { slide_size: Size::new(sw, sh), slides, media, ..Default::default() };
     pres.props.title = title.to_string();
 
-    craft_pptx::export(&pres, &Plain).unwrap_or_default()
+    waraq_pptx::export(&pres, &Plain).unwrap_or_default()
 }
 
 #[cfg(test)]

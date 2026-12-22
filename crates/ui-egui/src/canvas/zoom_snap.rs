@@ -1,19 +1,19 @@
 //! Edit ▸ Take a Snapshot (drag a rectangle to copy that area as an image) and Fit Visible.
 
-use craft::behavior::{CancelReason, Cursor, CursorIcon};
-use craft::host::PickRequest;
-use craft::pages::Fit;
-use craft::pages::ui::{GoTo, PlacedPage};
-use craft::platform::clipboard::ClipboardImage;
-use craft::print::ui::HostedPrint;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
-use craft::ui::canvas_controls::TaskBar;
-use craft::ui::contract::Show as _;
-use craft::ui::primitives::Draw;
-use pdfcraft_render::{RenderConfig, RenderRequest, RequestKind, Tile};
+use waraq::behavior::{CancelReason, Cursor, CursorIcon};
+use waraq::host::PickRequest;
+use waraq::pages::Fit;
+use waraq::pages::ui::{GoTo, PlacedPage};
+use waraq::platform::clipboard::ClipboardImage;
+use waraq::print::ui::HostedPrint;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
+use waraq::ui::canvas_controls::TaskBar;
+use waraq::ui::contract::Show as _;
+use waraq::ui::primitives::Draw;
+use pdfwaraq_render::{RenderConfig, RenderRequest, RequestKind, Tile};
 
 use super::page_box_drag::{PageBoxDrag, page_under};
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::canvas::PageXform;
 
 /// What was chosen in the menu under a copied area.
@@ -102,7 +102,7 @@ impl CanvasTool for SnapshotTool<'_> {
 /// with it: the choice made this pass. The outline itself is the page body's (marching ants).
 pub(crate) fn area_bar(
     ui: &mut egui::Ui,
-    body: &craft::pages::ui::PageBody<'_>,
+    body: &waraq::pages::ui::PageBody<'_>,
     placed: &[PlacedPage],
     area_pick: Option<(usize, [f32; 4])>,
     rotation: u16,
@@ -114,17 +114,17 @@ pub(crate) fn area_bar(
     let anchor = [screen.left_top(), screen.right_top(), screen.right_bottom(), screen.left_bottom()].map(|p| body.view.to_doc(p));
     let mut choice = None;
     TaskBar::fixed(tl!("Snapshot area"), &anchor).show(ui, body.rect, |ui, _cx| {
-        if craft::ui::buttons::Button::new(tl!("Print area…")).show(ui).clicked() {
+        if waraq::ui::buttons::Button::new(tl!("Print area…")).show(ui).clicked() {
             choice = Some(AreaChoice::Print);
         }
-        if craft::ui::buttons::Button::new(tl!("Save as image…")).show(ui).clicked() {
+        if waraq::ui::buttons::Button::new(tl!("Save as image…")).show(ui).clicked() {
             choice = Some(AreaChoice::Save);
         }
     });
     choice
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Finish a Snapshot drag: copy the area `view_rect` of `page`.
     pub(crate) fn finish_marquee(&mut self, ctx: &egui::Context, index: usize, done: (usize, [f32; 4])) {
         let (page, view_rect) = done;
@@ -149,7 +149,7 @@ impl PdfCraftApp {
         let page = view.view.current;
         let doc = self.session.get(view.id).ok_or("no document")?;
         let config = RenderConfig { password: doc.password.as_deref().map(std::sync::Arc::from), ..RenderConfig::default() };
-        let mut r = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), config);
+        let mut r = pdfwaraq_render::PageRenderer::new(doc.bytes.clone(), config);
         // About 800 px along the longer side is plenty to find the margins.
         let size = doc.info.pages.get(page).map_or(792.0, |p| p.width.max(p.height));
         let out =
@@ -176,7 +176,7 @@ impl PdfCraftApp {
                 let (y0, y1) = (f64::from(a.1.min(b.1)) * shown_h, f64::from(a.1.max(b.1)) * shown_h);
                 view.fit = Fit::None;
                 // The page view fits `rect` to its viewport in its own pass; a margin of 0 keeps its side gap.
-                view.go_to = Some(GoTo::Rect { page, rect: craft::behavior::kurbo::Rect::new(x0, y0, x1, y1), margin: 0.0 });
+                view.go_to = Some(GoTo::Rect { page, rect: waraq::behavior::kurbo::Rect::new(x0, y0, x1, y1), margin: 0.0 });
             }
             None => view.fit = Fit::Width,
         }
@@ -206,8 +206,8 @@ impl PdfCraftApp {
     pub(crate) fn save_snapshot_image(&mut self, ctx: &egui::Context, index: usize, page: usize, view_rect: [f32; 4]) {
         let this_area = self.views.get(index).is_some_and(|v| self.last_snapshot_of == Some((v.id, page, view_rect)));
         let png = match self.last_snapshot.as_ref() {
-            Some((w, h, pixels)) if this_area => pdfcraft_engine::export::encode_png(*w, *h, pixels),
-            _ => self.render_area(ctx, index, page, view_rect).and_then(|(w, h, pixels)| pdfcraft_engine::export::encode_png(w, h, &pixels)),
+            Some((w, h, pixels)) if this_area => pdfwaraq_engine::export::encode_png(*w, *h, pixels),
+            _ => self.render_area(ctx, index, page, view_rect).and_then(|(w, h, pixels)| pdfwaraq_engine::export::encode_png(w, h, &pixels)),
         };
         let png = match png {
             Ok(png) => png,
@@ -222,7 +222,7 @@ impl PdfCraftApp {
             .map_or_else(String::new, |d| d.name.trim_end_matches(".pdf").trim_end_matches(".PDF").to_string());
         let name = format!("{stem} area.png");
         self.pick_first(PickRequest::save("snapshot").file_name(name).filter("PNG", &["png"]), None, move |app, _, path| {
-            match craft::atomic::atomic_write(&path, &png) {
+            match waraq::atomic::atomic_write(&path, &png) {
                 Ok(()) => app.notify_fmt("Exported to {path}", &[("path", &path.display().to_string())]),
                 Err(e) => app.notify_fmt("Couldn't write {name}: {e}", &[("name", &path.display().to_string()), ("e", &e.to_string())]),
             }
@@ -247,7 +247,7 @@ impl PdfCraftApp {
         index: usize,
         page: usize,
         view_rect: [f32; 4],
-    ) -> Result<(u32, u32, pdfcraft_render::Pixels), String> {
+    ) -> Result<(u32, u32, pdfwaraq_render::Pixels), String> {
         let view = self.views.get(index).ok_or("no document")?;
         let doc = self.session.get(view.id).ok_or("no document")?;
         let scale = snapshot_scale(view.render_scale(ctx.pixels_per_point()), view_rect[2] - view_rect[0], view_rect[3] - view_rect[1]);
@@ -261,7 +261,7 @@ impl PdfCraftApp {
             return Err("the area is too large at this zoom".into());
         }
         let config = RenderConfig { password: doc.password.as_deref().map(std::sync::Arc::from), ..RenderConfig::default() };
-        let mut r = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), config);
+        let mut r = pdfwaraq_render::PageRenderer::new(doc.bytes.clone(), config);
         let out = r.render(RenderRequest { page, kind: RequestKind::Pixels, tile: Some(tile), scale, tag: 0, preview: false });
         if let Some(e) = out.error {
             return Err(e);

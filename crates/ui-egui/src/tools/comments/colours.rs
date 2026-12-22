@@ -3,13 +3,13 @@
 
 use std::sync::{Arc, PoisonError, RwLock};
 
-use craft::behavior::Mixed;
-use craft::color_ui::ui::SwatchPalette;
-use craft::theme::Srgba;
-use craft::ui::buttons::ToggleButton;
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::requests::ColorRequest;
+use waraq::behavior::Mixed;
+use waraq::color_ui::ui::SwatchPalette;
+use waraq::theme::Srgba;
+use waraq::ui::buttons::ToggleButton;
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::requests::ColorRequest;
 
 use super::{Rgb, SWATCHES};
 
@@ -154,8 +154,8 @@ mod tests {
         let mut h = Harness::builder().with_size(egui::vec2(400.0, 300.0)).build_ui_state(
             |ui, host: &mut Host| {
                 if !std::mem::replace(&mut host.installed, true) {
-                    let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(craft::window::system::NoWindows));
-                    craft::ui::shell::embed::install(ui.ctx(), spec, &crate::fonts::ui_fonts(crate::i18n::Lang::EN)).expect("the runtime installs");
+                    let spec = waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), Arc::new(waraq::window::system::NoWindows));
+                    waraq::ui::shell::embed::install(ui.ctx(), spec, &crate::fonts::ui_fonts(crate::i18n::Lang::EN)).expect("the runtime installs");
                 }
                 let pick = palette(ui, "Colour", Some(host.current), "test.colour", &host.recent);
                 // As the quick bar does: the colour picked is the one shown from then on, and each report is an edit.

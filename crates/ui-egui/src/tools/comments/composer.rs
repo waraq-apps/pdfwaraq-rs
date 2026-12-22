@@ -2,7 +2,7 @@ use super::bridge::new_comment;
 use super::geometry::{drawn_text_box_rect, page_rotation, text_box_rect};
 use super::state::{ComposerKind, PageCx};
 use super::{CommentPrefs, CommentTool, DocInfo, DocView, Edit, LineEnding, Markup, NoteIcon, Rect, Shape};
-use craft::review::ui::thread::{CommentComposer, ComposerClose, ComposerDraft};
+use waraq::review::ui::thread::{CommentComposer, ComposerClose, ComposerDraft};
 
 /// The floating composer card (new note, new text box, edit). Returns the edit to apply.
 pub(crate) fn composer(ui: &mut egui::Ui, view: &mut DocView, info: &DocInfo, prefs: &CommentPrefs) -> Option<Edit> {
@@ -92,7 +92,7 @@ pub(crate) fn composer(ui: &mut egui::Ui, view: &mut DocView, info: &DocInfo, pr
             // A callout's leader and box stay in user-space axes (its appearance isn't turned).
             let font_size = prefs.font_size(CommentTool::Callout).unwrap_or(10.0);
             let rect = text_box_rect(c.at, &text, font_size, 0);
-            let knee = pdfcraft_engine::callout_knee(rect, point);
+            let knee = pdfwaraq_engine::callout_knee(rect, point);
             Some(new_comment(page, prefs, CommentTool::Callout, Shape::Callout { rect, knee, point, font_size, ending: LineEnding::OpenArrow }, text))
         }
         ComposerKind::Replace => {

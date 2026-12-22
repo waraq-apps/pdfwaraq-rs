@@ -3,22 +3,22 @@
 
 use std::sync::Arc;
 
-use craft::pages::ui::{PageRangeChoices, PageRangeOptions};
-use craft::pages::{PageRange, PageScope, Subset};
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogResult, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::memory::SaveKey;
-use pdfcraft_engine::{Edit, LabelStyle, PageOrientation, PageParity};
+use waraq::pages::ui::{PageRangeChoices, PageRangeOptions};
+use waraq::pages::{PageRange, PageScope, Subset};
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogResult, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::memory::SaveKey;
+use pdfwaraq_engine::{Edit, LabelStyle, PageOrientation, PageParity};
 
 use crate::i18n::fmt;
 use crate::workflows::files::{ExtractOptions, PickTarget, SplitPlan, pages_to_extract, strip_pdf};
-use crate::{PdfCraftApp, dialogs};
+use crate::{PdfWaraqApp, dialogs};
 
 const SPLIT: &str = "page.split";
 const EXTRACT: &str = "page.extract";
@@ -47,16 +47,16 @@ impl SplitFacts {
         match fields.text("mode") {
             Some("size") => SplitPlan::Size((fields.number("size").unwrap_or(2.0).max(0.0) * 1_048_576.0) as usize),
             Some("bookmarks") => SplitPlan::Bookmarks,
-            Some("selection") => SplitPlan::By(pdfcraft_engine::SplitBy::Before(self.cuts.clone())),
-            _ => SplitPlan::By(pdfcraft_engine::SplitBy::PageCount(fields.int("pages").map_or(1, |n| n.max(1) as usize))),
+            Some("selection") => SplitPlan::By(pdfwaraq_engine::SplitBy::Before(self.cuts.clone())),
+            _ => SplitPlan::By(pdfwaraq_engine::SplitBy::PageCount(fields.int("pages").map_or(1, |n| n.max(1) as usize))),
         }
     }
 
     /// How many files `plan` writes; `None` when it depends on the sizes of the parts.
     fn files(&self, plan: &SplitPlan) -> Option<usize> {
         match plan {
-            SplitPlan::By(by) => Some(pdfcraft_engine::split_ranges(self.count, by).len()),
-            SplitPlan::Bookmarks => Some(pdfcraft_engine::split_ranges(self.count, &pdfcraft_engine::SplitBy::Before(self.marks.clone())).len()),
+            SplitPlan::By(by) => Some(pdfwaraq_engine::split_ranges(self.count, by).len()),
+            SplitPlan::Bookmarks => Some(pdfwaraq_engine::split_ranges(self.count, &pdfwaraq_engine::SplitBy::Before(self.marks.clone())).len()),
             SplitPlan::Size(_) => None,
         }
     }
@@ -112,7 +112,7 @@ impl SplitFacts {
             .ok_label(tl!("Split").into())
             .ok_enabled(files.is_none_or(|f| f > 1))
             .footer_note(note)
-            .remember(SaveKey::new("pdfcraft.page_split"))
+            .remember(SaveKey::new("pdfwaraq.page_split"))
             .values(Bind::bound(fields))
     }
 }
@@ -216,7 +216,7 @@ fn rotate_dialog<'b>(fields: &'b mut DialogFields, count: usize, current: usize)
     ParamDialog::new(ROTATE, tl!("Rotate Pages"), params)
         .caption_column(true)
         .ok_enabled(valid)
-        .remember(SaveKey::new("pdfcraft.page_rotate"))
+        .remember(SaveKey::new("pdfwaraq.page_rotate"))
         .values(Bind::bound(fields))
 }
 
@@ -268,7 +268,7 @@ fn number_dialog<'b>(fields: &'b mut DialogFields, count: usize) -> ParamDialog<
     ParamDialog::new(NUMBER, tl!("Number pages"), params)
         .ok_enabled(from <= to)
         .footer_note(fmt(tl!("Labels: {preview}. Later pages keep their labels."), &[("preview", &preview)]))
-        .remember(SaveKey::new("pdfcraft.page_number"))
+        .remember(SaveKey::new("pdfwaraq.page_number"))
         .values(Bind::bound(fields))
 }
 
@@ -334,7 +334,7 @@ impl ReplaceSource {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens the dialog `key`; `seeds` are this open's facts, which win over the values the dialog remembers.
     fn open_page_dialog(
         &mut self,

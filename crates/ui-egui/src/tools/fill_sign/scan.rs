@@ -1,24 +1,24 @@
 use std::sync::Arc;
 
-use craft::behavior::geometry::CropBox;
-use craft::behavior::kurbo::{Point, Rect as DocRect, Size};
-use craft::behavior::{CanvasView, EditEvent, PixelSize};
-use craft::host::queue::{JobQueue, Priority, QueueOptions};
-use craft::host::{Host, PickId, PickRequest, Picked, Wake};
-use craft::review::ui::signature::DrawPad;
-use craft::review::{SignatureDraft, SignatureImage as PadImage};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::canvas::{Canvas, CropOutside, CropOverlay, PixelRect, RasterDisplay, RasterSource};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::SliderField;
-use craft::ui::layout_components::Row;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::primitives::Revision;
-use craft::ui::runtime::drag::OsFile;
-use pdfcraft_engine::signature_scan::{DEFAULT_SENSITIVITY, MAX_PHOTO_BYTES, PREVIEW_MAX_SIDE, SCAN_MAX_SIDE, ScanError};
-use pdfcraft_engine::{PhotoRect, SignatureImage, SignaturePhoto, Turn};
+use waraq::behavior::geometry::CropBox;
+use waraq::behavior::kurbo::{Point, Rect as DocRect, Size};
+use waraq::behavior::{CanvasView, EditEvent, PixelSize};
+use waraq::host::queue::{JobQueue, Priority, QueueOptions};
+use waraq::host::{Host, PickId, PickRequest, Picked, Wake};
+use waraq::review::ui::signature::DrawPad;
+use waraq::review::{SignatureDraft, SignatureImage as PadImage};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::canvas::{Canvas, CropOutside, CropOverlay, PixelRect, RasterDisplay, RasterSource};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::SliderField;
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::primitives::Revision;
+use waraq::ui::runtime::drag::OsFile;
+use pdfwaraq_engine::signature_scan::{DEFAULT_SENSITIVITY, MAX_PHOTO_BYTES, PREVIEW_MAX_SIDE, SCAN_MAX_SIDE, ScanError};
+use pdfwaraq_engine::{PhotoRect, SignatureImage, SignaturePhoto, Turn};
 
 /// The Scan tab's photo, the frame around the signature and how strongly faint ink is picked up.
 #[derive(Clone, Debug, PartialEq)]
@@ -65,7 +65,7 @@ impl ScanDraft {
 
     fn run(photo: &SignaturePhoto, req: ScanRequest) -> ScanAnswer {
         let max_side = if req.full { SCAN_MAX_SIDE } else { PREVIEW_MAX_SIDE };
-        pdfcraft_engine::guard(|| photo.scan(req.frame, req.sensitivity, max_side))
+        pdfwaraq_engine::guard(|| photo.scan(req.frame, req.sensitivity, max_side))
     }
 
     /// Show a scan's answer. It is the result only if it was full and for the current frame and
@@ -301,18 +301,18 @@ impl ScanTabState {
         self.collect(draft);
 
         Text::new(tl!(
-            "Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PdfCraft finds the signature and removes the paper."
+            "Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDFWaraq finds the signature and removes the paper."
         ))
         .shade(Shade::Muted)
         .show(ui);
         let (mut choose, mut turn) = (false, None);
         Row::new().show(ui, |ui, _| {
-            choose = clicked(&Button::new(tl!("Choose photo…")).icon(craft::behavior::IconId::new("camera")).show(ui));
+            choose = clicked(&Button::new(tl!("Choose photo…")).icon(waraq::behavior::IconId::new("camera")).show(ui));
             if self.scan.is_some() {
-                if clicked(&IconButton::new(craft::behavior::IconId::new("rotate_ccw")).label(tl!("Rotate counterclockwise")).show(ui)) {
+                if clicked(&IconButton::new(waraq::behavior::IconId::new("rotate_ccw")).label(tl!("Rotate counterclockwise")).show(ui)) {
                     turn = Some(Turn::CounterClockwise);
                 }
-                if clicked(&IconButton::new(craft::behavior::IconId::new("rotate_cw")).label(tl!("Rotate clockwise")).show(ui)) {
+                if clicked(&IconButton::new(waraq::behavior::IconId::new("rotate_cw")).label(tl!("Rotate clockwise")).show(ui)) {
                     turn = Some(Turn::Clockwise);
                 }
             }
@@ -409,13 +409,13 @@ impl ScanTabState {
 /// The Scan tab of the signature pad: choose or drop a photo, frame the signature, adjust the ink. Cleaning runs on
 /// the host's jobs, so a pass never waits for a scan. `draft.image` is set only by a full scan of the current frame
 /// and sensitivity, and cleared on any change, so the pad's Apply waits for the result.
-pub(crate) fn tab(host: Arc<Host>, wake: Wake) -> impl FnMut(&mut egui::Ui, &mut SignatureDraft, craft::review::ui::ScanEvent) + Send + 'static {
+pub(crate) fn tab(host: Arc<Host>, wake: Wake) -> impl FnMut(&mut egui::Ui, &mut SignatureDraft, waraq::review::ui::ScanEvent) + Send + 'static {
     let queue = JobQueue::new(host.jobs_shared().clone(), wake, QueueOptions::default());
     // The web has no worker threads: its queue has no lanes, and the tab runs each scan itself.
     let mut state = ScanTabState::new(host, queue, cfg!(target_arch = "wasm32"));
     move |ui, draft, event| match event {
-        craft::review::ui::ScanEvent::Show(dropped) => state.show(ui, draft, dropped),
-        craft::review::ui::ScanEvent::Clear => {
+        waraq::review::ui::ScanEvent::Show(dropped) => state.show(ui, draft, dropped),
+        waraq::review::ui::ScanEvent::Clear => {
             if let Some(id) = state.pick.take() {
                 state.host.files().forget(id);
             }
@@ -434,7 +434,7 @@ pub(crate) fn tab(host: Arc<Host>, wake: Wake) -> impl FnMut(&mut egui::Ui, &mut
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use craft::host::{AppInfo, ManualJobs};
+    use waraq::host::{AppInfo, ManualJobs};
 
     use super::*;
 
@@ -452,7 +452,7 @@ mod tests {
     /// The Scan tab over a queue of `lanes` lanes on `jobs`, which run only when the test says, and whose wakes `wakes`
     /// counts; the tab runs the waiting scan itself or not.
     fn scan_tab(jobs: Arc<ManualJobs>, lanes: usize, run_inline: bool, wakes: Arc<AtomicUsize>) -> ScanTabState {
-        let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).build());
+        let host = Arc::new(Host::builder(AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).jobs(jobs.clone()).build());
         let wake = Wake::new(move || {
             wakes.fetch_add(1, Ordering::Relaxed);
         });

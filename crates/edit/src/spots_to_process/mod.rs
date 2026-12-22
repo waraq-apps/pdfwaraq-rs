@@ -33,7 +33,7 @@ mod units;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 use crate::EditError;
 use tint::Func;
@@ -271,7 +271,7 @@ enum Painted {
 /// How a shading dictionary is known in [`Painted::Shading`].
 fn shading_key(d: &Dict) -> Vec<u8> {
     let mut key = Vec::new();
-    pdfcraft_cos::serialize(&Object::Dict(d.clone()), &mut key);
+    pdfwaraq_cos::serialize(&Object::Dict(d.clone()), &mut key);
     key
 }
 
@@ -282,7 +282,7 @@ impl<'d> Spaces<'d> {
         let resolved = self.doc.resolve(cs);
         let items = resolved.as_array()?;
         let mut key = Vec::new();
-        pdfcraft_cos::serialize(&resolved, &mut key);
+        pdfwaraq_cos::serialize(&resolved, &mut key);
         if let Some(hit) = self.memo.get(&key) {
             return *hit;
         }

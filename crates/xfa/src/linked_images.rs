@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use pdfcraft_cos::{Document, ObjRef, Object};
+use pdfwaraq_cos::{Document, ObjRef, Object};
 
 use crate::model::{Field, Node, Subform, Template, Value};
 
@@ -276,7 +276,7 @@ pub(crate) fn resolve_keeping(tpl: &mut Template, doc: &Document) -> (Vec<String
 
 #[cfg(test)]
 mod tests {
-    use pdfcraft_cos::{Dict, Document, Object, PdfString, Stream};
+    use pdfwaraq_cos::{Dict, Document, Object, PdfString, Stream};
 
     use super::resolve;
     use crate::model::{Common, Draw, Node, Subform, Template, Value};

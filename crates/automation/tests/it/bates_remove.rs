@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use pdfcraft_automation::{Automation, Content, ToolError};
+use pdfwaraq_automation::{Automation, Content, ToolError};
 use serde_json::{Value, json};
 
 /// Two 200 × 300 pt pages, each saying "Body".
@@ -36,7 +36,7 @@ fn fixture() -> Vec<u8> {
 
 /// A folder of its own per test: the tests of this binary run at the same time.
 fn workdir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-automation-bates-remove-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-automation-bates-remove-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("a.pdf"), fixture()).unwrap();

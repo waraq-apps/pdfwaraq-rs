@@ -62,7 +62,7 @@ impl AppearanceLabels {
     /// can't draw, and that character. Signing refuses such a label when it is shown, so an
     /// interface checks its translated labels here and falls back to [`Default`] if one fails.
     pub fn first_undrawable(&self) -> Option<(&'static str, char)> {
-        self.fields().into_iter().find_map(|(field, text)| pdfcraft_fonts::first_undrawable(text).map(|c| (field, c)))
+        self.fields().into_iter().find_map(|(field, text)| pdfwaraq_fonts::first_undrawable(text).map(|c| (field, c)))
     }
 }
 
@@ -153,7 +153,7 @@ fn check_certification(doc: &Document) -> Result<(), SignError> {
 /// opened with the user password (the owner may do anything): signing an existing, empty
 /// signature field is filling in a form field (bit 9, or bit 6); creating a new signature
 /// field needs bits 6 and 4; certifying sets the catalog's `/Perms`, a document change (bit 4).
-/// The signature's `/Contents` stays unencrypted (`pdfcraft-cos` exempts it, §7.6.2), so the
+/// The signature's `/Contents` stays unencrypted (`pdfwaraq-cos` exempts it, §7.6.2), so the
 /// placeholder can be patched after hashing exactly as in an unencrypted file.
 fn check_signing_permissions(doc: &Document, opts: &SignOptions) -> Result<(), SignError> {
     let Some(p) = doc.permissions() else { return Ok(()) };
@@ -274,7 +274,7 @@ fn sign_inner(
         }
     }
     let mut app = Dict::new();
-    app.set(b"Name".to_vec(), Object::name("PdfCraft"));
+    app.set(b"Name".to_vec(), Object::name("PDFWaraq"));
     let mut build = Dict::new();
     build.set(b"App".to_vec(), Object::Dict(app));
     v.set(b"Prop_Build".to_vec(), Object::Dict(build));
@@ -297,7 +297,7 @@ fn sign_inner(
         doc.update_dict(root, |c| c.set(b"Perms".to_vec(), Object::Dict(perms)))?;
     }
     // The field and its widget.
-    let pages = pdfcraft_annot::page_refs(&doc).map_err(|e| SignError::Pdf(e.to_string()))?;
+    let pages = pdfwaraq_annot::page_refs(&doc).map_err(|e| SignError::Pdf(e.to_string()))?;
     let all_fields = sig_fields(&doc);
     // `turn`: how far the appearance is turned to read upright (`/MK /R`, counterclockwise).
     let widgets = match opts.field.as_deref() {
@@ -322,7 +322,7 @@ fn sign_inner(
             }
             if f.kids_truncated {
                 return Err(SignError::Pdf(
-                    "this form has too many fields, or too many widget entries, for PdfCraft to read them all, so it can't sign this signature field"
+                    "this form has too many fields, or too many widget entries, for PDFWaraq to read them all, so it can't sign this signature field"
                         .into(),
                 ));
             }
@@ -377,7 +377,7 @@ fn sign_inner(
             w.set(b"F".to_vec(), Object::Int(4 | 128));
             // On a page shown turned, the signature reads upright as the page is displayed: the
             // widget is turned back by the page's rotation (ISO 32000-2 §12.5.6.19, `/MK /R`).
-            let turn = pdfcraft_model::pages(&doc).get(opts.page).map_or(0, |p| p.rotation(&doc));
+            let turn = pdfwaraq_model::pages(&doc).get(opts.page).map_or(0, |p| p.rotation(&doc));
             if turn != 0 {
                 let mut mk = Dict::new();
                 mk.set(b"R".to_vec(), Object::Int(turn));
@@ -422,7 +422,7 @@ fn sign_inner(
             // signature would be listed as unread fields, and its name could repeat an unread one.
             if !walk_sig_fields(&doc).1 {
                 return Err(SignError::Pdf(
-                    "this form has too many fields, or a field name too long, for PdfCraft to read them all, so it can't add a signature field"
+                    "this form has too many fields, or a field name too long, for PDFWaraq to read them all, so it can't add a signature field"
                         .into(),
                 ));
             }
@@ -482,7 +482,7 @@ fn sign_inner(
     // reachable (the signature through the field's `/V`), and the placeholders are found in the
     // written bytes.
     let save = SaveOptions { mod_date: Some(opts.date.clone()), object_streams: false, drop_unlinked: true, ..SaveOptions::default() };
-    let mut out = pdfcraft_cos::write_incremental(&doc, &save)?;
+    let mut out = pdfwaraq_cos::write_incremental(&doc, &save)?;
     let (br_at, gap) = locate(&out, reserve)?;
     let (start, end) = gap;
     let ranges = [0usize, start, end, out.len() - end];
@@ -542,13 +542,13 @@ pub fn timestamp_document(doc: &Document, tsa: &dyn crate::timestamp::TimestampA
     v.set(b"Contents".to_vec(), Object::String(PdfString { bytes: vec![0; TOKEN_RESERVE], hex: true }));
     v.set(b"M".to_vec(), PdfString::literal(date.as_bytes().to_vec()));
     let mut app = Dict::new();
-    app.set(b"Name".to_vec(), Object::name("PdfCraft"));
+    app.set(b"Name".to_vec(), Object::name("PDFWaraq"));
     let mut build = Dict::new();
     build.set(b"App".to_vec(), Object::Dict(app));
     v.set(b"Prop_Build".to_vec(), Object::Dict(build));
     doc.add(Object::Dict(v));
     let save = SaveOptions { mod_date: Some(date.to_string()), object_streams: false, ..SaveOptions::default() };
-    let mut out = pdfcraft_cos::write_incremental(&doc, &save)?;
+    let mut out = pdfwaraq_cos::write_incremental(&doc, &save)?;
     let (br_at, gap) = locate(&out, TOKEN_RESERVE)?;
     let (start, end) = gap;
     let ranges = [0usize, start, end, out.len() - end];
@@ -608,7 +608,7 @@ pub fn display_date_checked(pdf: &str) -> Option<String> {
 /// dictionary, tag and metrics) and the signature image, each added to the document once.
 #[derive(Default)]
 struct SharedParts {
-    font: Option<(Dict, String, pdfcraft_fonts::pdf::Metrics)>,
+    font: Option<(Dict, String, pdfwaraq_fonts::pdf::Metrics)>,
     image: Option<ObjRef>,
 }
 
@@ -632,7 +632,7 @@ fn appearance(
     opts: &SignOptions,
     shared: &mut SharedParts,
 ) -> Result<Stream, SignError> {
-    use pdfcraft_fonts::{first_undrawable, helvetica_width, inter_width, literal, undrawable_message, win_ansi, wrap, wrap_with};
+    use pdfwaraq_fonts::{first_undrawable, helvetica_width, inter_width, literal, undrawable_message, win_ansi, wrap, wrap_with};
     let turn = if matches!(turn, 90 | 180 | 270) { turn } else { 0 };
     let (rw, rh) = ((rect[2] - rect[0]).max(0.0), (rect[3] - rect[1]).max(0.0));
     // The upright layout box: a quarter turn swaps its sides.
@@ -656,7 +656,7 @@ fn appearance(
                     if matches!(c, '\n' | '\r') {
                         continue;
                     }
-                    if !pdfcraft_fonts::embedding::covers(pdfcraft_fonts::INTER_REGULAR, &c.to_string()) {
+                    if !pdfwaraq_fonts::embedding::covers(pdfwaraq_fonts::INTER_REGULAR, &c.to_string()) {
                         return Err(SignError::Unsupported(format!(
                             "{}; sign without a visible appearance, or leave {what} out of it",
                             undrawable_message(&format!("{what} of the visible signature"), c)
@@ -708,14 +708,14 @@ fn appearance(
     let mut fonts = Dict::new();
     let (font_tag, metrics) = if needs_unicode {
         if shared.font.is_none() {
-            let tag = pdfcraft_fonts::embedding::embed(doc, &mut fonts, pdfcraft_fonts::INTER_REGULAR, "Inter")
+            let tag = pdfwaraq_fonts::embedding::embed(doc, &mut fonts, pdfwaraq_fonts::INTER_REGULAR, "Inter")
                 .map_err(|e| SignError::Pdf(format!("failed to embed signature font: {e}")))?;
             let font_dict = fonts
                 .get(tag.as_bytes())
                 .map(|o| doc.resolve(o))
                 .and_then(|o| o.as_dict().cloned())
                 .ok_or_else(|| SignError::Pdf("embedded signature font dictionary not found".into()))?;
-            let m = pdfcraft_fonts::pdf::Metrics::from_dict(doc, &font_dict);
+            let m = pdfwaraq_fonts::pdf::Metrics::from_dict(doc, &font_dict);
             shared.font = Some((fonts.clone(), tag, m));
         }
         let (dict, tag, m) = shared.font.clone().ok_or_else(|| SignError::Pdf("embedded signature font not found".into()))?;
@@ -790,10 +790,10 @@ fn appearance(
     if turn != 0 {
         // Viewers fit the box, transformed by `/Matrix`, to the widget's `/Rect` (ISO 32000-2
         // §12.5.5); this one lands on `rect` exactly, turned as `/MK /R` says.
-        let mut m = pdfcraft_model::view_matrix_for(turn, [rect[0], rect[1], rect[0] + rw, rect[1] + rh]);
+        let mut m = pdfwaraq_model::view_matrix_for(turn, [rect[0], rect[1], rect[0] + rw, rect[1] + rh]);
         if !m.iter().all(|x| x.is_finite()) {
             // A caller's non-finite corner: the turn alone, which viewers fit to `/Rect` the same.
-            m = pdfcraft_model::view_matrix_for(turn, [0.0; 4]);
+            m = pdfwaraq_model::view_matrix_for(turn, [0.0; 4]);
         }
         d.set(b"Matrix".to_vec(), Object::Array(m.iter().map(|x| Object::Real(*x)).collect()));
     }
@@ -883,7 +883,7 @@ mod tests {
         af.set(b"Fields".to_vec(), Object::Array(vec![Object::Ref(field_ref)]));
         doc.update_dict(root, |c| c.set(b"AcroForm".to_vec(), Object::Dict(af)))?;
 
-        let bytes = pdfcraft_cos::write_full(&doc, &SaveOptions::default())?;
+        let bytes = pdfwaraq_cos::write_full(&doc, &SaveOptions::default())?;
         Ok(Document::open(Arc::new(bytes))?)
     }
 

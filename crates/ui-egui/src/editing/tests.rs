@@ -2,7 +2,7 @@ use super::{SaveTarget, unredacted_file_name};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use craft::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles, Wake};
+use waraq::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles, Wake};
 use egui_kittest::Harness;
 
 #[test]
@@ -16,7 +16,7 @@ fn restored_content_is_not_proposed_under_the_redacted_name() {
 
 /// A fresh, empty folder for one save test.
 fn staging_dir(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-ui-staging-{}-{test}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-ui-staging-{}-{test}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -24,19 +24,19 @@ fn staging_dir(test: &str) -> PathBuf {
 
 /// The app on a host whose picks wait until the test answers them, in a window: the save flow
 /// takes a pick's answer on a pass, as it does for the user.
-fn shown_with_picks() -> (Harness<'static, crate::PdfCraftApp>, Arc<ScriptedFiles>, Arc<ManualJobs>) {
+fn shown_with_picks() -> (Harness<'static, crate::PdfWaraqApp>, Arc<ScriptedFiles>, Arc<ManualJobs>) {
     let files = Arc::new(ScriptedFiles::held());
     let jobs = Arc::new(ManualJobs::new());
-    let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    let info = AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
     let host = Host::builder(info).jobs(jobs.clone()).files(files.clone()).build();
-    let (intake, _) = craft::platform::open::FileIntake::new(Wake::none());
-    let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
-    let watch = craft::platform::watch::FileWatch::new(Wake::none()).inline();
+    let (intake, _) = waraq::platform::open::FileIntake::new(Wake::none());
+    let clipboard = waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
+    let watch = waraq::platform::watch::FileWatch::new(Wake::none()).inline();
     let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, watch);
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = crate::PdfCraftApp::with_host(Arc::new(host), services);
+            let mut app = crate::PdfWaraqApp::with_host(Arc::new(host), services);
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app
         }
@@ -47,7 +47,7 @@ fn shown_with_picks() -> (Harness<'static, crate::PdfCraftApp>, Arc<ScriptedFile
 
 /// Answers the open Save picker with `path`, and lets the app take the answer on later passes and run the
 /// jobs it starts for the write.
-fn answer_save(h: &mut Harness<'static, crate::PdfCraftApp>, files: &ScriptedFiles, jobs: &ManualJobs, path: &Path) {
+fn answer_save(h: &mut Harness<'static, crate::PdfWaraqApp>, files: &ScriptedFiles, jobs: &ManualJobs, path: &Path) {
     assert!(files.answer(Picked::Saved { path: path.to_path_buf(), file_type: None }).is_some(), "a Save picker was open");
     for _ in 0..6 {
         jobs.run_all();
@@ -78,11 +78,11 @@ fn one_page_pdf() -> Vec<u8> {
 #[test]
 fn host_save_delivers_pathless_document_and_preserves_failures() {
     use std::sync::Mutex;
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PdfWaraqApp::for_unit_tests();
     let ctx = egui::Context::default();
     app.open_bytes(&ctx, "sample.pdf", None, one_page_pdf()).unwrap();
     let id = app.views[0].id;
-    app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
+    app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
     assert!(app.session.get(id).unwrap().dirty);
     assert_eq!(app.save_to_host(&ctx, id, "sample.pdf", SaveTarget::InPlace), None, "unhosted saves still use the browser picker");
     app.host_save = Some(Box::new(|_, _, _| Err("host rejected".into())));
@@ -98,22 +98,22 @@ fn host_save_delivers_pathless_document_and_preserves_failures() {
     assert!(!app.session.get(id).unwrap().dirty);
     assert!(app.session.get(id).unwrap().path.is_none(), "host delivery does not create a filesystem path");
     assert_eq!(app.save_to_host(&ctx, id, "sample.pdf", SaveTarget::As), Some(true));
-    app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
+    app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
     assert_eq!(app.save_to_host(&ctx, id, "sample.pdf", SaveTarget::Copy), Some(true));
     assert!(app.session.get(id).unwrap().dirty, "saving a copy does not mark the original saved");
     let saved = received.lock().unwrap();
     assert_eq!(saved.len(), 3);
     assert_eq!((saved[0].0.as_str(), saved[0].2, saved[1].2, saved[2].2), ("sample.pdf", false, true, true));
-    let mut reopened = pdfcraft_engine::Session::new();
+    let mut reopened = pdfwaraq_engine::Session::new();
     let opened = reopened.open("saved.pdf", None, Arc::new(saved[0].1.clone()), None).unwrap();
     assert_eq!(reopened.get(opened).unwrap().info.pages[0].rotation, 90);
 }
 
 /// `one_page_pdf`, opening without a password, whose permissions refuse changes.
 fn no_changes_pdf() -> Vec<u8> {
-    let mut doc = pdfcraft_cos::Document::open(std::sync::Arc::new(one_page_pdf())).unwrap();
-    let encryption = pdfcraft_cos::NewEncryption {
-        algorithm: pdfcraft_cos::Algorithm::Aes256,
+    let mut doc = pdfwaraq_cos::Document::open(std::sync::Arc::new(one_page_pdf())).unwrap();
+    let encryption = pdfwaraq_cos::NewEncryption {
+        algorithm: pdfwaraq_cos::Algorithm::Aes256,
         user_password: "",
         owner_password: "owner",
         permissions: -1 ^ 8,
@@ -121,14 +121,14 @@ fn no_changes_pdf() -> Vec<u8> {
         seed: [4; 32],
     };
     doc.set_encryption(&encryption).unwrap();
-    pdfcraft_cos::write_full(&doc, &Default::default()).unwrap()
+    pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap()
 }
 
 /// `one_page_pdf`, opening without a password, whose permissions allow changes but refuse copying.
 fn no_copying_pdf() -> Vec<u8> {
-    let mut doc = pdfcraft_cos::Document::open(std::sync::Arc::new(one_page_pdf())).unwrap();
-    let encryption = pdfcraft_cos::NewEncryption {
-        algorithm: pdfcraft_cos::Algorithm::Aes256,
+    let mut doc = pdfwaraq_cos::Document::open(std::sync::Arc::new(one_page_pdf())).unwrap();
+    let encryption = pdfwaraq_cos::NewEncryption {
+        algorithm: pdfwaraq_cos::Algorithm::Aes256,
         user_password: "",
         owner_password: "owner",
         permissions: -1 ^ 16,
@@ -136,7 +136,7 @@ fn no_copying_pdf() -> Vec<u8> {
         seed: [4; 32],
     };
     doc.set_encryption(&encryption).unwrap();
-    pdfcraft_cos::write_full(&doc, &Default::default()).unwrap()
+    pdfwaraq_cos::write_full(&doc, &Default::default()).unwrap()
 }
 
 /// #9832: a disabled Export comments or Export form data says why while a document is open:
@@ -144,12 +144,12 @@ fn no_copying_pdf() -> Vec<u8> {
 #[test]
 fn a_disabled_export_says_why_while_a_document_is_open() {
     let reasons = |pdf: Option<Vec<u8>>| {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PdfWaraqApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         if let Some(pdf) = pdf {
             app.open_bytes(&egui::Context::default(), "a.pdf", None, pdf).unwrap();
         }
-        ["comment.export", "form.export_data"].map(|id| app.disabled_reason(pdfcraft_engine::commands::command(id).unwrap()))
+        ["comment.export", "form.export_data"].map(|id| app.disabled_reason(pdfwaraq_engine::commands::command(id).unwrap()))
     };
     assert_eq!(reasons(None), ["Open a document first"; 2]);
     assert_eq!(reasons(Some(one_page_pdf())), ["This document has no comments to export", "This document has no form fields to export"]);
@@ -162,7 +162,7 @@ fn a_disabled_export_says_why_while_a_document_is_open() {
 /// behind once the add was refused.
 #[test]
 fn a_refused_text_box_is_put_back_whole() {
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PdfWaraqApp::for_unit_tests();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "a.pdf", None, no_changes_pdf()).unwrap();
     let style = crate::content_ui::default_style();
@@ -201,9 +201,9 @@ fn save_commits_the_open_text_box() {
 /// page keeps it.
 #[test]
 fn moving_pages_cancels_an_in_progress_drawing() {
-    use craft::review::ui::AnnotateTool;
-    use craft::review::{AnnotationKind, AnnotationTool};
-    use craft::ui::testing::{ToolFixture, pointer};
+    use waraq::review::ui::AnnotateTool;
+    use waraq::review::{AnnotationKind, AnnotationTool};
+    use waraq::ui::testing::{ToolFixture, pointer};
 
     let objs = [
         "<< /Type /Catalog /Pages 2 0 R >>",
@@ -228,7 +228,7 @@ fn moving_pages_cancels_an_in_progress_drawing() {
     // input; each click waits past the double-click time, so none ends the drawing. The view puts the page's (0, 0) at
     // the canvas's top left corner at zoom 1, so the clicks land on the page.
     let view = |room: egui::Rect| {
-        craft::behavior::CanvasView::new(room, craft::behavior::kurbo::Point::new(f64::from(room.width()) / 2.0, f64::from(room.height()) / 2.0), 1.0)
+        waraq::behavior::CanvasView::new(room, waraq::behavior::kurbo::Point::new(f64::from(room.width()) / 2.0, f64::from(room.height()) / 2.0), 1.0)
     };
     let tool = AnnotateTool::new(AnnotationTool::Draw(AnnotationKind::Polygon), 0);
     let mut rig = ToolFixture::with_view("Document", tool, view, |_, _| {});
@@ -243,13 +243,13 @@ fn moving_pages_cancels_an_in_progress_drawing() {
     let tool = std::mem::take(&mut *rig.tool_mut());
     assert_eq!(tool.drawing().len(), 2, "the drawing is under way");
 
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PdfWaraqApp::for_unit_tests();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "a.pdf", None, pdf).unwrap();
     app.views[0].session.comments.tool = tool;
-    assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
     assert_eq!(app.views[0].session.comments.tool.drawing().len(), 2, "rotating the page keeps the drawing on it");
-    assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::MovePages { pages: vec![1], to: 0 }));
+    assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::MovePages { pages: vec![1], to: 0 }));
     assert!(app.views[0].session.comments.tool.drawing().is_empty(), "the drawing's page index would now be a different page");
 }
 
@@ -257,8 +257,8 @@ fn moving_pages_cancels_an_in_progress_drawing() {
 /// with each document's own name. A removed output folder falls back to the source.
 #[test]
 fn save_as_remembers_the_destination_across_documents() {
-    use craft::dialogs::{Answer, service::FileService, ui::FileChooser};
-    use craft::ui::dialog::StackDialog;
+    use waraq::dialogs::{Answer, service::FileService, ui::FileChooser};
+    use waraq::ui::dialog::StackDialog;
 
     let source = staging_dir("save-as-folders");
     let output = source.join("output");
@@ -268,7 +268,7 @@ fn save_as_remembers_the_destination_across_documents() {
     let (files, mut panels) = FileService::scripted(Wake::none(), [Answer::Saved { path: first.clone(), filter: None }, fallback(), fallback()]);
     let files = crate::confined_files::ConfinedFiles::new(Arc::new(files));
     let host = Host::builder(crate::APP_INFO).files(Arc::new(files)).build();
-    let mut app = crate::PdfCraftApp::for_unit_tests_on(Arc::new(host));
+    let mut app = crate::PdfWaraqApp::for_unit_tests_on(Arc::new(host));
     let ctx = egui::Context::default();
     for name in ["first.pdf", "second.pdf"] {
         let path = source.join(name);
@@ -309,7 +309,7 @@ fn save_asks_where_to_keep_an_email_attachment_and_leaves_the_temporary_copy_alo
     let (mut h, files, jobs) = shown_with_picks();
     let app = h.state_mut();
     app.open_bytes(&egui::Context::default(), "Quote.pdf", Some(attachment.to_string_lossy().into_owned()), original.clone()).unwrap();
-    assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
 
     assert!(!app.save_active(&egui::Context::default(), SaveTarget::InPlace), "Save asks instead of writing the temporary copy");
     answer_save(&mut h, &files, &jobs, &kept);
@@ -318,7 +318,7 @@ fn save_asks_where_to_keep_an_email_attachment_and_leaves_the_temporary_copy_alo
 
     // The chosen file is the document's file now: the next Save writes it without asking.
     let app = h.state_mut();
-    assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
     assert!(app.save_active(&egui::Context::default(), SaveTarget::InPlace));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -328,7 +328,7 @@ fn save_asks_where_to_keep_an_email_attachment_and_leaves_the_temporary_copy_alo
 /// ordinary file saved in place say nothing of the kind.
 #[test]
 fn save_says_why_it_asks_where_to_keep_an_email_attachment() {
-    let mail_notice = || craft::ui::notices::PostedNotice::new(super::save::mail_copy_notice());
+    let mail_notice = || waraq::ui::notices::PostedNotice::new(super::save::mail_copy_notice());
     let dir = staging_dir("mail-temp-notice");
     let cache = dir.join("INetCache").join("Content.Outlook").join("AB12CD34");
     std::fs::create_dir_all(&cache).unwrap();
@@ -342,7 +342,7 @@ fn save_says_why_it_asks_where_to_keep_an_email_attachment() {
     let (mut h, files, _jobs) = shown_with_picks();
     let app = h.state_mut();
     app.open_bytes(&ctx, "Quote.pdf", Some(attachment.to_string_lossy().into_owned()), one_page_pdf()).unwrap();
-    assert!(app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    assert!(app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
     app.posted_notices.clear();
     let picks = files.requests().len();
     assert!(!app.save_active(&ctx, SaveTarget::InPlace));
@@ -353,7 +353,7 @@ fn save_says_why_it_asks_where_to_keep_an_email_attachment() {
     let (mut h, files, _jobs) = shown_with_picks();
     let app = h.state_mut();
     app.open_bytes(&ctx, "Untitled.pdf", None, one_page_pdf()).unwrap();
-    assert!(app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    assert!(app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
     app.posted_notices.clear();
     let picks = files.requests().len();
     assert!(!app.save_active(&ctx, SaveTarget::InPlace));
@@ -364,7 +364,7 @@ fn save_says_why_it_asks_where_to_keep_an_email_attachment() {
     let (mut h, _files, _jobs) = shown_with_picks();
     let app = h.state_mut();
     app.open_bytes(&ctx, "Kept.pdf", Some(ordinary.to_string_lossy().into_owned()), one_page_pdf()).unwrap();
-    assert!(app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    assert!(app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
     app.posted_notices.clear();
     assert!(app.save_active(&ctx, SaveTarget::InPlace), "an ordinary file is written in place");
     assert!(!app.posted_notices.contains(&mail_notice()), "an ordinary file is no email attachment: {:?}", app.posted_notices);
@@ -379,12 +379,12 @@ fn save_says_why_it_asks_where_to_keep_an_email_attachment() {
 fn recolouring_print_ink_text_in_its_box_drops_the_ink_without_an_empty_step() {
     // 100 K text, open in its box.
     let open = || {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PdfWaraqApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "a.pdf", None, one_page_pdf()).unwrap();
-        let mut text = pdfcraft_engine::AddedText { rect: [20.0, 200.0, 180.0, 220.0], text: "Proof".into(), ..Default::default() };
-        text.set_ink(Some(pdfcraft_engine::TextInk::Cmyk([0.0, 0.0, 0.0, 1.0])));
-        assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::AddText { page: 0, text }));
+        let mut text = pdfwaraq_engine::AddedText { rect: [20.0, 200.0, 180.0, 220.0], text: "Proof".into(), ..Default::default() };
+        text.set_ink(Some(pdfwaraq_engine::TextInk::Cmyk([0.0, 0.0, 0.0, 1.0])));
+        assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::AddText { page: 0, text }));
         let stored = item(&app);
         assert!(stored.painted_ink().is_some());
         let mut draft = crate::content_ui::TextDraft::new(0, Some(0), stored.rect, stored.text.clone(), stored);
@@ -392,18 +392,18 @@ fn recolouring_print_ink_text_in_its_box_drops_the_ink_without_an_empty_step() {
         app.views[0].session.content.draft = Some(draft);
         app
     };
-    fn item(app: &crate::PdfCraftApp) -> pdfcraft_engine::AddedText {
+    fn item(app: &crate::PdfWaraqApp) -> pdfwaraq_engine::AddedText {
         match &app.session.get(app.views[0].id).unwrap().added()[0].content {
-            pdfcraft_engine::AddedContent::Text(t) => t.clone(),
+            pdfwaraq_engine::AddedContent::Text(t) => t.clone(),
             other => panic!("{other:?}"),
         }
     }
     // The box's style with another colour, set as the Format panel hands it over.
-    let recolour = |app: &mut crate::PdfCraftApp, color: [f64; 3]| {
+    let recolour = |app: &mut crate::PdfWaraqApp, color: [f64; 3]| {
         let style = app.views[0].session.content.draft.as_ref().map(|d| d.style.clone()).unwrap();
-        app.restyle_draft(&egui::Context::default(), 0, pdfcraft_engine::AddedText { color, ..style });
+        app.restyle_draft(&egui::Context::default(), 0, pdfwaraq_engine::AddedText { color, ..style });
     };
-    let finish = |app: &mut crate::PdfCraftApp| {
+    let finish = |app: &mut crate::PdfWaraqApp| {
         let added = app.session.get(app.views[0].id).unwrap().added().to_vec();
         app.views[0].session.content.finish_draft(&added)
     };
@@ -473,7 +473,7 @@ fn a_save_action_queued_with_a_rejected_value_does_not_run() {
         calendar_open: false,
     });
     view.session.pending_edit =
-        Some(pdfcraft_engine::Edit::SetFieldValue { name: "qty".into(), value: pdfcraft_engine::FieldValue::Text("4500".into()) });
+        Some(pdfwaraq_engine::Edit::SetFieldValue { name: "qty".into(), value: pdfwaraq_engine::FieldValue::Text("4500".into()) });
     view.pending_action = Some(crate::canvas::ViewAction::Save);
     assert!(!app.process_pending_edits(&ctx), "the validate action rejects 4500");
     assert!(app.views[0].pending_action.is_none(), "the queued Save is not left to run later");

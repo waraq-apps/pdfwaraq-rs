@@ -4,15 +4,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::support::AppHarness as _;
-use craft::host::{ManualJobs, Picked, ScriptedFiles};
+use waraq::host::{ManualJobs, Picked, ScriptedFiles};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 fn png() -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_u8(8, 4, craft_image_codecs::ChannelLayout::Rgb, vec![120u8; 8 * 4 * 3]).unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    let img = waraq_image_codecs::Image::from_u8(8, 4, waraq_image_codecs::ChannelLayout::Rgb, vec![120u8; 8 * 4 * 3]).unwrap();
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// A harness whose app asks `files` for its picks and runs its background work when the test steps `jobs`.
@@ -20,8 +20,8 @@ fn scripted(
     files: Arc<ScriptedFiles>,
     jobs: Arc<ManualJobs>,
     size: egui::Vec2,
-    setup: impl FnOnce(&mut PdfCraftApp) + 'static,
-) -> Harness<'static, PdfCraftApp> {
+    setup: impl FnOnce(&mut PdfWaraqApp) + 'static,
+) -> Harness<'static, PdfWaraqApp> {
     let host = crate::support::host_with(jobs, files);
     Harness::builder().with_size(size).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -47,7 +47,7 @@ fn image_import_dialog_chooses_dpi_and_cancels() {
         }
     });
     h.run_steps(3);
-    if let Ok(path) = std::env::var("PDFCRAFT_IMAGE_IMPORT_SHOT") {
+    if let Ok(path) = std::env::var("PDFWARAQ_IMAGE_IMPORT_SHOT") {
         let _gpu = crate::gpu();
         h.render().unwrap().save(path).unwrap();
     }
@@ -101,7 +101,7 @@ fn opening_images_and_text_converts_them_to_new_pdfs() {
 }
 
 /// Open `name` and run Reduce File Size on it, saving to a place the script answers with.
-fn reduce(name: &'static str, bytes: Vec<u8>) -> (Harness<'static, PdfCraftApp>, Arc<ScriptedFiles>, PathBuf) {
+fn reduce(name: &'static str, bytes: Vec<u8>) -> (Harness<'static, PdfWaraqApp>, Arc<ScriptedFiles>, PathBuf) {
     let out = PathBuf::from("/reduced/reduced.pdf");
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![out.clone()])]));
     let jobs = Arc::new(ManualJobs::new());
@@ -124,8 +124,8 @@ fn reduce_file_size_writes_a_compact_copy() {
     // A photo-like picture, stored losslessly: Reduce recompresses it as JPEG.
     let (w, h) = (600u32, 400u32);
     let px: Vec<u8> = (0..w * h).flat_map(|i| [(i % w * 255 / w) as u8 ^ (i & 7) as u8, (i / w * 255 / h) as u8, 128]).collect();
-    let img = craft_image_codecs::Image::from_u8(w, h, craft_image_codecs::ChannelLayout::Rgb, px).unwrap();
-    let photo = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let img = waraq_image_codecs::Image::from_u8(w, h, waraq_image_codecs::ChannelLayout::Rgb, px).unwrap();
+    let photo = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let (h, files, out) = reduce("photo.png", photo);
     let bytes = files.file(&out).expect("the copy is written");
     assert!(bytes.starts_with(b"%PDF-"));
@@ -144,7 +144,7 @@ fn reduce_file_size_saves_nothing_when_the_file_is_already_small() {
 
 #[test]
 fn clipboard_images_and_text_become_new_pdfs() {
-    use pdfcraft_ui_egui::Clip;
+    use pdfwaraq_ui_egui::Clip;
     let mut app = crate::control::new_app();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.create_from_clip(Clip::Image { width: 40, height: 20, rgba: [10u8, 20, 30, 255].repeat(40 * 20) }).unwrap();
@@ -237,7 +237,7 @@ fn the_pdf_optimizer_dialog_picks_a_preset() {
     assert!(!h.get_by_label("Compress document structure (object streams)").accesskit_node().is_disabled());
 }
 
-fn mixed_files(app: &PdfCraftApp) -> Vec<(String, Vec<u8>)> {
+fn mixed_files(app: &PdfWaraqApp) -> Vec<(String, Vec<u8>)> {
     let pdf = app.session.create_from_text("a", "from a pdf").unwrap();
     vec![
         ("notes.txt".into(), b"from text".to_vec()),
@@ -249,7 +249,7 @@ fn mixed_files(app: &PdfCraftApp) -> Vec<(String, Vec<u8>)> {
 
 #[test]
 fn separate_batch_creates_one_pdf_per_source_without_replacing_existing_files() {
-    use pdfcraft_ui_egui::FilePurpose;
+    use pdfwaraq_ui_egui::FilePurpose;
     let dir = PathBuf::from("/batch");
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![dir.clone()])]).with_file(dir.join("notes.pdf"), b"keep this file".to_vec()));
     let jobs = Arc::new(ManualJobs::new());
@@ -295,7 +295,7 @@ fn multiple_files_open_as_one_document_in_the_page_grid() {
     let jobs = Arc::new(ManualJobs::new());
     let mut h = scripted(files.clone(), jobs, egui::vec2(1000.0, 720.0), |app| {
         let sources = mixed_files(app);
-        app.use_files(&egui::Context::default(), pdfcraft_ui_egui::FilePurpose::CreateMultiple, sources);
+        app.use_files(&egui::Context::default(), pdfwaraq_ui_egui::FilePurpose::CreateMultiple, sources);
     });
     h.run_steps(4);
     {
@@ -310,7 +310,7 @@ fn multiple_files_open_as_one_document_in_the_page_grid() {
     }
     h.get_by_label_contains("left out: report.docx");
     h.get_by_label("Insert a file before page 2");
-    if let Ok(path) = std::env::var("PDFCRAFT_CREATE_MULTIPLE_SHOT") {
+    if let Ok(path) = std::env::var("PDFWARAQ_CREATE_MULTIPLE_SHOT") {
         let _gpu = crate::gpu();
         h.run_steps(20);
         h.render().unwrap().save(path).unwrap();
@@ -335,10 +335,10 @@ fn multiple_files_that_cannot_be_converted_open_nothing() {
     let mut h = scripted(files, jobs, egui::vec2(1000.0, 720.0), |_| {});
     h.run_steps(2);
     let ctx_h = h.ctx.clone();
-    h.state_mut().use_files(&ctx_h, pdfcraft_ui_egui::FilePurpose::CreateMultiple, vec![("report.docx".into(), b"PK\x03\x04".to_vec())]);
+    h.state_mut().use_files(&ctx_h, pdfwaraq_ui_egui::FilePurpose::CreateMultiple, vec![("report.docx".into(), b"PK\x03\x04".to_vec())]);
     h.run_steps(3);
     assert!(h.state().views.is_empty());
-    // PLAN: assumed `support::shown_notice(&Harness<PdfCraftApp>) -> Option<String>` (pdf-chrome-w9)
+    // PLAN: assumed `support::shown_notice(&Harness<PdfWaraqApp>) -> Option<String>` (pdf-chrome-w9)
     assert!(crate::support::shown_notice(&h).is_some(), "the user is told");
 }
 
@@ -348,7 +348,7 @@ fn multiple_files_past_a_thousand_are_all_used() {
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     let pdf = app.session.create_from_text("a", "from a pdf").unwrap();
     let files: Vec<(String, Vec<u8>)> = (0..1001).map(|i| (format!("f{i}.pdf"), pdf.to_vec())).collect();
-    app.use_files(&egui::Context::default(), pdfcraft_ui_egui::FilePurpose::CreateMultiple, files);
+    app.use_files(&egui::Context::default(), pdfwaraq_ui_egui::FilePurpose::CreateMultiple, files);
     assert_eq!(app.views.len(), 1);
     let doc = app.session.get(app.views[0].id).unwrap();
     assert_eq!(doc.info.pages.len(), 1001, "every picked file is used, in order");
@@ -359,7 +359,7 @@ fn multiple_files_past_a_thousand_are_all_used() {
 /// (CodeRabbit on #5651: a Letter host alone would not tell a hard-coded Letter apart).
 #[test]
 fn a_blank_page_is_on_the_system_regions_paper() {
-    use pdfcraft_ui_egui::paper::Paper;
+    use pdfwaraq_ui_egui::paper::Paper;
     assert_eq!(crate::control::new_app().blank_paper, Paper::system());
     for paper in [Paper::A4, Paper::Letter] {
         let mut app = crate::control::new_app();

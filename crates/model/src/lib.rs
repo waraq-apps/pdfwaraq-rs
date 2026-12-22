@@ -1,11 +1,11 @@
-//! pdfcraft-model — typed views over the PDF object graph (L2). See the README.
+//! pdfwaraq-model — typed views over the PDF object graph (L2). See the README.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 /// Bounded parsing of time-picture values.
 pub mod time_picture;
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 mod mime;
 pub use mime::mime_for_name;

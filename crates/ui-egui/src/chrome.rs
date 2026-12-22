@@ -1,20 +1,20 @@
 //! Window composition: the shell's title bar, mode bar, view rail, dock and page area.
 
-use craft::behavior::{Cursor, CursorIcon, CursorPriority, IconId};
-use craft::keymap::CommandRef;
-use craft::menu::ThemeChoice;
-use craft::theme::{ModeChoice, Variant};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContainer as _};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::popover::DropVeil;
-use craft::ui::runtime::env::WindowKey;
-use craft::ui::runtime::windows::{WindowHit, WindowHost};
-use craft::ui::runtime::{cursor, pointer};
-use craft::ui::shell::{AppShell, Slot, TitleBar};
+use waraq::behavior::{Cursor, CursorIcon, CursorPriority, IconId};
+use waraq::keymap::CommandRef;
+use waraq::menu::ThemeChoice;
+use waraq::theme::{ModeChoice, Variant};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::popover::DropVeil;
+use waraq::ui::runtime::env::WindowKey;
+use waraq::ui::runtime::windows::{WindowHit, WindowHost};
+use waraq::ui::runtime::{cursor, pointer};
+use waraq::ui::shell::{AppShell, Slot, TitleBar};
 
 use crate::panes::Place;
-use crate::{PdfCraftApp, side_panels};
+use crate::{PdfWaraqApp, side_panels};
 
 pub(crate) mod doc_tabs;
 mod mode_bar;
@@ -27,9 +27,9 @@ pub(crate) const HOME_ICON: &str = "home";
 ///
 /// The shell carries out every screen-mode change; the mode it ends the pass with goes back to the
 /// app, which does the presentation work in one place.
-pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn shell(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     // Production's dialogs end with their buttons: no close x in the title row.
-    craft::ui::dialog::set_close_button(ui.ctx(), false);
+    waraq::ui::dialog::set_close_button(ui.ctx(), false);
     let hidden = app.hidden_interface();
     let modes_visible = !hidden.mode_bar(app.native_menu.is_some());
     let window_ui = !hidden.window_ui;
@@ -44,12 +44,12 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // macOS with a right-to-left system language puts the traffic lights at the right: the title bar mirrors
         // with them, Home beside the lights and the tabs reading from the right (production 4448ee940).
         .title_follows_lights(true)
-        .title_bar(|_| None, |ui, _, app: &mut PdfCraftApp| title_bar(app, ui))
-        .top(Slot::new("modes").visible(modes_visible), |_| None, |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
+        .title_bar(|_| None, |ui, _, app: &mut PdfWaraqApp| title_bar(app, ui))
+        .top(Slot::new("modes").visible(modes_visible), |_| None, |ui, _, app: &mut PdfWaraqApp| mode_bar::show(app, ui))
         .top(
             Slot::new("view-rail-top").visible(controls_bar),
             |_| None,
-            |ui, _, app: &mut PdfCraftApp| {
+            |ui, _, app: &mut PdfWaraqApp| {
                 // A narrow window scrolls the row sideways, so every control stays reachable.
                 egui::ScrollArea::horizontal().id_salt("view-rail-top").auto_shrink([false, true]).show(ui, |ui| {
                     ui.horizontal(|ui| view_rail::show_top(app, ui));
@@ -57,16 +57,16 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             },
         )
         .start(
-            Slot::new("view-rail-start").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::Start),
+            Slot::new("view-rail-start").visible(fallback_rail && app.rail_side == waraq::behavior::DockSide::Start),
             |_| None,
-            |ui, _, app: &mut PdfCraftApp| view_rail::show(app, ui, ui.available_height()),
+            |ui, _, app: &mut PdfWaraqApp| view_rail::show(app, ui, ui.available_height()),
         )
         .end(
-            Slot::new("view-rail").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::End),
+            Slot::new("view-rail").visible(fallback_rail && app.rail_side == waraq::behavior::DockSide::End),
             |_| None,
-            |ui, _, app: &mut PdfCraftApp| view_rail::show(app, ui, ui.available_height()),
+            |ui, _, app: &mut PdfWaraqApp| view_rail::show(app, ui, ui.available_height()),
         )
-        .body(|ui, _, app: &mut PdfCraftApp| window_body(app, ui))
+        .body(|ui, _, app: &mut PdfWaraqApp| window_body(app, ui))
         .show(ui, app);
     // PLAN: assumed `set_screen_mode(&mut self, ScreenMode)` (pdf-shell-w8)
     app.set_screen_mode(out.screen_mode);
@@ -74,9 +74,9 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// The dock, under the veil that shows files held over the window. Files dropped on the window open as
 /// documents; the Combine files tab takes its own through its veil.
-fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+fn window_body(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let mut dropped = None;
-    let pages = app.dock.layout().panel_state(&side_panels::PanelId::Pages) == craft::behavior::dock::PanelState::Front
+    let pages = app.dock.layout().panel_state(&side_panels::PanelId::Pages) == waraq::behavior::dock::PanelState::Front
         && !app.modal_open()
         && !app.palette_open
         && !app.full_screen_document()
@@ -114,7 +114,7 @@ fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// The title bar: Home, the document tabs and Open, then the community, shortcuts, theme and
 /// Preferences buttons. The window's caption buttons are the bar's own.
-fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+fn title_bar(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let (theme_icon, theme_label) = match app.theme_preference {
         ModeChoice::System => ("monitor", tl!("Use system setting")),
@@ -132,7 +132,7 @@ fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                     .variant(Variant::GHOST)
                     .label("Discord")
                     .icon(IconId::new("messages-square"))
-                    .tooltip(tl!("Join the ArtCraft Discord"))
+                    .tooltip(tl!("Join the Waraq Discord"))
                     .show(ui);
             }
             IconButton::command(IconId::new("circle-help"), "help.shortcuts").show(ui);

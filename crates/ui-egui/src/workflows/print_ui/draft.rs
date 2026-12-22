@@ -1,6 +1,6 @@
 use super::setups::{self, PrinterSetup};
 use super::{Binding, BookletSubset, Content, Layout, Orientation, PageOrder, SizeMode, Subset, print, spool};
-use pdfcraft_engine::print::PAPERS;
+use pdfwaraq_engine::print::PAPERS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Which {
@@ -176,7 +176,7 @@ pub struct PrintDraft {
     /// Label: turn a further 180°.
     pub label_flip: bool,
     /// Label: each page's printed area and text direction, read when Label is chosen
-    /// ([`PdfCraftApp::read_label_crops`]); empty until then.
+    /// ([`PdfWaraqApp::read_label_crops`]); empty until then.
     pub crops: Vec<Option<print::Crop>>,
     /// The pages `crops` were read for, so a changed page selection reads them again.
     pub crop_pages: Option<Vec<usize>>,
@@ -534,7 +534,7 @@ impl PrintDraft {
     }
 
     /// The printer printed to last, while `printers` still lists it (#2001).
-    pub fn last_printer<'a>(&self, printers: &'a [craft::print::ui::Printer]) -> Option<&'a craft::print::ui::Printer> {
+    pub fn last_printer<'a>(&self, printers: &'a [waraq::print::ui::Printer]) -> Option<&'a waraq::print::ui::Printer> {
         let (last, _) = self.setups.first()?;
         printers.iter().find(|p| p.name == *last)
     }

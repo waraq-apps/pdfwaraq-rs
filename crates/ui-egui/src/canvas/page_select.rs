@@ -1,10 +1,10 @@
 //! The Select tool on the page view: the framework's text selection, and the pick of a picture under a click.
 
-use craft::behavior::{CancelReason, Cursor};
-use craft::pages::ui::{PageTexts, PlacedPage, TextSelectState, TextSelectTool, TextSelection};
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
-use pdfcraft_render::DocInfo;
+use waraq::behavior::{CancelReason, Cursor};
+use waraq::pages::ui::{PageTexts, PlacedPage, TextSelectState, TextSelectTool, TextSelection};
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
+use pdfwaraq_render::DocInfo;
 
 use crate::canvas::PageXform;
 use crate::canvas::image_pick::PickedImage;

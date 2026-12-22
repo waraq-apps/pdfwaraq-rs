@@ -1,10 +1,10 @@
 //! Reopen the files from the last session (Preferences ▸ Documents and view, #442): which files
-//! were open when PdfCraft last closed, the page each showed and the active tab. Local only, like
+//! were open when PDFWaraq last closed, the page each showed and the active tab. Local only, like
 //! the recent-files list, and kept only while the preference is on.
 
-use craft::platform::session::{self, MAX_DOCUMENTS, Session, SessionDocument};
+use waraq::platform::session::{self, MAX_DOCUMENTS, Session, SessionDocument};
 
-use crate::{PdfCraftApp, TabGroupId, panes::Place};
+use crate::{PdfWaraqApp, TabGroupId, panes::Place};
 
 /// A file can join a group that already exists, or create one shared with other session opens.
 pub(crate) enum OpenGroup {
@@ -28,7 +28,7 @@ pub(crate) struct RestoredGroup {
     live: std::sync::OnceLock<TabGroupId>,
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     pub(crate) fn group_destination(&mut self, group: OpenGroup) -> (TabGroupId, Place) {
         match group {
             OpenGroup::Existing(group) => group,
@@ -105,7 +105,7 @@ impl PdfCraftApp {
             let mut groups = std::collections::HashMap::new();
             for document in last.to_reopen(&skip, is_open) {
                 let page = document.view["page"].as_u64().and_then(|p| usize::try_from(p).ok()).unwrap_or(0);
-                let place = pdfcraft_render::RemoteDestination::Page { page, view: pdfcraft_render::DestView::Top };
+                let place = pdfwaraq_render::RemoteDestination::Page { page, view: pdfwaraq_render::DestView::Top };
                 let front = last.active.as_deref().is_none_or(|active| active == document.path);
                 let group = document.view.get("group").and_then(|v| serde_json::from_value::<SavedGroup>(v.clone()).ok()).map(|saved| {
                     let shared = groups.entry(saved.id).or_insert_with(|| std::sync::Arc::new(RestoredGroup { saved, live: Default::default() }));

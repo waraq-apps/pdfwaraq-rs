@@ -1,2 +1,2 @@
-//! Content streams (`craft-pdf::cos::content`).
-pub use craft_pdf::cos::content::*;
+//! Content streams (`waraq-pdf::cos::content`).
+pub use waraq_pdf::cos::content::*;

@@ -1,0 +1,38 @@
+[package]
+name = "pdfwaraq-cli"
+description = "PDFWaraq command-line tool: inspect, render and robustness-check PDFs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pdfwaraq-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+pdfwaraq-render = { workspace = true }
+serde_json = { workspace = true }
+pdfwaraq-engine = { workspace = true }
+pdfwaraq-audit = { workspace = true }
+pdfwaraq-cos = { workspace = true }
+pdfwaraq-preflight = { workspace = true }
+pdfwaraq-automation = { workspace = true }
+pdfwaraq-platform = { workspace = true }
+base64 = "0.23"
+waraq = { workspace = true, features = ["automation", "atomic", "control-agents", "settings"] }
+
+[dev-dependencies]
+# Decodes `render` output in tests/it/owner_password.rs.
+waraq-image-codecs = { workspace = true }
+
+[build-dependencies]
+# VERSIONINFO for pdfwaraq-cli.exe; build.rs only uses it when targeting Windows.
+winresource = "0.1"
+
+[features]
+default = ["mcp"]
+# The opt-in MCP server (`pdfwaraq-cli mcp`). Build with --no-default-features to leave it out.
+mcp = ["pdfwaraq-automation/mcp"]

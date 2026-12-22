@@ -3,24 +3,24 @@
 //! reach the screen while focus is in it. The controls write [`Intents`], never the app while
 //! `app.ocr_verify` is read; [`super::apply`] applies them after the drawing.
 
-use craft::behavior::ColumnWidth;
-use craft::theme::variant::Tone;
-use craft::theme::{TypeRole, Variant};
-use craft::ui::bars::{Bar, BarKind, StatusMessage};
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, CommandSet, Commands as _, Entry, LeastWidth, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::commands::focus_within;
-use craft::ui::sections::Panel;
-use craft::ui::text::NumberField;
+use waraq::behavior::ColumnWidth;
+use waraq::theme::variant::Tone;
+use waraq::theme::{TypeRole, Variant};
+use waraq::ui::bars::{Bar, BarKind, StatusMessage};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, CommandSet, Commands as _, Entry, LeastWidth, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::commands::focus_within;
+use waraq::ui::sections::Panel;
+use waraq::ui::text::NumberField;
 use egui::{Id, Ui};
-use pdfcraft_engine::ocr::{EngineChoice, MergeStrategy, OutputMode};
+use pdfwaraq_engine::ocr::{EngineChoice, MergeStrategy, OutputMode};
 
 use super::{Phase, apply, panes, source};
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::workflows::ocr_ui::{self, OcrPages};
 
 /// What a frame's controls asked for, applied after the drawing (the panes read `app` while
@@ -72,7 +72,7 @@ pub(super) enum OcrVerifyCommands {
 const COLUMNS: &[ColumnWidth] = &[ColumnWidth::Fixed(190.0), ColumnWidth::fill(1.0), ColumnWidth::Fixed(340.0)];
 
 /// The OCR Verify screen (Scan & OCR ▸ Correct recognized text), in the document area.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut Ui) {
     follow_active_document(app);
     keep_models_probing(ui);
     let ctx = ui.ctx().clone();
@@ -112,7 +112,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui) {
 /// With no reading in hand (before a run, or after a review was accepted or rejected), the
 /// source pane shows the document in front at the page it is on, so the screen never opens on
 /// a blank pane (#6485). A run or a review keeps the document and page it was made for.
-fn follow_active_document(app: &mut PdfCraftApp) {
+fn follow_active_document(app: &mut PdfWaraqApp) {
     if app.ocr_verify.has_reading() {
         return;
     }
@@ -129,7 +129,7 @@ fn keep_models_probing(ui: &Ui) {
 
 /// The centre column: the options bar, the info strip, the source page with its legend, and the
 /// status line.
-fn centre(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
+fn centre(app: &mut PdfWaraqApp, ui: &mut Ui, n: &mut Intents) {
     let message = app.ocr_verify.message.clone();
     let tone = if app.ocr_verify.phase == Phase::RecoverableError { Tone::Accent } else { Tone::Neutral };
     Stack::new()
@@ -163,7 +163,7 @@ fn engine_entries() -> Vec<Entry<EngineChoice>> {
     .into_iter()
     .map(|(choice, label, what)| {
         let entry = Entry::new(choice, label);
-        match pdfcraft_engine::ocr::engine_unavailable_reason(choice) {
+        match pdfwaraq_engine::ocr::engine_unavailable_reason(choice) {
             Some(reason) => entry.disabled_reason(crate::i18n::t(&reason).to_string()),
             None => entry.description(what),
         }
@@ -191,7 +191,7 @@ fn strategy_label(strategy: MergeStrategy) -> &'static str {
 
 /// The options bar: every control is live. The choices feed the next run (and are persisted),
 /// Run starts a recognition, Accept/Reject/navigate/verify only act in ReviewReady.
-fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
+fn options_bar(app: &mut PdfWaraqApp, ui: &mut Ui, n: &mut Intents) {
     let v = &app.ocr_verify;
     let d = &mut app.ocr_draft;
     let review = v.phase == Phase::ReviewReady;
@@ -201,7 +201,7 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
     let page_done = review && v.review.verified_pages.contains(&v.current);
 
     let languages: Vec<Entry<String>> =
-        pdfcraft_engine::ocr::LANGUAGES.iter().map(|(code, name)| Entry::new((*code).to_string(), language_name(code, name))).collect();
+        pdfwaraq_engine::ocr::LANGUAGES.iter().map(|(code, name)| Entry::new((*code).to_string(), language_name(code, name))).collect();
     let engines = engine_entries();
     let strategies = [
         (MergeStrategy::PrimaryOnly, tl!("Use the chosen engine's reading alone")),
@@ -283,7 +283,7 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
             .show(ui);
         if Button::new(tl!("Next uncertain"))
             .variant(Variant::GHOST)
-            .icon(craft::behavior::IconId::new("chevron_right"))
+            .icon(waraq::behavior::IconId::new("chevron_right"))
             .tooltip(tl!("F8: next word to review; Shift+F8 goes back"))
             .enabled(review)
             .show(ui)
@@ -293,7 +293,7 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
         }
         if Button::new(tl!("Previous uncertain"))
             .variant(Variant::GHOST)
-            .icon(craft::behavior::IconId::new("chevron_left"))
+            .icon(waraq::behavior::IconId::new("chevron_left"))
             .tooltip(tl!("Shift+F8: the previous word to review"))
             .enabled(review)
             .show(ui)
@@ -301,7 +301,7 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
         {
             n.prev_uncertain = true;
         }
-        if Button::new(tl!("Exit")).variant(Variant::GHOST).icon(craft::behavior::IconId::new("close")).show(ui).clicked() {
+        if Button::new(tl!("Exit")).variant(Variant::GHOST).icon(waraq::behavior::IconId::new("close")).show(ui).clicked() {
             n.exit = true;
         }
     };
@@ -346,10 +346,10 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
 
 /// The info strip: where the review stands, in facts — page, average confidence, how many
 /// words ask for review, the share verified, and the engine · strategy that read it.
-fn info_strip(app: &PdfCraftApp, ui: &mut Ui) {
+fn info_strip(app: &PdfWaraqApp, ui: &mut Ui) {
     let v = &app.ocr_verify;
     let read = v.pages.iter().filter(|p| p.skipped.is_none()).count();
-    let avg = v.page(v.current).and_then(pdfcraft_engine::ocr::OcrPage::mean_confidence);
+    let avg = v.page(v.current).and_then(pdfwaraq_engine::ocr::OcrPage::mean_confidence);
     let cells = [
         (tl!("PAGE"), v.page_indicator(v.doc.and_then(|d| app.session.get(d)).map(|d| d.info.pages.len()))),
         (tl!("AVG CONFIDENCE"), avg.map_or_else(|| "—".into(), |c| format!("{c:.0}%"))),

@@ -14,9 +14,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use pdfcraft_content::{Op, Pieces};
-use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
-use pdfcraft_model::Page;
+use pdfwaraq_content::{Op, Pieces};
+use pdfwaraq_cos::{DecodeBudget, Dict, Document, ObjRef, Object};
+use pdfwaraq_model::Page;
 
 mod held;
 mod type3;
@@ -277,7 +277,7 @@ impl<'a> Walk<'a> {
     /// there is a doubt, and the walk is not proven.
     fn content(&mut self, data: &[u8], resources: &Held<'a>, holder: Option<ObjRef>, mut entered: Painting<'a>, id: Option<u32>) {
         let was = self.doubt.clone();
-        let mut reader = pdfcraft_content::ops(data);
+        let mut reader = pdfwaraq_content::ops(data);
         // Only the glyph procedure itself may declare its colour the text's; what it draws may not.
         let glyph = std::mem::take(&mut entered.glyph);
         let mut at = Here { resources, holder, start: entered.clone(), id, glyph, first: true };

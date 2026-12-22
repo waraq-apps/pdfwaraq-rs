@@ -1,5 +1,5 @@
 [package]
-name = "pdfcraft-organize"
+name = "pdfwaraq-organize"
 description = "Page and document-structure edits: rotate, delete, move, insert pages; document info"
 version.workspace = true
 edition.workspace = true
@@ -9,11 +9,11 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-pdfcraft-content = { workspace = true }
-pdfcraft-cos = { workspace = true }
-pdfcraft-model = { workspace = true }
+pdfwaraq-content = { workspace = true }
+pdfwaraq-cos = { workspace = true }
+pdfwaraq-model = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-pdfcraft-oracle = { workspace = true }
+pdfwaraq-oracle = { workspace = true }
 hayro-syntax = { workspace = true }

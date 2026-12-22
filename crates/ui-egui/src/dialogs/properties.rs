@@ -1,22 +1,22 @@
 //! Document Properties: one hosted tabbed dialog over seven tabs built from the document at each open. The values
 //! live in the dialog's fields; `properties_session` binds them to the revision they were opened on.
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
-use craft::ui::dialog::{DialogId, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamKind, PropertiesDialog, PropertiesTab, PropertyRow};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::{DialogId, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamKind, PropertiesDialog, PropertiesTab, PropertyRow};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use edit_session::EditSession;
-use pdfcraft_engine::Document;
+use pdfwaraq_engine::Document;
 use serde_json::Value;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::properties_session::{
     Context, LAYOUTS, MAGNIFICATIONS, NAVIGATIONS, PERCENTS, Values, custom_json, custom_pairs, description_key, percent_id,
 };
@@ -159,7 +159,7 @@ fn custom_row(file_listed: usize, editable: bool, listed: Vec<(String, String)>)
             // Untrimmed: a file's `/Project#20` is not `/Project`, and a typed space is refused.
             let value = text.trim().to_owned();
             let at = props.iter().position(|(key, _)| *key == name);
-            let refused = !name.is_empty() && pdfcraft_engine::check_custom_key(&name).is_err();
+            let refused = !name.is_empty() && pdfwaraq_engine::check_custom_key(&name).is_err();
             // A name that isn't UTF-8 is listed with U+FFFD and can't be written back as it is.
             let open = editable && !refused && !name.contains(char::REPLACEMENT_CHARACTER);
             // A new name goes after the file's entries, so Add is off once the draft or the file's own list holds the most.
@@ -222,7 +222,7 @@ fn custom_row(file_listed: usize, editable: bool, listed: Vec<(String, String)>)
     PropertyRow::field(row)
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Document Properties on `tab`, or shows `tab` when it is already open.
     pub(crate) fn open_properties(&mut self, ctx: &egui::Context, tab: PropsTab) {
         match self.dialogs.get_mut_by_id::<HostedParamDialog>(properties_id()) {
@@ -254,7 +254,7 @@ impl PdfCraftApp {
         })
         .tab(tab.index())
         .held_ok();
-        // PLAN: assumed `dialogs::host::open(app: &mut PdfCraftApp, dialog: impl StackDialog) -> DialogId` (pdf-hub-w2)
+        // PLAN: assumed `dialogs::host::open(app: &mut PdfWaraqApp, dialog: impl StackDialog) -> DialogId` (pdf-hub-w2)
         crate::dialogs::host::open(self, dialog);
     }
 
@@ -424,7 +424,7 @@ fn initial_view_rows(doc: &Document) -> Vec<PropertyRow> {
     // 100% is saved as Actual Size is (/XYZ zoom 1), so it reads back as Actual Size.
     let current = doc.initial_view().magnification;
     let mut percents = PERCENTS.to_vec();
-    if let pdfcraft_engine::Magnification::Percent(p) = current
+    if let pdfwaraq_engine::Magnification::Percent(p) = current
         && !percents.contains(&p)
     {
         percents.push(p);

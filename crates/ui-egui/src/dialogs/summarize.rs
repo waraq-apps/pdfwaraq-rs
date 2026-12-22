@@ -2,12 +2,12 @@
 //! makes. The dialog is a command dialog the app's dialog host shows.
 // PLAN: `dialogs.rs` needs `mod summarize;` (pdf-hub-w2 owns it); the pass runs from the host's `results`.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogResult;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use pdfcraft_engine::SummarySort;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogResult;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use pdfwaraq_engine::SummarySort;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 const KEY: &str = "comment.summarize";
 const LAYOUT: &str = "layout";
@@ -23,12 +23,12 @@ fn build(fields: &mut DialogFields) -> ParamDialog<'_> {
     ParamDialog::command(KEY, tl!("Summarize Options"), params).values(Bind::bound(fields)).ok_label(tl!("Create PDF Comment Summary").into())
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Open Summarize Options, with the sort order last used.
     pub fn open_summarize(&mut self, ctx: &egui::Context) {
         let fields = DialogFields::from_pairs([(LAYOUT, COMMENTS_ONLY), (SORT, self.summary_sort.name())]);
         let dialog = HostedParamDialog::new(ctx, KEY, fields, build);
-        // PLAN: assumed `PdfCraftApp::summarize_dialog: Option<DialogId>` (pdf-hub-w1)
+        // PLAN: assumed `PdfWaraqApp::summarize_dialog: Option<DialogId>` (pdf-hub-w1)
         self.summarize_dialog = Some(crate::dialogs::host::open(self, dialog));
     }
 

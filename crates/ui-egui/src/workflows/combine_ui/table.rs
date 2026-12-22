@@ -1,20 +1,20 @@
 use std::cell::RefCell;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource, ReorderKeys};
-use craft::theme::variant::Tone;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource, ReorderKeys};
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnEvent, ColumnLayout, ColumnSort, ColumnSpec, Entry, Props as _, ReorderMove, ReorderRule, ShowCollection as _,
     SpaceAction,
 };
-use craft::ui::list::{CellStatus, ListRow, RowEvent};
-use craft::ui::menu::Menu;
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
+use waraq::ui::list::{CellStatus, ListRow, RowEvent};
+use waraq::ui::menu::Menu;
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
 
 // PLAN: assumed `CombineKey::{File(u64), Page(u64, usize)}` in `files` (pdf-workflows-w5)
 use super::files::{CombineFile, CombineKey, Lock, RowAction, SortKey};
 use super::parts::utc_stamp;
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 const NAME: ColumnKey = ColumnKey::new("name");
 const PAGES: ColumnKey = ColumnKey::new("pages");
@@ -108,7 +108,7 @@ struct RowData {
     locked: Option<Lock>,
 }
 
-fn row_data(app: &mut PdfCraftApp, checks: &[Result<usize, String>]) -> Vec<RowData> {
+fn row_data(app: &mut PdfWaraqApp, checks: &[Result<usize, String>]) -> Vec<RowData> {
     let conflicts = app.combine_conflicts.per_file.clone();
     let twice = app.combine_tab.duplicate_warnings(&app.combine_draft);
     let now = crate::platform::wall_time();
@@ -204,7 +204,7 @@ fn drop_at(ids: &[u64], moved: &ReorderMove<CombineKey>) -> Option<(u64, usize)>
 }
 
 /// The file table; what it reports as a row action.
-pub(super) fn table(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> Option<RowAction> {
+pub(super) fn table(app: &mut PdfWaraqApp, ui: &mut egui::Ui) -> Option<RowAction> {
     let checks: Vec<Result<usize, String>> = app.combine_draft.iter_mut().map(CombineFile::selection).collect();
     let rows = row_data(app, &checks);
     let ids: Vec<u64> = app.combine_draft.iter().map(|f| f.id).collect();
@@ -216,7 +216,7 @@ pub(super) fn table(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> Option<RowActio
 
     let out = Table::<CombineKey>::new(tl!("Files"), columns())
         .id(super::collection_id())
-        .request_focus(craft::ui::runtime::focus::FocusRequest::WhenNone)
+        .request_focus(waraq::ui::runtime::focus::FocusRequest::WhenNone)
         .sort(sort)
         .selection(Bind::bound(&mut app.combine_tab.selection))
         .column_layout(Bind::bound(&mut app.combine_columns))
@@ -240,7 +240,7 @@ pub(super) fn table(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> Option<RowActio
                 .cell_tip(PAGES, row.range_tip.clone())
                 .cell(SIZE, row.size.clone());
             list = match &row.modified {
-                Some((age, stamp)) => list.cell(MODIFIED, icx.env.relative_age(*age, craft::i18n::AgeStyle::Short)).cell_tip(MODIFIED, stamp.clone()),
+                Some((age, stamp)) => list.cell(MODIFIED, icx.env.relative_age(*age, waraq::i18n::AgeStyle::Short)).cell_tip(MODIFIED, stamp.clone()),
                 None => list.cell(MODIFIED, "—"),
             };
             if let Some((tone, first, all)) = &row.status {

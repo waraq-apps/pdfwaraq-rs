@@ -14,10 +14,10 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use pdfcraft_content::{Matrix, Op, Pieces, parse, serialize_ops};
-use pdfcraft_cos::{DecodeBudget, Dict, Document, Object, PdfString, Stream};
-use pdfcraft_fonts::pdf::Metrics;
-use pdfcraft_fonts::{EmbeddedFace, GlyphError, japanese_glyph_from};
+use pdfwaraq_content::{Matrix, Op, Pieces, parse, serialize_ops};
+use pdfwaraq_cos::{DecodeBudget, Dict, Document, Object, PdfString, Stream};
+use pdfwaraq_fonts::pdf::Metrics;
+use pdfwaraq_fonts::{EmbeddedFace, GlyphError, japanese_glyph_from};
 
 use crate::EditError;
 
@@ -95,7 +95,7 @@ pub struct TextLine {
     pub bold: bool,
     pub italic: bool,
     /// Italic from the font's name or italic angle, not the descriptor's flag alone
-    /// ([`pdfcraft_fonts::pdf::Metrics::slanted`]): what reading counts as an italic face.
+    /// ([`pdfwaraq_fonts::pdf::Metrics::slanted`]): what reading counts as an italic face.
     slanted: bool,
     /// The current fill colour as RGB.
     pub color: [f64; 3],

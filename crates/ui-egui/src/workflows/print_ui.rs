@@ -6,12 +6,12 @@
 use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::host::queue::{JobQueue, Priority, QueueOptions, QueueOrder};
-use craft::host::{Jobs, Wake};
-use craft::print::ui::HostedPrint;
-use pdfcraft_engine::print::{self, Binding, BookletSubset, Content, Layout, Orientation, PageOrder, SizeMode, Subset, spool};
+use waraq::host::queue::{JobQueue, Priority, QueueOptions, QueueOrder};
+use waraq::host::{Jobs, Wake};
+use waraq::print::ui::HostedPrint;
+use pdfwaraq_engine::print::{self, Binding, BookletSubset, Content, Layout, Orientation, PageOrder, SizeMode, Subset, spool};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 mod body;
 mod dialog;
@@ -32,7 +32,7 @@ pub(crate) const LABEL_CROP_PAGES: usize = 50;
 #[cfg(not(target_arch = "wasm32"))]
 const TWO_SIDED_READS: usize = 4;
 
-/// Lists the printers off the UI thread (the desktop app sets [`PdfCraftApp::printer_source`]):
+/// Lists the printers off the UI thread (the desktop app sets [`PdfWaraqApp::printer_source`]):
 /// CUPS' driverless discovery can wait on the network. Without a source the dialog reads them as
 /// it opens, so tests stay deterministic.
 pub type PrinterSource = std::sync::Arc<dyn Fn() -> Vec<spool::Printer> + Send + Sync>;
@@ -62,7 +62,7 @@ pub fn system_printers() -> PrinterSource {
 }
 
 /// Reads whether one printer's driver takes two-sided settings, off the UI thread, for the
-/// printer picked (the desktop app sets [`PdfCraftApp::two_sided_source`]). The printer list
+/// printer picked (the desktop app sets [`PdfWaraqApp::two_sided_source`]). The printer list
 /// leaves it unknown: reading a driver Windows can't reach takes it about 48 s, so the list
 /// doesn't wait for every printer's (#2192).
 pub type TwoSidedSource = std::sync::Arc<dyn Fn(&str) -> Option<bool> + Send + Sync>;
@@ -115,7 +115,7 @@ pub(crate) struct PrintTasks {
     #[cfg(not(target_arch = "wasm32"))]
     papers_cache: std::collections::HashMap<String, PaperInfo>,
     /// The last printer list, which the dialog offers at once the next time it opens.
-    pub(crate) listed: Vec<craft::print::ui::Printer>,
+    pub(crate) listed: Vec<waraq::print::ui::Printer>,
     /// Wakes the app when a job reports.
     pub(crate) wake: Wake,
     /// The browser print being drawn, a sheet a frame (`web_print`).
@@ -187,10 +187,10 @@ fn listed_printers() -> Vec<spool::Printer> {
 
 /// The printers as the dialog offers them. The browser's print dialog decides copies, two-sided
 /// and colour itself, so its entry says so.
-fn offered_printers(list: &[spool::Printer]) -> Vec<craft::print::ui::Printer> {
+fn offered_printers(list: &[spool::Printer]) -> Vec<waraq::print::ui::Printer> {
     list.iter()
         .map(|p| {
-            let printer = craft::print::ui::Printer::new(p.name.clone()).label(printer_label(&p.name)).is_default(p.default);
+            let printer = waraq::print::ui::Printer::new(p.name.clone()).label(printer_label(&p.name)).is_default(p.default);
             if p.name == crate::web_print::BROWSER_PRINTER {
                 printer.own_dialog(tl!("The browser's print dialog decides copies, two-sided printing and colour."))
             } else {
@@ -215,12 +215,12 @@ fn printer_label(name: &str) -> String {
 
 /// The printer the dialog preselects: the one printed to last while it is listed (#2001), else
 /// the system default, else the first.
-fn default_printer(d: &PrintDraft, printers: &[craft::print::ui::Printer]) -> Option<String> {
+fn default_printer(d: &PrintDraft, printers: &[waraq::print::ui::Printer]) -> Option<String> {
     d.last_printer(printers).or_else(|| printers.iter().find(|p| p.default)).or(printers.first()).map(|p| p.name.clone())
 }
 
 /// Whether `printer` can still be chosen from `printers`: Save as PDF (`None`) always can.
-fn offered(printer: Option<&str>, printers: &[craft::print::ui::Printer]) -> bool {
+fn offered(printer: Option<&str>, printers: &[waraq::print::ui::Printer]) -> bool {
     printer.is_none_or(|name| printers.iter().any(|p| p.name == name))
 }
 
@@ -233,11 +233,11 @@ pub enum PrintStart {
     Picking,
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Label printing: find each printed page's printed area (a quick low-resolution render, as
     /// Fit Visible does) and which way its text runs. Only the pages being printed are read, at
     /// most [`LABEL_CROP_PAGES`] of them (the rest print whole); read again when they change.
-    pub(crate) fn read_label_crops(&mut self, id: pdfcraft_engine::DocId) {
+    pub(crate) fn read_label_crops(&mut self, id: pdfwaraq_engine::DocId) {
         let Some(doc) = self.session.get(id) else { return };
         let labels: Vec<String> = doc.info.pages.iter().map(|p| p.label.clone()).collect();
         let mut pages = self.print_draft.settings(doc.info.pages.len(), &labels).map(|s| s.pages).unwrap_or_default();
@@ -248,8 +248,8 @@ impl PdfCraftApp {
             return;
         }
         let up = self.session.print_text_up(id, &pages);
-        let config = pdfcraft_render::RenderConfig { password: doc.password.as_deref().map(std::sync::Arc::from), ..Default::default() };
-        let mut r = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), config);
+        let config = pdfwaraq_render::RenderConfig { password: doc.password.as_deref().map(std::sync::Arc::from), ..Default::default() };
+        let mut r = pdfwaraq_render::PageRenderer::new(doc.bytes.clone(), config);
         self.print_draft.crops = doc
             .info
             .pages
@@ -260,9 +260,9 @@ impl PdfCraftApp {
                 if pages.binary_search(&page).is_err() || w <= 0.0 || h <= 0.0 {
                     return None;
                 }
-                let out = r.render(pdfcraft_render::RenderRequest {
+                let out = r.render(pdfwaraq_render::RenderRequest {
                     page,
-                    kind: pdfcraft_render::RequestKind::Pixels,
+                    kind: pdfwaraq_render::RequestKind::Pixels,
                     tile: None,
                     scale: (1000.0 / w.max(h) as f32).clamp(0.1, 4.0),
                     tag: 0,
@@ -294,11 +294,11 @@ impl PdfCraftApp {
     /// the returned channel for the dialog to take (`HostedPrint::listen`); `poll_print` records
     /// the spooler's own list. A job that died closes the channel.
     #[cfg(not(target_arch = "wasm32"))]
-    fn list_printers(&mut self) -> std::sync::mpsc::Receiver<Vec<craft::print::ui::Printer>> {
+    fn list_printers(&mut self) -> std::sync::mpsc::Receiver<Vec<waraq::print::ui::Printer>> {
         let (tx, rx) = std::sync::mpsc::channel();
         let source = self.printer_source.clone();
         self.print_tasks.lists.submit((), Priority::VISIBLE, move |_| {
-            let list = pdfcraft_engine::guard(|| match &source {
+            let list = pdfwaraq_engine::guard(|| match &source {
                 Some(source) => source(),
                 None => listed_printers(),
             })
@@ -324,7 +324,7 @@ impl PdfCraftApp {
         });
         let name = printer.clone();
         // A read that died offers nothing; the panel says so rather than wait.
-        self.print_tasks.options.submit(printer, Priority::VISIBLE, move |_| pdfcraft_engine::guard(|| source(&name)).unwrap_or_default());
+        self.print_tasks.options.submit(printer, Priority::VISIBLE, move |_| pdfwaraq_engine::guard(|| source(&name)).unwrap_or_default());
     }
 
     /// The options read for `printer` arrived. A read that a later click superseded (another
@@ -359,7 +359,7 @@ impl PdfCraftApp {
         let default_source = self.default_paper_source.clone();
         let name = printer.clone();
         self.print_tasks.papers.submit(printer, Priority::VISIBLE, move |_| {
-            pdfcraft_engine::guard(|| match (&papers_source, &default_source) {
+            pdfwaraq_engine::guard(|| match (&papers_source, &default_source) {
                 (None, None) => spool::printer_paper_info(&name),
                 (papers_s, def_s) => {
                     let papers = match papers_s {
@@ -521,7 +521,7 @@ impl PdfCraftApp {
             return;
         }
         let asked = name.clone();
-        queue.submit(name, Priority::VISIBLE, move |_| pdfcraft_engine::guard(|| source(&asked)).unwrap_or(None));
+        queue.submit(name, Priority::VISIBLE, move |_| pdfwaraq_engine::guard(|| source(&asked)).unwrap_or(None));
     }
 
     /// Report the outcome of a finished print job to the user.
@@ -552,7 +552,7 @@ impl PdfCraftApp {
         // A form's Will Print script runs first: what it changes is printed.
         if self.session.get(id).is_some_and(|d| d.allows_printing()) {
             let before = self.session.get(id).map(|d| d.edit_generation());
-            self.run_document_actions(ctx, id, pdfcraft_engine::js::DocumentScriptEvent::WillPrint);
+            self.run_document_actions(ctx, id, pdfwaraq_engine::js::DocumentScriptEvent::WillPrint);
             // What it showed may lie outside the printed areas Label printing found: find them again.
             if self.session.get(id).map(|d| d.edit_generation()) != before && self.print_draft.handling == Handling::Label {
                 self.print_draft.crop_pages = None;
@@ -605,13 +605,13 @@ impl PdfCraftApp {
         let wake = self.print_tasks.wake.clone();
         let spooler = self.spooler.clone();
         self.print_tasks.jobs.submit(ticket, Priority::VISIBLE, move |_| {
-            pdfcraft_engine::guard(|| {
+            pdfwaraq_engine::guard(|| {
                 // On Windows grayscale makes the pages grey (#5806) and large pictures become tiles
                 // (#5131): work on the whole file, kept off the UI thread with the rest.
                 // A GDI (v3) driver gets transparent sheets flattened (#6155, #5838, #5940); XPS (v4)
                 // drivers print them as they are.
                 let flatten = job.printer.as_deref().is_some_and(spool::gdi_driver);
-                let bytes = pdfcraft_engine::spooler::spooler_copy(bytes, &mut job, flatten);
+                let bytes = pdfwaraq_engine::spooler::spooler_copy(bytes, &mut job, flatten);
                 match &spooler {
                     Some(submit) => submit(&bytes, &job),
                     None => spool::submit_with_progress(&bytes, &job, &mut |sent, sheets| {
@@ -637,7 +637,7 @@ impl PdfCraftApp {
     }
 
     /// Print through the browser's print dialog: start drawing `sheets` (the pages of the
-    /// print-ready `bytes`), a sheet a frame in [`PdfCraftApp::poll_print`]. A print still being
+    /// print-ready `bytes`), a sheet a frame in [`PdfWaraqApp::poll_print`]. A print still being
     /// prepared is replaced. The dialog closes at once.
     #[cfg(target_arch = "wasm32")]
     fn print_in_browser(&mut self, name: String, bytes: Vec<u8>, sheets: Vec<(f64, f64)>) -> Result<PrintStart, String> {
@@ -689,7 +689,7 @@ impl PdfCraftApp {
         let stem = name.trim_end_matches(".pdf").trim_end_matches(".PDF");
         let file = format!("{stem} (print).pdf");
         // PLAN: assumed `Files::write(&self, path: &Path, bytes: &[u8]) -> Result<(), E: Display>` (SH-C35; a browser downloads under the file name).
-        match self.host.files().write(std::path::Path::new(&file), &pdf, craft::host::WriteIntent::SaveAs) {
+        match self.host.files().write(std::path::Path::new(&file), &pdf, waraq::host::WriteIntent::SaveAs) {
             // `false`: no host page took the bytes, so the browser downloaded them.
             Ok(false) => {
                 self.notify_fmt("Couldn't print from the browser ({e}); downloaded {name} to print instead", &[("e", error), ("name", &file)])
@@ -703,11 +703,11 @@ impl PdfCraftApp {
     #[cfg(not(target_arch = "wasm32"))]
     fn save_print_pdf(&mut self, name: &str, bytes: Vec<u8>) -> Result<PrintStart, String> {
         let stem = name.trim_end_matches(".pdf").trim_end_matches(".PDF");
-        let request = craft::host::PickRequest::save("print").file_name(format!("{stem} (print).pdf")).filter("PDF", &["pdf"]);
+        let request = waraq::host::PickRequest::save("print").file_name(format!("{stem} (print).pdf")).filter("PDF", &["pdf"]);
         self.pick_file(request, None, move |app, _, picked| {
             let answer = match picked {
                 // A picker that can't open refuses the held OK; only a cancel gives it back.
-                craft::host::Picked::Unavailable(reason) => Err(reason),
+                waraq::host::Picked::Unavailable(reason) => Err(reason),
                 picked => match picked.first_path() {
                     None => {
                         if let Some(print) = app.dialogs.get_mut::<HostedPrint>() {
@@ -715,7 +715,7 @@ impl PdfCraftApp {
                         }
                         return;
                     }
-                    Some(path) => match app.host.files().write(&path, &bytes, craft::host::WriteIntent::SaveAs) {
+                    Some(path) => match app.host.files().write(&path, &bytes, waraq::host::WriteIntent::SaveAs) {
                         Ok(_) => {
                             app.notify_fmt("Saved the print-ready PDF to {path}", &[("path", &path.display().to_string())]);
                             Ok(())
@@ -741,7 +741,7 @@ impl PdfCraftApp {
     fn save_print_pdf(&mut self, name: &str, bytes: Vec<u8>) -> Result<PrintStart, String> {
         let stem = name.trim_end_matches(".pdf").trim_end_matches(".PDF");
         let file = format!("{stem} (print).pdf");
-        match self.host.files().write(std::path::Path::new(&file), &bytes, craft::host::WriteIntent::SaveAs) {
+        match self.host.files().write(std::path::Path::new(&file), &bytes, waraq::host::WriteIntent::SaveAs) {
             Ok(taken_by_host) => {
                 // Only a browser download is announced here; a host page that took the bytes says its own.
                 if !taken_by_host {
@@ -956,7 +956,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn an_outstanding_two_sided_read_holds_the_spooler_for_every_printer() {
-        let jobs = Arc::new(craft::host::ManualJobs::new());
+        let jobs = Arc::new(waraq::host::ManualJobs::new());
         let tasks = PrintTasks::new(jobs.clone(), Wake::none());
         assert!(!tasks.holds_spooler("Office"));
 
@@ -972,13 +972,13 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_progress_card_counts_the_sheets_of_a_print_job() {
-        let jobs = Arc::new(craft::host::ManualJobs::new());
-        let mut app = PdfCraftApp::for_unit_tests();
+        let jobs = Arc::new(waraq::host::ManualJobs::new());
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.print_tasks = PrintTasks::new(jobs.clone(), Wake::none());
         // The notices the app queued are posted into one context, as a pass would post them.
         let ctx = egui::Context::default();
-        let card = |app: &mut PdfCraftApp| {
+        let card = |app: &mut PdfWaraqApp| {
             crate::notices::post_queued(app, &ctx);
             let fraction = crate::notices::progress(app, &ctx, crate::notices::ProgressKey::Print)?;
             let id = app.progress_cards.get(&crate::notices::ProgressKey::Print)?;
@@ -986,7 +986,7 @@ mod tests {
             Some((fraction, cancellable))
         };
         // The outcome notices: every card but a job's progress card, oldest first.
-        let outcomes = |app: &mut PdfCraftApp| {
+        let outcomes = |app: &mut PdfWaraqApp| {
             crate::notices::post_queued(app, &ctx);
             crate::notices::posted(&ctx)
                 .into_iter()

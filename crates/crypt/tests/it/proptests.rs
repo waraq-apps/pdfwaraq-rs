@@ -9,7 +9,7 @@
 //! one, a ciphertext cut short by a damaged `/Length`, and keys of a length `create` never builds.
 //!
 //! - plaintext survives encryption at every length, for each algorithm and each crypt filter;
-//! - truncated or mutated ciphertext produces bytes rather than a panic (app-agents.md rule 13: PdfCraft
+//! - truncated or mutated ciphertext produces bytes rather than a panic (app-agents.md rule 13: PDFWaraq
 //!   opens files from strangers, and encrypted streams in the wild do get truncated);
 //! - object keys are scoped to their object, and AES-256's documented exception still holds;
 //! - a file opens for exactly the passwords whose effective bytes match, stated as a rule over
@@ -17,7 +17,7 @@
 //! - the AES-CBC and RC4 primitives invert each other for any key length, since `/Length` and
 //!   crypt filters from a damaged file reach them with shapes `create` would never build.
 
-use pdfcraft_crypt::{
+use pdfwaraq_crypt::{
     Algorithm, Auth, CryptError, Method, NewEncryption, PADDING, SecurityHandler, StreamKind, aes_cbc_decrypt, aes_cbc_encrypt, create,
     create_legacy, effective_password, pdfdoc_byte, rc4,
 };
@@ -465,7 +465,7 @@ proptest! {
         prop_assert!(legacy.dict().encrypt_metadata && legacy.encrypts_metadata(), "V<4 always encrypts metadata, as create() documents");
 
         // 128-bit RC4 asked to leave the metadata plain is written through an RC4 crypt filter (/V 4 /R 4),
-        // the only way that revision can say it (craft-libs 520703f86); asked to encrypt it, it stays V2 R3.
+        // the only way that revision can say it (waraq-libs 520703f86); asked to encrypt it, it stays V2 R3.
         let plain = create_legacy(&NewEncryption { algorithm: Algorithm::Rc4_128, user_password: "user", owner_password: "owner", permissions: -1, encrypt_metadata: false, seed: [0x5e; 32] }, ID).unwrap();
         prop_assert_eq!((plain.dict().v, plain.dict().r), (4, 4), "Rc4_128 without metadata encryption needs a crypt filter");
         prop_assert!(!plain.dict().encrypt_metadata && !plain.encrypts_metadata(), "and the metadata stays plain");

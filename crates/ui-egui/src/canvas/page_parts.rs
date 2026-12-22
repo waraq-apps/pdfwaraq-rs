@@ -3,15 +3,15 @@
 //! hit priority ranks them against each other and the press machine holds each press to its release. The tool host
 //! shown after it takes every press no part took.
 
-use craft::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Input, Intent, Metrics, MoveMods, NavMove, PartKey, PartRef, PressPhase, Sense};
-use craft::keymap::{Chord, Key, Mods};
-use craft::ui::contract::{
+use waraq::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Input, Intent, Metrics, MoveMods, NavMove, PartKey, PartRef, PressPhase, Sense};
+use waraq::keymap::{Chord, Key, Mods};
+use waraq::ui::contract::{
     Common, Component, Cx, Focus as _, MeasureCx, NoValue, Outcome, PartsCx, Pointer as _, Props as _, Role, TooltipAt, TooltipSpec, TooltipWhen,
 };
-use craft::ui::runtime::commands::FireSource;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::focus::KeyUse;
-use craft::ui::style::{ComponentStyle, StyleCx};
+use waraq::ui::runtime::commands::FireSource;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::focus::KeyUse;
+use waraq::ui::style::{ComponentStyle, StyleCx};
 use egui::{Rect, Response, Vec2};
 
 /// What a part on the pages is: the page module that offered it reads its own presses by it. Each variant names its

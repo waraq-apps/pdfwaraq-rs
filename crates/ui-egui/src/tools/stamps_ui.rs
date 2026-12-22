@@ -5,34 +5,34 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use craft::behavior::{CancelReason, Cursor, CursorIcon, DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::host::{PickRequest, Picked};
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::Menu;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::pickers::ComboBox;
-use craft::ui::primitives::Draw;
-use craft::ui::sections::Section;
-use craft::ui::text::TextField;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::host::{PickRequest, Picked};
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::Menu;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::pickers::ComboBox;
+use waraq::ui::primitives::Draw;
+use waraq::ui::sections::Section;
+use waraq::ui::text::TextField;
 use egui::Pos2;
-use pdfcraft_engine::{Edit, MarkFile, NewAnnotation, Shape, StampGroup, StampKind, Style};
+use pdfwaraq_engine::{Edit, MarkFile, NewAnnotation, Shape, StampGroup, StampKind, Style};
 use serde::{Deserialize, Serialize};
 
 use crate::comments::PageMap;
 
-use crate::{PdfCraftApp, QuickTool};
+use crate::{PdfWaraqApp, QuickTool};
 
 /// Stamp files larger than this aren't kept in the library (it lives in the app's settings).
 pub const MAX_STAMP_BYTES: usize = 4 << 20;
 
-fn source_problem_notice(problem: &pdfcraft_engine::SourceProblem) -> String {
+fn source_problem_notice(problem: &pdfwaraq_engine::SourceProblem) -> String {
     match problem {
-        pdfcraft_engine::SourceProblem::Password | pdfcraft_engine::SourceProblem::WrongPassword => tl!("Password-protected").to_string(),
-        pdfcraft_engine::SourceProblem::NotPermitted => tl!("Its security settings don't allow copying pages").to_string(),
-        pdfcraft_engine::SourceProblem::Unreadable(reason) => crate::i18n::fmt(tl!("Can't be read: {e}"), &[("e", reason)]),
+        pdfwaraq_engine::SourceProblem::Password | pdfwaraq_engine::SourceProblem::WrongPassword => tl!("Password-protected").to_string(),
+        pdfwaraq_engine::SourceProblem::NotPermitted => tl!("Its security settings don't allow copying pages").to_string(),
+        pdfwaraq_engine::SourceProblem::Unreadable(reason) => crate::i18n::fmt(tl!("Can't be read: {e}"), &[("e", reason)]),
     }
 }
 
@@ -233,7 +233,7 @@ fn create_params(file: &str, categories: &[String]) -> Vec<Param> {
         Param::new(DYNAMIC, tl!("Add a line filled in when the stamp is placed"), ParamKind::bool(false)),
         Param::custom(LINE, tl!("Line"), |ui, fields, _| {
             let mut value = fields.text(LINE).unwrap_or_default().to_owned();
-            let shown = TextField::new(tl!("Line"), Bind::bound(&mut value)).limit(pdfcraft_engine::MAX_STAMP_LINE).show(ui);
+            let shown = TextField::new(tl!("Line"), Bind::bound(&mut value)).limit(pdfwaraq_engine::MAX_STAMP_LINE).show(ui);
             fields.set(LINE, value);
             shown.response
         })
@@ -296,7 +296,7 @@ impl DisplayOrder<PaletteKey> for PaletteRows {
 impl ItemSource<PaletteKey> for PaletteRows {}
 
 /// The Custom stamps section of the stamps palette.
-pub(crate) fn palette_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn palette_section(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let rows = PaletteRows::of(&app.custom_stamps);
     let mut selection = match app.quick_tool {
         QuickTool::CustomStamp(i) => Selection::single(PaletteKey::Stamp(i)),
@@ -342,12 +342,12 @@ pub(crate) fn palette_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         app.custom_stamps.remove(i);
         app.quick_tool = QuickTool::Select;
     }
-    if craft::ui::buttons::Button::new(tl!("Create custom stamp…")).tooltip(tl!("From a PDF page or an image")).show(ui).clicked() {
+    if waraq::ui::buttons::Button::new(tl!("Create custom stamp…")).tooltip(tl!("From a PDF page or an image")).show(ui).clicked() {
         app.pick_stamp_file();
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Create ▸ choose a PDF or an image for a new custom stamp.
     pub(crate) fn pick_stamp_file(&mut self) {
         let request = PickRequest::open("stamp")
@@ -380,7 +380,7 @@ impl PdfCraftApp {
             return;
         }
         let bytes = Arc::new(bytes);
-        if let Err(reason) = pdfcraft_engine::mark_source_check(&bytes) {
+        if let Err(reason) = pdfwaraq_engine::mark_source_check(&bytes) {
             let reason = source_problem_notice(&reason);
             self.notify_fmt("Couldn't use {file}: {reason}", &[("file", &file), ("reason", &reason)]);
             return;

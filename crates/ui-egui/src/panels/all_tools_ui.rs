@@ -4,21 +4,21 @@
 
 use std::hash::{Hash, Hasher};
 
-use craft::behavior::{IconId, Selection};
-use craft::i18n::matcher::Matcher;
-use craft::keymap::CommandRef;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::focus::FocusRequest;
-use craft::ui::sections::{HeaderCommand, Panel};
-use craft::ui::style::DataColor;
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{BadgeKind, BadgeSlot, Tile, TileBadge, TileGrid, TileGroup};
+use waraq::behavior::{IconId, Selection};
+use waraq::i18n::matcher::Matcher;
+use waraq::keymap::CommandRef;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::focus::FocusRequest;
+use waraq::ui::sections::{HeaderCommand, Panel};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{BadgeKind, BadgeSlot, Tile, TileBadge, TileGrid, TileGroup};
 use egui::Color32;
-use pdfcraft_engine::catalog::{self, Availability, TOOL_CATEGORIES, ToolGroup};
+use pdfwaraq_engine::catalog::{self, Availability, TOOL_CATEGORIES, ToolGroup};
 
 use super::tools::Rows;
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// Item names a tile lists when the search found the tool by them.
 const MATCHES_SHOWN: usize = 2;
@@ -33,7 +33,7 @@ fn matches(matcher: &Matcher, group: &ToolGroup) -> Option<Vec<&'static str>> {
         return Some(Vec::new());
     }
     let action_hit = |id: &&str| {
-        pdfcraft_engine::commands::command(id)
+        pdfwaraq_engine::commands::command(id)
             .is_some_and(|spec| matcher.score(spec.label).is_some() || matcher.score(&crate::i18n::menu_label(spec.id, spec.label)).is_some())
     };
     let items: Vec<_> =
@@ -72,7 +72,7 @@ fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
     }
     match g.badge {
         Some(b) => {
-            tile.badge(TileBadge::new(BadgeSlot::EndTop, BadgeKind::Text(tl!(b).to_owned().into()), craft::theme::variant::Tone::Accent, None))
+            tile.badge(TileBadge::new(BadgeSlot::EndTop, BadgeKind::Text(tl!(b).to_owned().into()), waraq::theme::variant::Tone::Accent, None))
         }
         None => tile,
     }
@@ -80,7 +80,7 @@ fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
 
 /// Draw the view over the workspace: the title with Collapse, the search field, and each
 /// category's tiles that match the search. Choosing a tile opens that tool's panel.
-pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let mut chosen = None;
     let mut escape = false;
     Panel::new(tl!("All tools").to_owned())
@@ -92,7 +92,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 .request_focus(FocusRequest::WhenNone)
                 .show(ui);
             let query = app.all_tools_query.trim().to_owned();
-            let matcher = Matcher::new(&craft::i18n::Folder::new(crate::i18n::current().code()), &query);
+            let matcher = Matcher::new(&waraq::i18n::Folder::new(crate::i18n::current().code()), &query);
 
             let mut shown: Vec<(&'static ToolGroup, Vec<&'static str>)> = Vec::new();
             let mut spans = Vec::new();
@@ -143,7 +143,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::i18n::Folder;
+    use waraq::i18n::Folder;
 
     fn group(id: &str) -> &'static ToolGroup {
         catalog::group(id).expect("catalogue group")

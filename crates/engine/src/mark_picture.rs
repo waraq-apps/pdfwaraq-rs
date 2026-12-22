@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use pdfcraft_cos::Object;
-use pdfcraft_render::{PageRenderer, Pixels, RenderConfig, RenderRequest, RenderedPage, effective_scale};
+use pdfwaraq_cos::Object;
+use pdfwaraq_render::{PageRenderer, Pixels, RenderConfig, RenderRequest, RenderedPage, effective_scale};
 
 use crate::{MarkFile, guard, mark_source};
 
@@ -20,7 +20,7 @@ const SHEET: f64 = 1000.0;
 #[derive(Clone, Debug, PartialEq)]
 pub struct MarkPicture {
     /// The picture's size in points, which a watermark or background fits to the page at its
-    /// scale (`picture` in `pdfcraft-edit`).
+    /// scale (`picture` in `pdfwaraq-edit`).
     pub size: (f64, f64),
     /// The raster's size in pixels.
     pub width: u32,
@@ -40,7 +40,7 @@ pub fn mark_picture(f: &MarkFile, max_side: u32) -> Result<MarkPicture, String> 
 fn render(f: &MarkFile, max_side: u32) -> Result<MarkPicture, String> {
     // Two pages of the picture's shape: the picture alone, on the renderer's white paper, and
     // the picture over black. Between them they give its transparency.
-    let mut doc = pdfcraft_create::blank(SHEET, SHEET, 2).map_err(|e| e.to_string())?;
+    let mut doc = pdfwaraq_create::blank(SHEET, SHEET, 2).map_err(|e| e.to_string())?;
     let src = mark_source(&mut doc, f).map_err(|e| e.to_string())?;
     let (w, h) = src.size;
     if !(w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0) {
@@ -49,14 +49,14 @@ fn render(f: &MarkFile, max_side: u32) -> Result<MarkPicture, String> {
     let k = SHEET / w.max(h);
     let (pw, ph) = ((w * k).max(1.0), (h * k).max(1.0));
     let media = Object::Array(vec![0.into(), 0.into(), Object::Real(pw), Object::Real(ph)]);
-    for page in pdfcraft_model::pages(&doc) {
+    for page in pdfwaraq_model::pages(&doc) {
         doc.update_dict(page.obj, |d| d.set(b"MediaBox".to_vec(), media.clone())).map_err(|e| e.to_string())?;
     }
-    let black = pdfcraft_edit::Background { color: [0.0; 3], opacity: 1.0, source: None, scale: 1.0, replace_backdrop: false };
-    pdfcraft_edit::add_background(&mut doc, &[1], &black, false).map_err(|e| e.to_string())?;
-    let whole = pdfcraft_edit::Watermark { source: Some(src), scale: 1.0, opacity: 1.0, rotation: 0.0, ..Default::default() };
-    pdfcraft_edit::add_watermark(&mut doc, &[0, 1], &whole, false).map_err(|e| e.to_string())?;
-    let bytes = Arc::new(pdfcraft_cos::write_full(&doc, &pdfcraft_cos::SaveOptions::default()).map_err(|e| e.to_string())?);
+    let black = pdfwaraq_edit::Background { color: [0.0; 3], opacity: 1.0, source: None, scale: 1.0, replace_backdrop: false };
+    pdfwaraq_edit::add_background(&mut doc, &[1], &black, false).map_err(|e| e.to_string())?;
+    let whole = pdfwaraq_edit::Watermark { source: Some(src), scale: 1.0, opacity: 1.0, rotation: 0.0, ..Default::default() };
+    pdfwaraq_edit::add_watermark(&mut doc, &[0, 1], &whole, false).map_err(|e| e.to_string())?;
+    let bytes = Arc::new(pdfwaraq_cos::write_full(&doc, &pdfwaraq_cos::SaveOptions::default()).map_err(|e| e.to_string())?);
 
     let side = max_side.clamp(1, MAX_MARK_PICTURE_SIDE) as f32;
     let scale = effective_scale(pw as f32, ph as f32, side / pw.max(ph) as f32);
@@ -98,8 +98,8 @@ mod tests {
 
     fn png(w: u32, h: u32, px: impl Fn(u32, u32) -> [u8; 4]) -> Vec<u8> {
         let data: Vec<u8> = (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).flat_map(|(x, y)| px(x, y)).collect();
-        let img = craft_image_codecs::Image::from_u8(w, h, craft_image_codecs::ChannelLayout::Rgba, data).unwrap();
-        craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &Default::default()).unwrap()
+        let img = waraq_image_codecs::Image::from_u8(w, h, waraq_image_codecs::ChannelLayout::Rgba, data).unwrap();
+        waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &Default::default()).unwrap()
     }
 
     fn file(name: &str, bytes: Vec<u8>, page: usize) -> MarkFile {

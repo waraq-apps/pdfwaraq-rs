@@ -1,12 +1,12 @@
 //! Page Properties ▸ Tab Order for the pages the dialog opened on: Use Row Order, Use Column Order, Use Document
 //! Structure and Unspecified, as a hosted dialog with one radio row.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogResult, dialog_id};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use pdfcraft_engine::{Edit, TabOrder};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogResult, dialog_id};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use pdfwaraq_engine::{Edit, TabOrder};
 
-use crate::{PagePropsDraft, PdfCraftApp};
+use crate::{PagePropsDraft, PdfWaraqApp};
 
 /// The dialog's key: its remembered values and its result are found by it.
 const KEY: &str = "page-props";
@@ -28,7 +28,7 @@ fn order_of(id: &str) -> Option<TabOrder> {
     [TabOrder::Row, TabOrder::Column, TabOrder::Structure, TabOrder::Annotations].into_iter().find(|o| order_id(*o) == id)
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Page Properties for the pages and document `draft` names; a newer open replaces the old.
     pub(crate) fn open_page_props(&mut self, ctx: &egui::Context, draft: PagePropsDraft) {
         let options = vec![

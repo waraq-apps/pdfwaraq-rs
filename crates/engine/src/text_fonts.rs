@@ -12,21 +12,21 @@ pub struct FontFile {
 /// lists them, and in the suite's font store; discovery is performed only on request.
 pub fn discover_installed() -> Vec<FontFile> {
     let host_data = std::env::var_os("HOST_XDG_DATA_HOME").map(PathBuf::from);
-    let (dirs, store) = directories_in(&craft_font_catalog::FontEnv::from_process(), host_data);
+    let (dirs, store) = directories_in(&waraq_font_catalog::FontEnv::from_process(), host_data);
     discover_with_store(&dirs, store.as_slice(), DEFAULT_BUDGET)
 }
 
 /// The platform's font folders and, apart from them, the suite's font store for a described
 /// environment. `host_data` is `HOST_XDG_DATA_HOME`.
-fn directories_in(env: &craft_font_catalog::FontEnv, host_data: Option<PathBuf>) -> (Vec<PathBuf>, Option<PathBuf>) {
-    let mut dirs = craft_font_catalog::font_dirs(env);
+fn directories_in(env: &waraq_font_catalog::FontEnv, host_data: Option<PathBuf>) -> (Vec<PathBuf>, Option<PathBuf>) {
+    let mut dirs = waraq_font_catalog::font_dirs(env);
     let mut store_env = env.clone();
     if env.flatpak && env.font_store.is_none() {
         // In a Flatpak `XDG_DATA_HOME` is the sandbox's private folder; the store the suite shares
         // is the host's, mounted at the host data path.
         store_env.xdg_data_home = host_data.filter(|p| p.is_absolute()).or_else(|| env.home.as_ref().map(|h| h.join(".local/share")));
     }
-    let store = craft_font_catalog::font_store_dir(&store_env);
+    let store = waraq_font_catalog::font_store_dir(&store_env);
     dirs.retain(|dir| Some(dir) != store.as_ref());
     (dirs, store)
 }
@@ -94,10 +94,10 @@ fn scan(roots: &[PathBuf], mut budget: u64, seen_face_content: &mut std::collect
             if read.is_err() || bytes.len() != meta.len() as usize {
                 continue;
             }
-            if pdfcraft_fonts::embedding::validate_document_input(&bytes).is_err() {
+            if pdfwaraq_fonts::embedding::validate_document_input(&bytes).is_err() {
                 continue;
             }
-            if let Ok((family, face)) = pdfcraft_fonts::embedding::names(&bytes) {
+            if let Ok((family, face)) = pdfwaraq_fonts::embedding::names(&bytes) {
                 let key = font_content_key(&bytes);
                 if seen_face_content.insert((face.clone(), key)) {
                     budget = budget.saturating_sub(meta.len());
@@ -124,21 +124,21 @@ mod tests {
 
     #[test]
     fn the_font_store_is_listed_and_in_a_flatpak_it_is_the_hosts() {
-        use craft_font_catalog::{FontEnv, Os};
-        let root = std::env::temp_dir().join(format!("pdfcraft-font-store-dirs-{}", std::process::id()));
+        use waraq_font_catalog::{FontEnv, Os};
+        let root = std::env::temp_dir().join(format!("pdfwaraq-font-store-dirs-{}", std::process::id()));
         let home = root.join("home");
-        let private = home.join(".var/app/ai.storyteller.pdfcraft/data");
+        let private = home.join(".var/app/com.waraqapps.pdfwaraq/data");
         let env = FontEnv { os: Os::Unix, root: root.clone(), home: Some(home.clone()), xdg_data_home: Some(private.clone()), ..FontEnv::default() };
         let store = |env: &FontEnv, host: Option<PathBuf>| directories_in(env, host).1;
-        assert_eq!(store(&env, None), Some(private.join("craft-fonts")));
+        assert_eq!(store(&env, None), Some(private.join("waraq-fonts")));
 
         let flatpak = FontEnv { flatpak: true, ..env.clone() };
-        assert_eq!(store(&flatpak, None), Some(home.join(".local/share/craft-fonts")));
-        assert!(!directories_in(&flatpak, None).0.contains(&private.join("craft-fonts")));
+        assert_eq!(store(&flatpak, None), Some(home.join(".local/share/waraq-fonts")));
+        assert!(!directories_in(&flatpak, None).0.contains(&private.join("waraq-fonts")));
         let host = root.join("host-data");
-        assert_eq!(store(&flatpak, Some(host.clone())), Some(host.join("craft-fonts")));
-        assert!(!directories_in(&flatpak, Some(host.clone())).0.contains(&private.join("craft-fonts")));
-        assert_eq!(store(&flatpak, Some(PathBuf::from("relative"))), Some(home.join(".local/share/craft-fonts")));
+        assert_eq!(store(&flatpak, Some(host.clone())), Some(host.join("waraq-fonts")));
+        assert!(!directories_in(&flatpak, Some(host.clone())).0.contains(&private.join("waraq-fonts")));
+        assert_eq!(store(&flatpak, Some(PathBuf::from("relative"))), Some(home.join(".local/share/waraq-fonts")));
 
         let pinned = root.join("pinned");
         let pinned_env = FontEnv { font_store: Some(pinned.clone()), ..flatpak };
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn the_font_store_has_its_own_limits_and_shares_deduplication() {
-        let root = std::env::temp_dir().join(format!("pdfcraft-font-store-limits-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("pdfwaraq-font-store-limits-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let system = root.join("system");
         let store = root.join("store");
@@ -172,7 +172,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_linked_font_root_is_scanned_but_descendant_links_are_not() {
-        let root = std::env::temp_dir().join(format!("pdfcraft-font-links-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("pdfwaraq-font-links-{}", std::process::id()));
         let real = root.join("real");
         std::fs::create_dir_all(&real).unwrap();
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/Inter-Regular.ttf");
@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn discovery_keeps_all_valid_faces_within_its_scan_budget() {
-        let root = std::env::temp_dir().join(format!("pdfcraft-font-count-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("pdfwaraq-font-count-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/Inter-Regular.ttf");
         let bytes = std::fs::read(source).unwrap();
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn test_discover_deduplicates_non_adjacent_same_content() {
-        let root = std::env::temp_dir().join(format!("pdfcraft-font-dedup-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("pdfwaraq-font-dedup-test-{}", std::process::id()));
         let dir_a = root.join("a");
         let dir_b = root.join("b");
         let dir_c = root.join("c");
@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn rejected_fonts_do_not_spend_the_budget_and_the_order_is_deterministic() {
-        let root = std::env::temp_dir().join(format!("pdfcraft-font-budget-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("pdfwaraq-font-budget-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
 

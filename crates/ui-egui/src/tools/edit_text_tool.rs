@@ -1,13 +1,13 @@
 //! The Edit text tool on the canvas background: an area selection of the page's objects, and the keys of
 //! what is selected (arrows move it, Delete removes it, Escape lets go).
 
-use craft::behavior::press::PressState;
-use craft::behavior::{CancelReason, Cursor, CursorIcon};
-use craft::pages::ui::PlacedPage;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::primitives::Draw;
-use pdfcraft_engine::Document;
-use pdfcraft_render::DocInfo;
+use waraq::behavior::press::PressState;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon};
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::primitives::Draw;
+use pdfwaraq_engine::Document;
+use pdfwaraq_render::DocInfo;
 
 use crate::canvas::{PageGeometry, PageSession};
 use crate::object_ui;
@@ -63,7 +63,7 @@ impl<'a> EditTextTool<'a> {
     }
 
     /// Queue `edit` for the app to apply, when there is one.
-    fn queue(&mut self, edit: Option<pdfcraft_engine::Edit>) {
+    fn queue(&mut self, edit: Option<pdfwaraq_engine::Edit>) {
         if edit.is_some() {
             self.session.pending_edit = edit;
         }

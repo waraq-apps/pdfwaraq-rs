@@ -1,2 +1,2 @@
-//! PDF standard security handler (`craft-pdf::crypt`).
-pub use craft_pdf::crypt::*;
+//! PDF standard security handler (`waraq-pdf::crypt`).
+pub use waraq_pdf::crypt::*;

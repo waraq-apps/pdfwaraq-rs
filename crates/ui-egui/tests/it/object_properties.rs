@@ -3,12 +3,12 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
+use pdfwaraq_ui_egui::{PdfWaraqApp, RightPanel};
 
 use crate::support::AppHarness as _;
 
 /// An 80 x 40 picture opened as a document, the Edit tool on it and the picture selected, the panel open.
-fn with_selected_picture() -> Harness<'static, PdfCraftApp> {
+fn with_selected_picture() -> Harness<'static, PdfWaraqApp> {
     let mut png = Vec::new();
     image::RgbImage::from_pixel(80, 40, image::Rgb([200, 40, 40])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     with_selected("picture.png", png)
@@ -16,7 +16,7 @@ fn with_selected_picture() -> Harness<'static, PdfCraftApp> {
 
 /// The file `name` holding `bytes` opened, the Edit tool on it, the picture at the page's centre
 /// selected and the panel open.
-fn with_selected(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn with_selected(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
@@ -41,7 +41,7 @@ fn with_selected(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfCraf
 }
 
 /// Types `text` into the number field named `label` and commits it with Enter.
-fn type_in(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+fn type_in(h: &mut Harness<'static, PdfWaraqApp>, label: &str, text: &str) {
     h.get_by_role_and_label(Role::SpinButton, label).focus();
     h.run_steps(2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -51,7 +51,7 @@ fn type_in(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
     h.run_steps(4);
 }
 
-fn rect(h: &Harness<'static, PdfCraftApp>) -> [f64; 4] {
+fn rect(h: &Harness<'static, PdfWaraqApp>) -> [f64; 4] {
     let id = h.state().views[0].id;
     h.state().session.get(id).unwrap().page_images(0)[0].rect
 }
@@ -60,7 +60,7 @@ fn rect(h: &Harness<'static, PdfCraftApp>) -> [f64; 4] {
 fn x_typed_in_the_panel_moves_the_image_and_undo_restores_it() {
     let mut h = with_selected_picture();
     let before = rect(&h);
-    h.state_mut().units = pdfcraft_ui_egui::units::Unit::Points;
+    h.state_mut().units = pdfwaraq_ui_egui::units::Unit::Points;
     h.run_steps(2);
     type_in(&mut h, "X", "100");
     let after = rect(&h);
@@ -87,7 +87,7 @@ fn opacity_typed_in_the_panel_is_one_undo_step() {
 #[test]
 fn a_locked_aspect_scales_the_height_with_the_width() {
     let mut h = with_selected_picture();
-    h.state_mut().units = pdfcraft_ui_egui::units::Unit::Points;
+    h.state_mut().units = pdfwaraq_ui_egui::units::Unit::Points;
     h.run_steps(2);
     let before = rect(&h);
     let (w, hh) = (before[2] - before[0], before[3] - before[1]);
@@ -176,9 +176,9 @@ fn an_opacity_that_cannot_be_read_gets_no_row() {
 }
 
 /// A 200 x 100 page with a 40 x 40 picture at its centre; the Edit tool on it, the picture selected, the panel open.
-fn with_small_selected_picture() -> Harness<'static, PdfCraftApp> {
+fn with_small_selected_picture() -> Harness<'static, PdfWaraqApp> {
     let mut h = with_selected("small.pdf", pdf_with_picture("q 40 0 0 40 80 30 cm /Im0 Do Q"));
-    h.state_mut().units = pdfcraft_ui_egui::units::Unit::Points;
+    h.state_mut().units = pdfwaraq_ui_egui::units::Unit::Points;
     h.run_steps(2);
     h
 }
@@ -211,11 +211,11 @@ fn the_panel_measures_the_frame_the_canvas_selects_of_a_cropped_picture() {
     let (w, hh) = (full[2] - full[0], full[3] - full[1]);
     let keep = [full[0] + w * 0.25, full[1] + hh * 0.25, full[0] + w * 0.75, full[1] + hh * 0.75];
     let ctx = h.ctx.clone();
-    h.state_mut().apply_edit(&ctx, pdfcraft_engine::Edit::EditPageImage { page: 0, index: 0, change: pdfcraft_engine::ImageEdit::Crop(keep) });
+    h.state_mut().apply_edit(&ctx, pdfwaraq_engine::Edit::EditPageImage { page: 0, index: 0, change: pdfwaraq_engine::ImageEdit::Crop(keep) });
     h.run_steps(4);
     type_in(&mut h, "X", "10");
     let img = h.state().session.get(id).unwrap().page_images(0).remove(0);
-    let frame = pdfcraft_ui_egui::canvas::image_selectable_bounds(&img);
+    let frame = pdfwaraq_ui_egui::canvas::image_selectable_bounds(&img);
     assert!((frame[0] - 10.0).abs() < 0.01, "the selected frame's left edge is the typed X: {frame:?}");
     assert!(((frame[2] - frame[0]) - w * 0.5).abs() < 0.01, "the frame keeps its size: {frame:?}");
 }
@@ -225,7 +225,7 @@ fn a_typed_value_commits_when_the_selection_moves_to_another_picture_as_the_fiel
     // Two pictures side by side: the first at the page's centre, selected; the second to its left.
     let content = "q 40 0 0 40 80 30 cm /Im0 Do Q q 40 0 0 40 20 30 cm /Im0 Do Q";
     let mut h = with_selected("two.pdf", pdf_with_picture(content));
-    h.state_mut().units = pdfcraft_ui_egui::units::Unit::Points;
+    h.state_mut().units = pdfwaraq_ui_egui::units::Unit::Points;
     h.run_steps(2);
     let id = h.state().views[0].id;
     let before = h.state().session.get(id).unwrap().page_images(0);
@@ -236,7 +236,7 @@ fn a_typed_value_commits_when_the_selection_moves_to_another_picture_as_the_fiel
     h.event(egui::Event::Text("120".into()));
     h.run_steps(1);
     // The click that ends the typing selects the second picture in the frame the field loses the keyboard.
-    h.state_mut().views[0].session.image_selection = Some(pdfcraft_ui_egui::ImageSelection::at(0, 1));
+    h.state_mut().views[0].session.image_selection = Some(pdfwaraq_ui_egui::ImageSelection::at(0, 1));
     let focused = h.ctx.memory(|m| m.focused()).expect("the field has the keyboard");
     h.ctx.memory_mut(|m| m.surrender_focus(focused));
     h.run_steps(5);

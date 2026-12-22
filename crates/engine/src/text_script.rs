@@ -546,10 +546,10 @@ mod tests {
             out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
         }
         out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
-        let doc = pdfcraft_cos::Document::open(std::sync::Arc::new(out)).unwrap();
-        let mut blocks = pdfcraft_edit::text::text_blocks(&doc, 0).unwrap();
+        let doc = pdfwaraq_cos::Document::open(std::sync::Arc::new(out)).unwrap();
+        let mut blocks = pdfwaraq_edit::text::text_blocks(&doc, 0).unwrap();
         assert_eq!(blocks.len(), 1, "one paragraph: {blocks:?}");
-        (blocks.remove(0), pdfcraft_edit::text::text_lines(&doc, 0).unwrap())
+        (blocks.remove(0), pdfwaraq_edit::text::text_lines(&doc, 0).unwrap())
     }
 
     fn bytes_of(text: &str, part: &str) -> Range<usize> {

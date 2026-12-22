@@ -1,6 +1,6 @@
-//! pdfcraft-render — page rasterization and document inspection.
+//! pdfwaraq-render — page rasterization and document inspection.
 //!
-//! **Bootstrap status (see ADR-0004):** rasterization uses the shared `craft-pdf` facade over `hayro`
+//! **Bootstrap status (see ADR-0004):** rasterization uses the shared `waraq-pdf` facade over `hayro`
 //! (hayro-interpret + vello_cpu). Inspection uses the lazy `cos` reader with a read-only lopdf
 //! object adapter and retains `lopdf` loading for compatibility repairs. The renderer and that
 //! adapter are replaced by `model` and the DisplayList design in M1–M2. The public API is what the engine and UI rely on, so

@@ -21,8 +21,8 @@
 //! JPEG 2000 ...); those that are not in the target already are counted in
 //! [`Converted::images_left`].
 
-use pdfcraft_content::{Op, parse, serialize_ops};
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, Stream};
+use pdfwaraq_content::{Op, parse, serialize_ops};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, Stream};
 use std::collections::{HashMap, HashSet};
 
 use crate::colour::{Space, rgb, space_of};
@@ -516,7 +516,7 @@ pub fn convert_colours(
 
 #[cfg(test)]
 mod tests {
-    use pdfcraft_cos::{Dict, Document, Object, Stream};
+    use pdfwaraq_cos::{Dict, Document, Object, Stream};
 
     use super::{ColourTarget, ConvertColours, State, device_cmyk, rewrite};
 

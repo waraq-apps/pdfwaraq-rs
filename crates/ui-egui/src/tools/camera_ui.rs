@@ -2,32 +2,32 @@
 //! a photographed document; Enhance page straightens what they enclose
 //! (`Session::enhance_camera_page`, one undoable step).
 
-// PLAN: `craft-draw`, `craft-pages` and `craft-behavior` must be dependencies of pdfcraft-ui-egui (Cargo.toml is not in this set's files).
-use craft::behavior::kurbo::{Point, Rect as DocRect};
-use craft::behavior::overlay::Align;
-use craft::behavior::{CancelReason, Cursor, CursorIcon, IconId, PressState};
-use craft::draw::ui::PerspectiveCropQuad;
-use craft::pages::ui::view::{PageBody, PlacedPage};
-use craft::ui::display::Text;
-use craft_ui::buttons::{Button, IconButton};
-use craft_ui::canvas::{CanvasTool, CropShield, ToolAction, ToolContext, ToolPath, ToolPointer};
-use craft_ui::canvas_controls::TaskBar;
-use craft_ui::choice::Segmented;
-use craft_ui::contract::{Bind, Entry, Props as _, Show as _, clicked};
-use craft_ui::primitives::Draw;
-use craft_ui::style::Variant;
-use craft_ui::value_drag::Slider;
+// PLAN: `waraq-draw`, `waraq-pages` and `waraq-behavior` must be dependencies of pdfwaraq-ui-egui (Cargo.toml is not in this set's files).
+use waraq::behavior::kurbo::{Point, Rect as DocRect};
+use waraq::behavior::overlay::Align;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, IconId, PressState};
+use waraq::draw::ui::PerspectiveCropQuad;
+use waraq::pages::ui::view::{PageBody, PlacedPage};
+use waraq::ui::display::Text;
+use waraq_ui::buttons::{Button, IconButton};
+use waraq_ui::canvas::{CanvasTool, CropShield, ToolAction, ToolContext, ToolPath, ToolPointer};
+use waraq_ui::canvas_controls::TaskBar;
+use waraq_ui::choice::Segmented;
+use waraq_ui::contract::{Bind, Entry, Props as _, Show as _, clicked};
+use waraq_ui::primitives::Draw;
+use waraq_ui::style::Variant;
+use waraq_ui::value_drag::Slider;
 use egui::Ui;
 
 use crate::canvas::{PageSession, ViewAction};
-pub use pdfcraft_engine::camera_clean::Look;
+pub use pdfwaraq_engine::camera_clean::Look;
 
 /// How far in from the page's edges the corners start, as a share of its size.
 const INSET: f32 = 0.05;
 /// How strongly the area outside the quadrilateral is greyed, in percent: production's page reads mid grey there.
 const SHIELD_OPACITY: f32 = 43.0;
 /// The slider's top.
-pub const MAX_LEVEL: u8 = pdfcraft_engine::camera_clean::MAX_LEVEL;
+pub const MAX_LEVEL: u8 = pdfwaraq_engine::camera_clean::MAX_LEVEL;
 
 /// The quadrilateral being placed: its page and its corners in view space (points, y down).
 #[derive(Clone, Copy, Debug, PartialEq)]

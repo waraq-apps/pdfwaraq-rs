@@ -1,6 +1,6 @@
 //! Office documents (Word, Excel, PowerPoint, OpenDocument, RTF) to PDF through an installed
 //! LibreOffice, run as a separate process: the "LibreOffice sidecar" of
-//! `docs/file-format-parity.md`. PdfCraft never parses these formats itself.
+//! `docs/file-format-parity.md`. PDFWaraq never parses these formats itself.
 //!
 //! Detection ([`is_office`]) is pure and works everywhere. Conversion ([`office_to_pdf`]) runs
 //! only on desktop builds: each run gets its own temporary folder and a fresh LibreOffice
@@ -51,7 +51,7 @@ pub fn office_to_pdf(name: &str, _bytes: &[u8]) -> Result<Vec<u8>, CreateError> 
 /// Convert the Office document `bytes` named `name` to PDF bytes with LibreOffice.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn office_to_pdf(name: &str, bytes: &[u8]) -> Result<Vec<u8>, CreateError> {
-    native::check_override(name, std::env::var_os("PDFCRAFT_SOFFICE").as_deref())?;
+    native::check_override(name, std::env::var_os("PDFWARAQ_SOFFICE").as_deref())?;
     let program = native::libreoffice().ok_or_else(|| {
         CreateError::Office(format!(
             "{name}: opening Word, Excel and PowerPoint files needs LibreOffice, which isn't installed (get it free from libreoffice.org)"
@@ -60,9 +60,9 @@ pub fn office_to_pdf(name: &str, bytes: &[u8]) -> Result<Vec<u8>, CreateError> {
     native::convert_with(&program, name, bytes, TIMEOUT)
 }
 
-/// Where LibreOffice is installed, if it is: `PDFCRAFT_SOFFICE`, then the `PATH`, then the
-/// usual install folders. A `PDFCRAFT_SOFFICE` or `PATH` entry that isn't a full path is skipped
-/// here without an error; only [`office_to_pdf`] reports a `PDFCRAFT_SOFFICE` that isn't a full
+/// Where LibreOffice is installed, if it is: `PDFWARAQ_SOFFICE`, then the `PATH`, then the
+/// usual install folders. A `PDFWARAQ_SOFFICE` or `PATH` entry that isn't a full path is skipped
+/// here without an error; only [`office_to_pdf`] reports a `PDFWARAQ_SOFFICE` that isn't a full
 /// path as an error.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn libreoffice() -> Option<std::path::PathBuf> {
@@ -86,7 +86,7 @@ mod native {
 
     pub(super) fn libreoffice() -> Option<PathBuf> {
         let defaults = default_locations(&|key| std::env::var_os(key));
-        candidates(std::env::var_os("PDFCRAFT_SOFFICE"), std::env::var_os("PATH"), defaults).into_iter().find(|p| p.is_file())
+        candidates(std::env::var_os("PDFWARAQ_SOFFICE"), std::env::var_os("PATH"), defaults).into_iter().find(|p| p.is_file())
     }
 
     /// A full path to soffice on this platform, for the advice in [`check_override`]'s error.
@@ -97,16 +97,16 @@ mod native {
     #[cfg(not(any(windows, target_os = "macos")))]
     pub(super) const EXAMPLE: &str = "/usr/bin/soffice";
 
-    /// Refuse a `PDFCRAFT_SOFFICE` that isn't a full path with an error that says what to fix,
+    /// Refuse a `PDFWARAQ_SOFFICE` that isn't a full path with an error that says what to fix,
     /// rather than skipping it and reporting that LibreOffice is missing. That covers a relative
     /// path, a Windows path from the root folder without its drive (`\Program Files\…`), and a
     /// value with quotes around it, which the environment keeps as part of the path. (A relative
     /// `PATH` entry is still skipped silently: it is common and not something the user set for
-    /// PdfCraft.)
+    /// PDFWaraq.)
     pub(super) fn check_override(name: &str, override_path: Option<&std::ffi::OsStr>) -> Result<(), CreateError> {
         match override_path {
             Some(p) if !p.is_empty() && !Path::new(p).is_absolute() => Err(CreateError::Office(format!(
-                "{name}: PDFCRAFT_SOFFICE is \"{}\", which isn't a full path. Set it to the full path of soffice, from the {} and without quotes, such as {EXAMPLE}",
+                "{name}: PDFWARAQ_SOFFICE is \"{}\", which isn't a full path. Set it to the full path of soffice, from the {} and without quotes, such as {EXAMPLE}",
                 p.to_string_lossy(),
                 if cfg!(windows) { "drive letter" } else { "root folder (/)" },
             ))),
@@ -207,7 +207,7 @@ mod native {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
             let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
-            let dir = std::path::absolute(base.join(format!("pdfcraft-office-{}-{n}-{nanos}", std::process::id())))?;
+            let dir = std::path::absolute(base.join(format!("pdfwaraq-office-{}-{n}-{nanos}", std::process::id())))?;
             // Not recursive: a folder that already exists is not ours. Owner-only on Unix, where the
             // temporary folder is shared: the document and its PDF are not for other users.
             #[cfg_attr(not(unix), allow(unused_mut))]
@@ -502,7 +502,7 @@ mod tests {
             let Err(crate::CreateError::Office(msg)) = check_override("a.docx", Some(OsStr::new("./soffice"))) else {
                 panic!("a relative override must be refused");
             };
-            assert!(msg.contains("PDFCRAFT_SOFFICE") && msg.contains("isn't a full path") && msg.contains(EXAMPLE), "{msg}");
+            assert!(msg.contains("PDFWARAQ_SOFFICE") && msg.contains("isn't a full path") && msg.contains(EXAMPLE), "{msg}");
             // A quoted value, as `setx` habits give, is told to drop the quotes.
             let quoted = format!("\"{EXAMPLE}\"");
             let Err(crate::CreateError::Office(msg)) = check_override("a.docx", Some(OsStr::new(&quoted))) else {
@@ -583,7 +583,7 @@ mod tests {
 
         #[test]
         fn a_missing_converter_is_an_error_not_a_crash() {
-            let missing = std::env::temp_dir().join("pdfcraft-no-such-soffice").join("soffice");
+            let missing = std::env::temp_dir().join("pdfwaraq-no-such-soffice").join("soffice");
             let error = convert_with(&missing, "Report.docx", DOCX_HEAD, Duration::from_secs(5)).unwrap_err();
             assert!(error.to_string().contains("couldn't start LibreOffice"), "{error}");
         }
@@ -652,7 +652,7 @@ mod tests {
         }
 
         /// Where the stand-ins below write their heartbeat.
-        const HEARTBEAT: &str = "PDFCRAFT_TEST_OFFICE_HEARTBEAT";
+        const HEARTBEAT: &str = "PDFWARAQ_TEST_OFFICE_HEARTBEAT";
 
         /// This test binary run as one of its own ignored tests, with the heartbeat file set.
         fn stand_in(test: &str, heartbeat: &Path) -> std::process::Command {
@@ -705,7 +705,7 @@ mod tests {
         }
 
         /// Where the stand-in below writes.
-        const FILL_DIR: &str = "PDFCRAFT_TEST_OFFICE_FILL_DIR";
+        const FILL_DIR: &str = "PDFWARAQ_TEST_OFFICE_FILL_DIR";
 
         /// A converter that writes without end is stopped as soon as its output passes the
         /// limit, not after it has run out its time.
@@ -745,7 +745,7 @@ mod tests {
 
         #[test]
         fn a_folder_that_cannot_be_read_counts_as_empty() {
-            assert_eq!(folder_size(&std::env::temp_dir().join("pdfcraft-no-such-folder")), 0);
+            assert_eq!(folder_size(&std::env::temp_dir().join("pdfwaraq-no-such-folder")), 0);
         }
 
         /// The temporary folder holds a confidential document and its PDF: on Unix only the owner
@@ -788,7 +788,7 @@ mod tests {
                 eprintln!("skipped: LibreOffice isn't installed");
                 return;
             };
-            let rtf = b"{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;}\\f0\\pard Hello from PdfCraft.\\par}";
+            let rtf = b"{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;}\\f0\\pard Hello from PDFWaraq.\\par}";
             let pdf = convert_with(&program, "hello.rtf", rtf, super::super::TIMEOUT).unwrap();
             assert!(pdf.starts_with(b"%PDF-"));
         }

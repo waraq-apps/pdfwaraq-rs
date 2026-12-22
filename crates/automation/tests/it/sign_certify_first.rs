@@ -1,7 +1,7 @@
 //! sign_document refuses to certify a document that already holds a signature (ISO 32000-2
 //! §12.8.1: at most one certification, and approval signatures follow it), and writes no file.
 
-use pdfcraft_automation::{Automation, Content, ToolError};
+use pdfwaraq_automation::{Automation, Content, ToolError};
 use serde_json::{Value, json};
 
 fn ok(a: &mut Automation, tool: &str, args: Value) -> Value {
@@ -35,7 +35,7 @@ fn page_pdf() -> Vec<u8> {
 
 #[test]
 fn sign_document_certifies_only_a_document_with_no_signature() {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-automation-certify-signed-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-automation-certify-signed-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("page.pdf"), page_pdf()).unwrap();

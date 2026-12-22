@@ -3,19 +3,19 @@
 //! edit, a drawn rectangle, a page to move the camera quadrilateral to) is read from it after the run
 //! ([`PageTool::finish`]) and applied to the session ([`ToolFinish::apply`]).
 
-use craft::behavior::press::PressState;
-use craft::behavior::{CancelReason, Cursor, PointerButton};
-use craft::host::{Host, Wake};
-use craft::keymap::Mods;
-use craft::pages::ui::{PageTextSource as _, PageTexts, PlacedPage, TextSelectState};
-use craft::review::SavedSignature;
-use craft::ui::canvas::{
+use waraq::behavior::press::PressState;
+use waraq::behavior::{CancelReason, Cursor, PointerButton};
+use waraq::host::{Host, Wake};
+use waraq::keymap::Mods;
+use waraq::pages::ui::{PageTextSource as _, PageTexts, PlacedPage, TextSelectState};
+use waraq::review::SavedSignature;
+use waraq::ui::canvas::{
     CanvasTool, HandTool, NavigationOptions, ToolAccess, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer, ToolRegion, ZoomTool,
 };
-use craft::ui::primitives::Draw;
+use waraq::ui::primitives::Draw;
 use egui::Pos2;
-use pdfcraft_engine::{Document, Edit, FormField};
-use pdfcraft_render::DocInfo;
+use pdfwaraq_engine::{Document, Edit, FormField};
+use pdfwaraq_render::DocInfo;
 
 use super::crop::{CropResult, CropTool};
 use super::page_parts::{Owner, PagePress};
@@ -75,7 +75,7 @@ pub(crate) struct PageToolCx<'a> {
     /// The page body's rect this pass, filled from the body each run as `pages` is.
     pub(crate) viewport: egui::Rect,
     /// The canvas view the pages are shown in this pass, filled from the body each run as `pages` is.
-    pub(crate) view: craft::behavior::CanvasView,
+    pub(crate) view: waraq::behavior::CanvasView,
     /// A pointer button is down this pass, filled from the body each run as `pages` is: a key waits for it to come
     /// up where the press held would then name another item.
     pub(crate) button_held: bool,
@@ -85,8 +85,8 @@ pub(crate) struct PageToolCx<'a> {
     /// then leaves Delete to the panel.
     pub(crate) over_pages_panel: bool,
     /// The style new text gets (Edit a PDF ▸ Format text).
-    pub(crate) text_style: &'a pdfcraft_engine::AddedText,
-    pub(crate) text_font_page: Option<(pdfcraft_engine::DocId, usize)>,
+    pub(crate) text_style: &'a pdfwaraq_engine::AddedText,
+    pub(crate) text_font_page: Option<(pdfwaraq_engine::DocId, usize)>,
     /// The document allows comments.
     pub(crate) allowed: bool,
     /// The document allows changes.
@@ -264,9 +264,9 @@ fn select_tool<'a>(
 fn caret_snap(
     tool: QuickTool,
     cx: &PageToolCx<'_>,
-    texts: &std::collections::HashMap<usize, std::sync::Arc<pdfcraft_render::PageText>>,
+    texts: &std::collections::HashMap<usize, std::sync::Arc<pdfwaraq_render::PageText>>,
     page: usize,
-) -> Option<impl Fn(craft::behavior::kurbo::Point) -> Option<(craft::behavior::kurbo::Point, f64)> + Send + 'static> {
+) -> Option<impl Fn(waraq::behavior::kurbo::Point) -> Option<(waraq::behavior::kurbo::Point, f64)> + Send + 'static> {
     if tool != QuickTool::Comment(comments::CommentTool::Caret) || !cx.rotation.is_multiple_of(360) {
         return None;
     }
@@ -274,9 +274,9 @@ fn caret_snap(
         return None;
     }
     let text = texts.get(&page)?.clone();
-    Some(move |at: craft::behavior::kurbo::Point| {
+    Some(move |at: waraq::behavior::kurbo::Point| {
         let ([x, y], side) = comments::caret_snap(&text, at.x as f32, at.y as f32)?;
-        Some((craft::behavior::kurbo::Point::new(f64::from(x), f64::from(y)), f64::from(side)))
+        Some((waraq::behavior::kurbo::Point::new(f64::from(x), f64::from(y)), f64::from(side)))
     })
 }
 
@@ -588,7 +588,7 @@ pub(crate) fn edit_text_press(
     }
     match press.owner {
         Owner::Objects { index } => {
-            if let craft::behavior::PressPhase::Release { start, pos, click: true, .. } = press.phase
+            if let waraq::behavior::PressPhase::Release { start, pos, click: true, .. } = press.phase
                 && start.clicks >= 2
                 && start.origin.distance(pos) <= 3.0
                 && let Some(target) = session.objects.target_at(index)
@@ -596,15 +596,15 @@ pub(crate) fn edit_text_press(
                 session.objects.clear();
                 let mut forwarded = *press;
                 return match target.kind {
-                    pdfcraft_engine::ObjectKind::Text => {
+                    pdfwaraq_engine::ObjectKind::Text => {
                         forwarded.owner = Owner::Paragraph { block: target.index };
                         crate::tools::edit_text_ui::paragraph_press(session, doc, &forwarded, geo)
                     }
-                    pdfcraft_engine::ObjectKind::Image => {
+                    pdfwaraq_engine::ObjectKind::Image => {
                         forwarded.owner = Owner::Picture { index: target.index };
                         crate::tools::edit_text_ui::picture_press(session, doc, &forwarded, geo)
                     }
-                    pdfcraft_engine::ObjectKind::Added => {
+                    pdfwaraq_engine::ObjectKind::Added => {
                         forwarded.owner = Owner::Added { index: target.index };
                         let edit_on_click = matches!(tool, QuickTool::AddText | QuickTool::EditText);
                         crate::tools::content_ui::added_press(session, doc, pages, &forwarded, edit_on_click)

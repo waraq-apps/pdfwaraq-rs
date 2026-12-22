@@ -1,19 +1,19 @@
-use craft::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
-use craft::ui::dialog::{HostedUnsavedChangesDialog, UnsavedChangesDialog};
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use craft::ui::shell::embed::CloseDecision;
-use pdfcraft_engine::DocId;
+use waraq::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
+use waraq::ui::dialog::{HostedUnsavedChangesDialog, UnsavedChangesDialog};
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use waraq::ui::shell::embed::CloseDecision;
+use pdfwaraq_engine::DocId;
 
-use super::PdfCraftApp;
+use super::PdfWaraqApp;
 use super::SaveTarget;
 
-/// Closes the root window once the app allows it; the close reaches [`PdfCraftApp::close_requested`].
+/// Closes the root window once the app allows it; the close reaches [`PdfWaraqApp::close_requested`].
 fn close_root_window(ctx: &egui::Context) {
     let _ = WindowHost::of(ctx).act(egui::ViewportId::ROOT, WindowAction::Close);
     ctx.request_repaint();
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Close a tab, asking first if it has unsaved changes. A document under OCR review stays
     /// open until the review is accepted or rejected.
     pub fn request_close_tab(&mut self, ctx: &egui::Context, index: usize) {
@@ -277,7 +277,7 @@ impl PdfCraftApp {
                 CloseScope::Quit => tl!("Save changes to “{name}” before quitting?"),
                 _ => tl!("Save changes to “{name}” before closing?"),
             };
-            // craft-libs now fixes the buttons' words, order and keys on every platform, so the app
+            // waraq-libs now fixes the buttons' words, order and keys on every platform, so the app
             // sets only the title and the message.
             dialog.title(crate::i18n::fmt(template, &[("name", &shown)])).message(tl!("Your changes will be lost if you don't save them."))
         };
@@ -381,20 +381,20 @@ impl PdfCraftApp {
 mod tests {
     use std::sync::Arc;
 
-    use craft::host::{AppInfo, Host, ManualJobs, ScriptedFiles};
-    use craft::ui::dialog::HostedUnsavedChangesDialog;
-    use craft::ui::shell::embed::CloseDecision;
+    use waraq::host::{AppInfo, Host, ManualJobs, ScriptedFiles};
+    use waraq::ui::dialog::HostedUnsavedChangesDialog;
+    use waraq::ui::shell::embed::CloseDecision;
 
-    use crate::PdfCraftApp;
+    use crate::PdfWaraqApp;
 
-    fn app() -> PdfCraftApp {
-        let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    fn app() -> PdfWaraqApp {
+        let info = AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
         let host = Host::builder(info).jobs(Arc::new(ManualJobs::new())).files(Arc::new(ScriptedFiles::new())).build();
-        let wake = craft::host::Wake::none();
-        let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
-        let (intake, _) = craft::platform::open::FileIntake::new(wake.clone());
-        let watch = craft::platform::watch::FileWatch::new(wake.clone());
-        PdfCraftApp::with_host(Arc::new(host), crate::AppServices::new(wake, clipboard, None, None, intake, watch))
+        let wake = waraq::host::Wake::none();
+        let clipboard = waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::SystemClipboard::new());
+        let (intake, _) = waraq::platform::open::FileIntake::new(wake.clone());
+        let watch = waraq::platform::watch::FileWatch::new(wake.clone());
+        PdfWaraqApp::with_host(Arc::new(host), crate::AppServices::new(wake, clipboard, None, None, intake, watch))
     }
 
     /// The window's close is held, and the quit question asked, while a document has unsaved
@@ -406,7 +406,7 @@ mod tests {
         app.open_bytes(&egui::Context::default(), "a.pdf", None, bytes.to_vec()).unwrap();
         assert_eq!(app.close_requested(&egui::Context::default()), CloseDecision::Close, "nothing to lose");
         assert!(!app.dialogs.is_open::<HostedUnsavedChangesDialog>());
-        assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+        assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
         assert_eq!(app.close_requested(&egui::Context::default()), CloseDecision::Hold, "unsaved changes hold the close");
         assert!(app.dialogs.is_open::<HostedUnsavedChangesDialog>(), "and the question is asked");
         assert_eq!(app.views.len(), 1);

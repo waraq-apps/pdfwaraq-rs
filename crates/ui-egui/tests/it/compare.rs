@@ -4,8 +4,8 @@
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_engine::Session;
-use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
+use pdfwaraq_engine::Session;
+use pdfwaraq_ui_egui::{PdfWaraqApp, RightPanel};
 
 #[test]
 fn compare_two_versions() {
@@ -44,9 +44,9 @@ fn compare_two_versions() {
     assert_eq!(h.state().views[old_i].session.compare_marks.len(), 2, "replaced words shaded on the old file too");
     assert!(h.state().views[old_i].session.flash.is_some(), "the old half jumped to the change");
     h.state_mut().views[i].view.zoom = 1.5;
-    h.state_mut().views[i].view.fit = craft::pages::Fit::None;
+    h.state_mut().views[i].view.fit = waraq::pages::Fit::None;
     h.run_steps(3);
-    assert_eq!((h.state().views[old_i].view.zoom, h.state().views[old_i].view.fit), (1.5, craft::pages::Fit::None), "the old half follows");
+    assert_eq!((h.state().views[old_i].view.zoom, h.state().views[old_i].view.fit), (1.5, waraq::pages::Fit::None), "the old half follows");
     h.get_by_label("New file only").click();
     h.run_steps(2);
     assert!(!h.state().compare.as_ref().unwrap().side_by_side);
@@ -64,7 +64,7 @@ fn compare_two_versions() {
 }
 
 /// Two versions compared side by side (old `v1.pdf` left, new `v2.pdf` right).
-fn side_by_side() -> Harness<'static, PdfCraftApp> {
+fn side_by_side() -> Harness<'static, PdfWaraqApp> {
     let s = Session::new();
     let v1 = s.create_from_text("t", "Delivery within five days. Returns accepted.").unwrap().to_vec();
     let v2 = s.create_from_text("t", "Delivery within three days. Returns accepted for a week.").unwrap().to_vec();
@@ -111,10 +111,10 @@ fn text_and_visual_versions() -> (Vec<u8>, Vec<u8>) {
     let v1 = s.create_from_text("t", "Delivery within five days. Returns accepted.").unwrap().to_vec();
     let text = s.create_from_text("t", "Delivery within three days. Returns accepted.").unwrap();
     let id = s.open("v2.pdf", None, text, None).unwrap();
-    let square = pdfcraft_engine::Shape::Rectangle { rect: [100.0, 80.0, 300.0, 200.0] };
-    let style = pdfcraft_engine::Style::default_for(&square);
-    let new = pdfcraft_engine::NewAnnotation { page: 0, shape: square, style, contents: String::new(), author: "Ada".into() };
-    s.apply(id, pdfcraft_engine::Edit::AddAnnotation(new)).unwrap();
+    let square = pdfwaraq_engine::Shape::Rectangle { rect: [100.0, 80.0, 300.0, 200.0] };
+    let style = pdfwaraq_engine::Style::default_for(&square);
+    let new = pdfwaraq_engine::NewAnnotation { page: 0, shape: square, style, contents: String::new(), author: "Ada".into() };
+    s.apply(id, pdfwaraq_engine::Edit::AddAnnotation(new)).unwrap();
     (v1, s.save_bytes(id).unwrap().to_vec())
 }
 
@@ -143,7 +143,7 @@ fn compare_filters_hide_text_or_visual_changes() {
     let old_i = h.state().views.iter().position(|v| v.id == h.state().compare.as_ref().unwrap().old).unwrap();
     // Visual differences are shaded orange (compare_ui::VISUAL), text changes in their kind's colour.
     let visual = egui::Color32::from_rgb(0xF0, 0x8C, 0x1A);
-    let kinds = |h: &Harness<'_, PdfCraftApp>, i: usize| {
+    let kinds = |h: &Harness<'_, PdfWaraqApp>, i: usize| {
         let marks = &h.state().views[i].session.compare_marks;
         (marks.iter().filter(|m| m.2 != visual).count(), marks.iter().filter(|m| m.2 == visual).count())
     };
@@ -261,7 +261,7 @@ fn export_to_word_html_and_rtf() {
     let doc = Session::new().create_from_text("t", "Exported words").unwrap().to_vec();
     for ext in ["docx", "pptx", "html", "rtf"] {
         // Each save is answered with the suggested name in the suggested folder.
-        let files = std::sync::Arc::new(craft::host::ScriptedFiles::new().saving_suggested());
+        let files = std::sync::Arc::new(waraq::host::ScriptedFiles::new().saving_suggested());
         let (app_files, doc) = (files.clone(), doc.clone());
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
             crate::support::install_runtime(&cc.egui_ctx);
@@ -294,7 +294,7 @@ fn two_page_versions() -> (Vec<u8>, Vec<u8>) {
 }
 
 /// Opens the two documents, runs Compare and returns the harness with the panel showing.
-fn compared(v1: Vec<u8>, v2: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn compared(v1: Vec<u8>, v2: Vec<u8>) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {

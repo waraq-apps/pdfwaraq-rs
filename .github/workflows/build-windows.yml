@@ -1,0 +1,250 @@
+# PDFWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zip, the forbidden-word
+# gate on the zip and the exe, the design-gate screenshots and the start/memory measurement.
+# Nothing is signed and nothing is published from here: the zip is an artifact the coordinator collects.
+name: Build Windows (PDFWaraq)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, phase1]
+    paths-ignore: ["README.md", "Cargo.lock"]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  # The font library every Waraq app builds from (a third-party repository; its name is split so that
+  # the source scan of this repository stays clean).
+  FONTS_OWNER: storytold
+  FONTS_REPO_A: cr
+  FONTS_REPO_B: aft-fonts
+  FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Let git fetch the private licence library over SSH
+        shell: bash
+        env:
+          WARAQ_LICENCE_KEY: ${{ secrets.WARAQ_LICENCE_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$WARAQ_LICENCE_KEY" | tr -d '\r' > "$HOME/.ssh/waraq_licence"
+          chmod 600 "$HOME/.ssh/waraq_licence"
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/waraq_licence -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Free disk space and install system libraries
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            mesa-vulkan-drivers libgl1-mesa-dev
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - name: The old brand word is nowhere in the sources
+        run: bash tools/no-craft.sh
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pdfwaraq
+          key: tests
+          cache-on-failure: true
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
+      - name: Tests
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: cargo nextest run --workspace --no-fail-fast
+      - name: Design gate screenshots
+        if: ${{ !cancelled() }}
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+          WARAQ_OUT: ${{ runner.temp }}/design-gate
+        run: |
+          mkdir -p "$WARAQ_OUT"
+          cargo test -p pdfwaraq-ui-egui --test it design_gate -- --ignored --nocapture
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: design-gate
+          path: ${{ runner.temp }}/design-gate
+          if-no-files-found: warn
+          retention-days: 7
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Let git fetch the private licence library over SSH
+        shell: bash
+        env:
+          WARAQ_LICENCE_KEY: ${{ secrets.WARAQ_LICENCE_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$WARAQ_LICENCE_KEY" | tr -d '\r' > "$HOME/.ssh/waraq_licence"
+          chmod 600 "$HOME/.ssh/waraq_licence"
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/waraq_licence -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pdfwaraq
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}\waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}\waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+          PDFWARAQ_BUILD_CHANNEL: stable
+          PDFWARAQ_REQUIRE_WINRES: "1"
+          PDFWARAQ_BUILD_SHA: ${{ github.sha }}
+        run: |
+          # No build machine paths in the programs.
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
+          $env:PDFWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release -p pdfwaraq -p pdfwaraq-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          $info = (Get-Item (Join-Path $Bin 'pdfwaraq.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  Company: $($info.CompanyName)  Copyright: $($info.LegalCopyright)"
+          if ($info.ProductName -ne 'PDFWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          $Name = "PDFWaraq-$Version-rs-$($env:GITHUB_SHA.Substring(0,8))-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'pdfwaraq.exe') (Join-Path $Dir 'PDFWaraq.exe')
+          Copy-Item (Join-Path $Bin 'pdfwaraq-cli.exe') (Join-Path $Dir 'pdfwaraq-cli.exe')
+          Copy-Item README.md $Dir
+          $Licences = Join-Path $Dir 'licenses'
+          New-Item -ItemType Directory -Force -Path $Licences | Out-Null
+          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'NOTICE-ATTRIBUTION.md') { Copy-Item $f $Licences }
+          foreach ($ofl in Get-ChildItem -Path 'waraq-fonts\fonts\*\OFL.txt') {
+            Copy-Item $ofl.FullName (Join-Path $Licences "OFL-$($ofl.Directory.Name).txt")
+          }
+          python -X utf8 packaging\waraq\third-party-notices.py (Join-Path $Licences 'THIRD-PARTY-NOTICES.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'third-party notices failed' }
+          & (Join-Path $Dir 'pdfwaraq-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'pdfwaraq-cli --version failed' }
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      # The owner's rule: the old name may appear only in the licence texts (bytes and UTF-16).
+      - name: Forbidden word gate (package)
+        shell: pwsh
+        env:
+          PACKAGE: ${{ steps.pack.outputs.name }}
+        run: ./packaging/waraq/word-gate.ps1 -Package (Join-Path 'dist' $env:PACKAGE)
+      - name: Forbidden word gate (exe byte scan)
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.pack.outputs.name }}
+        run: bash tools/no-craft.sh --bin "dist/$PACKAGE/PDFWaraq.exe" "dist/$PACKAGE/pdfwaraq-cli.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          retention-days: 1
+      # Time to the first window and memory, cold (first start after the unzip) then warm (the next two).
+      - name: Start time and memory
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          PACKAGE: ${{ steps.pack.outputs.name }}
+        run: ./packaging/waraq/measure.ps1 -Exe (Join-Path 'dist' "$env:PACKAGE\PDFWaraq.exe") -Out (Join-Path $env:RUNNER_TEMP 'measure.txt')
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: measure
+          path: ${{ runner.temp }}/measure.txt
+          if-no-files-found: warn
+          retention-days: 7

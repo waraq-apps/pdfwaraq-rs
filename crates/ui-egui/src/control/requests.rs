@@ -1,17 +1,17 @@
-use craft::automation::Reply;
-use craft::automation::files::pick_method;
-use craft::automation::screenshot::CaptureGeometry;
+use waraq::automation::Reply;
+use waraq::automation::files::pick_method;
+use waraq::automation::screenshot::CaptureGeometry;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::automation::window::window_method;
-use craft::ui::runtime::windows::WindowHost;
+use waraq::automation::window::window_method;
+use waraq::ui::runtime::windows::WindowHost;
 use egui::ViewportId;
 use serde_json::{Value, json};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// Validate and dispatch one of the app's own control methods (and the dock, window and pick tables),
 /// rejecting unknown methods and malformed parameters with actionable errors.
-pub(super) fn handle(app: &mut PdfCraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Reply {
+pub(super) fn handle(app: &mut PdfWaraqApp, ctx: &egui::Context, method: &str, p: &Value) -> Reply {
     let host = WindowHost::of(ctx);
     if let Some(result) = crate::side_panels::dock_method(app, method, p) {
         return Reply::from_result(result);

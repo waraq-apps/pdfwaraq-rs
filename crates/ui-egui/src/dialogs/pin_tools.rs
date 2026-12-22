@@ -2,21 +2,21 @@
 
 use std::cell::Cell;
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource};
-use craft::ui::buttons::ToggleButton;
-use craft::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{HueTarget, List, ListRow};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::DataColor;
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, IconId, ItemSource};
+use waraq::ui::buttons::ToggleButton;
+use waraq::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{HueTarget, List, ListRow};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::TextField;
 use egui::{Color32, Ui};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// One tool group as the dialog lists it.
 struct Row {
@@ -52,7 +52,7 @@ impl DisplayOrder<usize> for Listed<'_> {
 impl ItemSource<usize> for Listed<'_> {}
 
 /// The Pin tools dialog on the dialog host. It cannot see the app: a press on Pin or Pinned is left in `toggled`
-/// for [`PdfCraftApp::pin_tools_pass`], which applies it and writes the app's answer back into `pinned`.
+/// for [`PdfWaraqApp::pin_tools_pass`], which applies it and writes the app's answer back into `pinned`.
 pub(crate) struct PinTools {
     id: DialogId,
     rows: Vec<Row>,
@@ -65,7 +65,7 @@ pub(crate) struct PinTools {
 
 impl PinTools {
     fn new(pinned: Vec<String>) -> Self {
-        let rows = pdfcraft_engine::catalog::TOOL_GROUPS
+        let rows = pdfwaraq_engine::catalog::TOOL_GROUPS
             .iter()
             .map(|g| Row {
                 id: g.id,
@@ -133,10 +133,10 @@ impl StackDialog for PinTools {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens the Pin tools dialog (Home ▸ Pin a tool…).
     pub(crate) fn open_pin_tools(&mut self) {
-        let pinned = pdfcraft_engine::catalog::TOOL_GROUPS.iter().filter(|g| self.is_tool_pinned(g.id)).map(|g| g.id.to_owned()).collect();
+        let pinned = pdfwaraq_engine::catalog::TOOL_GROUPS.iter().filter(|g| self.is_tool_pinned(g.id)).map(|g| g.id.to_owned()).collect();
         crate::dialogs::host::open(self, PinTools::new(pinned));
     }
 
@@ -145,11 +145,11 @@ impl PdfCraftApp {
         let Some(id) = self.dialogs.get_mut::<PinTools>().and_then(|d| d.toggled.take()) else {
             return;
         };
-        if let Some(group) = pdfcraft_engine::catalog::TOOL_GROUPS.iter().find(|g| g.id == id) {
+        if let Some(group) = pdfwaraq_engine::catalog::TOOL_GROUPS.iter().find(|g| g.id == id) {
             self.toggle_pin_tool(group.id);
         }
         let pinned: Vec<String> =
-            pdfcraft_engine::catalog::TOOL_GROUPS.iter().filter(|g| self.is_tool_pinned(g.id)).map(|g| g.id.to_owned()).collect();
+            pdfwaraq_engine::catalog::TOOL_GROUPS.iter().filter(|g| self.is_tool_pinned(g.id)).map(|g| g.id.to_owned()).collect();
         if let Some(dialog) = self.dialogs.get_mut::<PinTools>() {
             dialog.pinned = pinned;
         }

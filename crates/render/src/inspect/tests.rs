@@ -831,7 +831,7 @@ fn attachments_of_both_kinds_are_listed_and_extracted() {
             subset: true,
             encoding: None,
             substitute: Some("Helvetica".into()),
-            substitution: Some(pdfcraft_fonts::fallback::Why::NamedStandard14.note().into()),
+            substitution: Some(pdfwaraq_fonts::fallback::Why::NamedStandard14.note().into()),
         }]
     );
 }
@@ -1115,7 +1115,7 @@ trailer << /Root 1 0 R >>
     assert_eq!(listed, [("Text", 1, Some("typed")), ("Square", 3, Some("untyped")), ("Circle", 5, Some("null type"))], "{:?}", info.annotations);
 }
 
-/// `/QuadPoints` is read by the rule redaction apply uses (`pdfcraft_geom::quad_points`): a quad
+/// `/QuadPoints` is read by the rule redaction apply uses (`pdfwaraq_geom::quad_points`): a quad
 /// with a non-number is left out rather than drawn with a zero, an indirect number is followed,
 /// and a trailing partial quad is dropped.
 #[test]
@@ -1231,7 +1231,7 @@ fn an_annotation_reached_through_a_reference_chain_is_listed_once() {
     }
 }
 
-/// Comments list their `/C` as pdfcraft-annot draws and lists it: four entries with a null are
+/// Comments list their `/C` as pdfwaraq-annot draws and lists it: four entries with a null are
 /// CMYK with the null as 0, one entry is grey, a reference among four entries is unreadable,
 /// three numbers (some by reference) are RGB, and a text box keeps its three-number `/C`.
 #[test]
@@ -1716,8 +1716,8 @@ fn rebuilt_file_prefers_a_trailer_whose_root_is_the_catalog() {
 fn lazy_structure_matches_the_compatibility_inspector() {
     // Each fixture as lopdf writes it, and with its objects in object streams.
     let packed = |bytes: &[u8]| {
-        let doc = pdfcraft_cos::Document::open(Arc::new(bytes.to_vec())).unwrap();
-        pdfcraft_cos::write_full(&doc, &pdfcraft_cos::SaveOptions { object_streams: true, ..Default::default() }).unwrap()
+        let doc = pdfwaraq_cos::Document::open(Arc::new(bytes.to_vec())).unwrap();
+        pdfwaraq_cos::write_full(&doc, &pdfwaraq_cos::SaveOptions { object_streams: true, ..Default::default() }).unwrap()
     };
     let fixtures = [ATTACHMENTS, LAYERS, DESTS].into_iter().flat_map(|bytes| {
         let mut original = Document::load_mem(bytes).unwrap();
@@ -2394,7 +2394,7 @@ fn outline_items_carry_their_colour_and_style() {
 /// A bookmark's action (`/A`, ISO 32000-2 §12.3.3 Table 151) is read as a link's is. Only a
 /// go-to's `/D` is a page of this document: a remote go-to's names a page or destination of the
 /// other file (§12.6.4.3), so `[0 /FitH 200]` there is not this file's first page. A web address,
-/// another PDF, a PDF attached to this one (GoToE, §12.6.4.4) and actions PdfCraft doesn't run
+/// another PDF, a PDF attached to this one (GoToE, §12.6.4.4) and actions PDFWaraq doesn't run
 /// are kept for the bookmark to run or report. An action without a type is still read as the go-to
 /// its `/D` suggests, unless it names a usable file (`/F`): then it is a remote go-to.
 #[test]
@@ -2901,7 +2901,7 @@ mod group_tests {
 }
 
 /// #2137 review: a pop-up without a `/Rect` of four numbers reads as no pop-up, as
-/// `pdfcraft_annot::summaries` reads it, so the two lists of comments agree.
+/// `pdfwaraq_annot::summaries` reads it, so the two lists of comments agree.
 #[test]
 fn a_pop_up_without_a_four_number_rect_is_none() {
     let bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Annots [4 0 R 5 0 R] >> endobj\n4 0 obj << /Type /Annot /Subtype /Text /Rect [20 260 40 280] /Contents (Hi) /Popup 5 0 R >> endobj\n5 0 obj << /Type /Annot /Subtype /Popup RECT /Parent 4 0 R /Open true >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
@@ -2914,7 +2914,7 @@ fn a_pop_up_without_a_four_number_rect_is_none() {
 
 /// #2137 review: a pop-up `/Rect` with its corners reversed reads with them in order (ISO
 /// 32000-2 §7.9.5), and one with a number too large for `f32` reads as no pop-up, as
-/// `pdfcraft_annot::summaries` reads both.
+/// `pdfwaraq_annot::summaries` reads both.
 #[test]
 fn a_pop_up_rect_with_reversed_corners_is_put_in_order_and_a_huge_one_is_none() {
     let bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Annots [4 0 R 5 0 R] >> endobj\n4 0 obj << /Type /Annot /Subtype /Text /Rect [20 260 40 280] /Contents (Hi) /Popup 5 0 R >> endobj\n5 0 obj << /Type /Annot /Subtype /Popup /Rect RECT /Parent 4 0 R /Open true >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
@@ -3142,9 +3142,9 @@ trailer << /Root 1 0 R >>
 /// user password, as a save writes them.
 fn r6_password_values() -> String {
     let plain = b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF".to_vec();
-    let mut doc = pdfcraft_cos::Document::open(Arc::new(plain)).unwrap();
-    doc.set_encryption(&pdfcraft_cos::NewEncryption {
-        algorithm: pdfcraft_cos::Algorithm::Aes256,
+    let mut doc = pdfwaraq_cos::Document::open(Arc::new(plain)).unwrap();
+    doc.set_encryption(&pdfwaraq_cos::NewEncryption {
+        algorithm: pdfwaraq_cos::Algorithm::Aes256,
         user_password: "user pw",
         owner_password: "owner pw",
         permissions: -4,
@@ -3152,8 +3152,8 @@ fn r6_password_values() -> String {
         seed: [5; 32],
     })
     .unwrap();
-    let saved = pdfcraft_cos::write_full(&doc, &pdfcraft_cos::SaveOptions::default()).unwrap();
-    let saved = pdfcraft_cos::Document::open_with_password(Arc::new(saved), Some("user pw")).unwrap();
+    let saved = pdfwaraq_cos::write_full(&doc, &pdfwaraq_cos::SaveOptions::default()).unwrap();
+    let saved = pdfwaraq_cos::Document::open_with_password(Arc::new(saved), Some("user pw")).unwrap();
     let encrypt = saved.resolve(saved.trailer().get(b"Encrypt").unwrap());
     let encrypt = encrypt.as_dict().unwrap();
     ["O", "U", "OE", "UE", "Perms"]
@@ -3247,12 +3247,12 @@ fn efopen_filters_named_by_the_file_open_and_older_handlers_do_not() {
 /// changes: the lazy structure reader still takes the file, as it takes any file read as it is.
 #[test]
 fn a_perms_note_leaves_the_lazy_structure_reader_in_use() {
-    use pdfcraft_cos::{Algorithm, NewEncryption, SaveOptions, write_full};
+    use pdfwaraq_cos::{Algorithm, NewEncryption, SaveOptions, write_full};
     let pdf = "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
              2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n\
              3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\n\
              trailer << /Root 1 0 R >>\n%%EOF";
-    let mut doc = pdfcraft_cos::Document::open(Arc::new(pdf.as_bytes().to_vec())).unwrap();
+    let mut doc = pdfwaraq_cos::Document::open(Arc::new(pdf.as_bytes().to_vec())).unwrap();
     let params = NewEncryption {
         algorithm: Algorithm::Aes256,
         user_password: "",
@@ -3268,7 +3268,7 @@ fn a_perms_note_leaves_the_lazy_structure_reader_in_use() {
     let mut edited = saved.clone();
     edited.splice(at..at + 22, b"/EncryptMetadata true ".iter().copied());
     for (bytes, notes) in [(saved, 0), (edited, 1)] {
-        let model = pdfcraft_cos::Document::open(Arc::new(bytes.clone())).unwrap();
+        let model = pdfwaraq_cos::Document::open(Arc::new(bytes.clone())).unwrap();
         assert_eq!(model.repair_log().len(), notes, "{:?}", model.repair_log());
         assert!(LazyStructure::new(Arc::new(bytes), None).is_ok(), "{notes}");
     }

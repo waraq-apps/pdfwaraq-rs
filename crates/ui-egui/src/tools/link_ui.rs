@@ -2,28 +2,28 @@
 //! (go to a page, open a web page) in Link Properties; with the Link tool, existing links show
 //! their outlines, a click selects one, a double-click edits it and Delete removes it.
 
-use craft::behavior::kurbo::{BezPath, Point};
-use craft::behavior::{CancelReason, Cursor, CursorIcon, PointerButton, PressPhase, PressState};
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::theme::Srgba;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::canvas_controls::SelectionOutline;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, FieldGroup, Help};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::Draw;
-use craft::ui::runtime::requests::ColorRequest;
-use craft::ui::text::{NumberField, TextField};
+use waraq::behavior::kurbo::{BezPath, Point};
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, PointerButton, PressPhase, PressState};
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::theme::Srgba;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::canvas_controls::SelectionOutline;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, FieldGroup, Help};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::Draw;
+use waraq::ui::runtime::requests::ColorRequest;
+use waraq::ui::text::{NumberField, TextField};
 use egui::{Pos2, Rect};
-use pdfcraft_engine::{Edit, LinkAction, LinkHighlight, LinkItem, LinkStyle, LinkZoom};
-use pdfcraft_render::{DocInfo, LinkTarget};
+use pdfwaraq_engine::{Edit, LinkAction, LinkHighlight, LinkItem, LinkStyle, LinkZoom};
+use pdfwaraq_render::{DocInfo, LinkTarget};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::canvas::PageSession;
 use crate::canvas::page_overlays::LinkEvent;
 use crate::colour_picker::PickerHost;
@@ -478,7 +478,7 @@ impl StackDialog for LinkPropsDialog {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Open Link Properties for a new link area or an existing link.
     pub(crate) fn open_link_props(&mut self, page: usize, rect: Option<[f64; 4]>, index: Option<usize>) {
         let Some((_, id)) = self.active_ids() else { return };
@@ -516,7 +516,7 @@ impl PdfCraftApp {
     // PLAN: pdf-hub-w2's `dialogs/host.rs::results` calls `app.link_props_pass(ctx)`; the pass needs no context, so it calls it without.
     pub(crate) fn link_props_pass(&mut self, ctx: &egui::Context) {
         if let Some(request) = self.dialogs.get_mut::<LinkPropsDialog>().and_then(|d| d.take_colour_request()) {
-            self.open_colour_picker(PickerHost::App, request, |app: &mut PdfCraftApp, _: &egui::Context, picked: Srgba| {
+            self.open_colour_picker(PickerHost::App, request, |app: &mut PdfWaraqApp, _: &egui::Context, picked: Srgba| {
                 if let Some(d) = app.dialogs.get_mut::<LinkPropsDialog>() {
                     d.set_colour(to_rgb(picked));
                 }
@@ -585,7 +585,7 @@ pub(crate) fn edit_for(d: &LinkDraft) -> Edit {
 #[cfg(test)]
 mod tests {
     use super::{LinkDraft, edit_for, zoom_label};
-    use pdfcraft_engine::{Edit, LinkAction, LinkStyle, LinkZoom};
+    use pdfwaraq_engine::{Edit, LinkAction, LinkStyle, LinkZoom};
 
     fn draft(current: LinkAction) -> LinkDraft {
         LinkDraft {
@@ -625,7 +625,7 @@ mod tests {
     #[test]
     fn a_zoom_label_stays_short_for_any_factor() {
         assert_eq!(zoom_label(LinkZoom::Percent(200.0)), "200%");
-        // The destination's own zoom, past what PdfCraft writes, is shown as it is.
+        // The destination's own zoom, past what PDFWaraq writes, is shown as it is.
         assert_eq!(zoom_label(LinkZoom::Percent(10000.0)), "10000%");
         assert_eq!(zoom_label(LinkZoom::Percent(f64::MAX)), "1.8e308%");
         // A fractional zoom keeps its places instead of rounding to 0%.

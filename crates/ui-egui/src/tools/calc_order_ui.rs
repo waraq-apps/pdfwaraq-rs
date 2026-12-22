@@ -13,31 +13,31 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use craft::behavior::item_source::keyed;
-use craft::behavior::kurbo::{CubicBez, ParamCurve as _, Point};
-use craft::behavior::selection::Selection;
-use craft::behavior::{EditEvent, IconId, Input, Metrics, ReorderKeys, SelectionChange};
-use craft::theme::variant::Tone as Status;
-use craft::ui::buttons::IconButton;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::item_source::keyed;
+use waraq::behavior::kurbo::{CubicBez, ParamCurve as _, Point};
+use waraq::behavior::selection::Selection;
+use waraq::behavior::{EditEvent, IconId, Input, Metrics, ReorderKeys, SelectionChange};
+use waraq::theme::variant::Tone as Status;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Access, Bind, CollectionEvent, Common, Component, Cx, MeasureCx, Outcome as _, PaintUi, Props as _, ReorderRule, Role, SelectMode, Show as _,
     ShowCollection as _, ShowContainer as _,
 };
-use craft::ui::display::{Badge, Shade, Text};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow, RowEvent, TrailingFace, TrailingPart};
-use craft::ui::notices::{Notice, NoticeAction};
-use craft::ui::primitives::{HAlign, IconSpec, PaintShape, StrokeWidth, TextRun};
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::ui::display::{Badge, Shade, Text};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::notices::{Notice, NoticeAction};
+use waraq::ui::primitives::{HAlign, IconSpec, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{CornerRadius, Pos2, Rect, Response, Vec2, pos2, vec2};
-use pdfcraft_cos::ObjRef;
-use pdfcraft_engine::form_scripts::{CalcOp, Calculate, format_value};
-use pdfcraft_engine::{CalculatedField, CalculationIssue, CalculationOrder, Edit, FormField, FormFieldKind};
-use pdfcraft_render::DocInfo;
+use pdfwaraq_cos::ObjRef;
+use pdfwaraq_engine::form_scripts::{CalcOp, Calculate, format_value};
+use pdfwaraq_engine::{CalculatedField, CalculationIssue, CalculationOrder, Edit, FormField, FormFieldKind};
+use pdfwaraq_render::DocInfo;
 
 use crate::canvas::PageXform;
-use crate::{LeftPanel, PdfCraftApp};
+use crate::{LeftPanel, PdfWaraqApp};
 
 /// The command the panel's Back button runs: it returns to Prepare a form.
 const BACK: &str = "form.calculation_order.back";
@@ -151,7 +151,7 @@ impl Focus {
 }
 
 impl CalcOrderView {
-    fn listed(&mut self, doc: &pdfcraft_engine::Document) -> Arc<Listed> {
+    fn listed(&mut self, doc: &pdfwaraq_engine::Document) -> Arc<Listed> {
         let generation = doc.edit_generation();
         if let Some(listed) = self.current(generation) {
             return listed;
@@ -590,7 +590,7 @@ pub(crate) fn header(ui: &mut egui::Ui) -> Option<&'static str> {
 }
 
 /// The Calculation order page's body: the notices, the order and the links switch.
-pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let Some((index, id)) = app.active_ids() else {
         Text::new(tl!("Open a document first")).shade(Shade::Muted).show(ui);
         return;
@@ -832,7 +832,7 @@ impl CalcOrderOverlayStyle {
 /// focus, the steps of the fields whose place is wrong. A form with many calculations stays
 /// readable either way. Above the pages' top edge a pill says in words what the focus reads and
 /// what reads it. It is display only: the hovered field of a pass comes from the page's parts.
-#[derive(Component, craft::ui::contract::Props)]
+#[derive(Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub struct CalcOrderOverlay<'a> {
     #[common]
@@ -842,7 +842,7 @@ pub struct CalcOrderOverlay<'a> {
     info: &'a DocInfo,
     /// The pages on screen this pass.
     #[prop]
-    placed: &'a [craft::pages::ui::PlacedPage],
+    placed: &'a [waraq::pages::ui::PlacedPage],
     /// The view's rotation.
     #[prop]
     rotation: u16,

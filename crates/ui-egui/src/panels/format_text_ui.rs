@@ -2,7 +2,7 @@
 //! subscript; line and paragraph spacing; horizontal scale and character spacing. One framework
 //! `FormatText` panel serves a paragraph being edited (with the fonts already on its page and the
 //! spacing controls) and added text (the page's fonts, installed/loaded fonts, standard families,
-//! size, colour, style, alignment and character spacing). What PdfCraft can't apply yet (lists, or
+//! size, colour, style, alignment and character spacing). What PDFWaraq can't apply yet (lists, or
 //! line and paragraph spacing and scale for added text) is shown disabled and says so
 //! ([`unsupported`]).
 //!
@@ -11,23 +11,23 @@
 
 use std::ops::RangeInclusive;
 
-use craft::behavior::EditEvent;
+use waraq::behavior::EditEvent;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::font_manager::picker::{HostFontGroup, HostFontRow};
+use waraq::font_manager::picker::{HostFontGroup, HostFontRow};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::text::ui::character::FontPickerSource;
-use craft::text::ui::character::{
+use waraq::text::ui::character::FontPickerSource;
+use waraq::text::ui::character::{
     BaselinePosition, CharacterChange, CharacterValues, FormatControl, FormatText, FormatTextChange, FormatTextOutput, LineSpacing, ParagraphChange,
     ParagraphValues, TextAlign as PanelAlign,
 };
-use craft::theme::Rgba;
-use craft::ui::contract::ShowContainer as _;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{HeaderStrength, Section};
-use pdfcraft_engine::text_script::Script;
-use pdfcraft_engine::{AddedText, FontFamily, TextAlign};
+use waraq::theme::Rgba;
+use waraq::ui::contract::ShowContainer as _;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{HeaderStrength, Section};
+use pdfwaraq_engine::text_script::Script;
+use pdfwaraq_engine::{AddedText, FontFamily, TextAlign};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::content_ui::TextDraft;
 use crate::edit_text_ui::{Extras, LineEditor, SelectionFormatting};
 
@@ -94,7 +94,7 @@ enum Recolour {
 }
 
 /// Applies the colour a picker answered to what it was asked for, as one change.
-fn recolour(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, which: Recolour, color: craft::theme::Srgba) {
+fn recolour(ctx: &egui::Context, app: &mut PdfWaraqApp, view: usize, which: Recolour, color: waraq::theme::Srgba) {
     let rgb = [color.r, color.g, color.b].map(f64::from);
     match which {
         Recolour::Paragraph => {
@@ -112,7 +112,7 @@ fn recolour(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, which: Reco
         Recolour::Added(page, index) => {
             let current = app.views.get(view).and_then(|v| app.session.get(v.id)).and_then(|doc| {
                 match &doc.added().iter().filter(|a| a.page == page).nth(index)?.content {
-                    pdfcraft_engine::AddedContent::Text(text) => Some(text.clone()),
+                    pdfwaraq_engine::AddedContent::Text(text) => Some(text.clone()),
                     _ => None,
                 }
             });
@@ -122,7 +122,7 @@ fn recolour(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, which: Reco
                 style.drop_stale_ink();
                 if app.apply_edit(
                     ctx,
-                    pdfcraft_engine::Edit::UpdateContent { page, index, content: pdfcraft_engine::AddedContent::Text(style.clone()) },
+                    pdfwaraq_engine::Edit::UpdateContent { page, index, content: pdfwaraq_engine::AddedContent::Text(style.clone()) },
                 ) {
                     app.text_font_page = style.font_resource.as_ref().map(|_| (app.views[view].id, page));
                     app.text_style = AddedText { text: String::new(), rect: [0.0; 4], aligns: Vec::new(), ..style };
@@ -216,13 +216,13 @@ pub(crate) struct Paragraphs<'a> {
 
 /// The script the characters of `text` in `selection` are in, as Unicode forms.
 fn characters_script(text: &str, selection: Option<&std::ops::Range<usize>>) -> Option<Script> {
-    [Script::Super, Script::Sub].into_iter().find(|s| pdfcraft_engine::text_script::is_in(text, selection, *s))
+    [Script::Super, Script::Sub].into_iter().find(|s| pdfwaraq_engine::text_script::is_in(text, selection, *s))
 }
 
 impl Paragraphs<'_> {
     /// The paragraphs a selection touches, or `None` with nothing selected.
     fn selected(&self) -> Option<std::ops::RangeInclusive<usize>> {
-        self.selection.clone().filter(|r| !r.is_empty()).map(|r| pdfcraft_engine::paragraph_align::selected(self.text, r))
+        self.selection.clone().filter(|r| !r.is_empty()).map(|r| pdfwaraq_engine::paragraph_align::selected(self.text, r))
     }
 
     /// The alignment the buttons show: the first selected paragraph's, or the box's.
@@ -237,8 +237,8 @@ impl Paragraphs<'_> {
         }
         match self.selected() {
             Some(which) => {
-                let count = pdfcraft_engine::paragraph_align::count(self.text);
-                look.aligns = pdfcraft_engine::paragraph_align::set(&look.aligns, count, which, align, self.tidy.then_some(look.align));
+                let count = pdfwaraq_engine::paragraph_align::count(self.text);
+                look.aligns = pdfwaraq_engine::paragraph_align::set(&look.aligns, count, which, align, self.tidy.then_some(look.align));
             }
             None => {
                 look.align = align;
@@ -402,7 +402,7 @@ pub(crate) fn unsupported(target: &Target) -> Vec<(FormatControl, Label)> {
 fn font_groups(
     sources: Option<&[(String, String)]>,
     keep_source: bool,
-    installed: Option<&[pdfcraft_engine::text_fonts::FontFile]>,
+    installed: Option<&[pdfwaraq_engine::text_fonts::FontFile]>,
 ) -> Vec<Vec<HostFontRow>> {
     let mut groups = Vec::new();
     if let Some(sources) = sources {
@@ -435,7 +435,7 @@ fn font_groups(
 
 /// The face's style as the picker's style rows name it: the face without its family's name.
 #[cfg(not(target_arch = "wasm32"))]
-fn face_style(font: &pdfcraft_engine::text_fonts::FontFile) -> &str {
+fn face_style(font: &pdfwaraq_engine::text_fonts::FontFile) -> &str {
     font.face.strip_prefix(font.family.as_str()).map(str::trim).filter(|s| !s.is_empty()).unwrap_or(&font.face)
 }
 
@@ -443,10 +443,10 @@ fn face_style(font: &pdfcraft_engine::text_fonts::FontFile) -> &str {
 /// the family's plain face, else its first.
 #[cfg(not(target_arch = "wasm32"))]
 fn pick_installed<'a>(
-    files: &'a [pdfcraft_engine::text_fonts::FontFile],
+    files: &'a [pdfwaraq_engine::text_fonts::FontFile],
     family: &str,
     style: Option<&str>,
-) -> Option<&'a pdfcraft_engine::text_fonts::FontFile> {
+) -> Option<&'a pdfwaraq_engine::text_fonts::FontFile> {
     let of_family = || files.iter().filter(|f| f.family == family);
     let wanted = style.and_then(|style| of_family().find(|f| face_style(f) == style || f.face == style));
     wanted.or_else(|| of_family().find(|f| f.face == f.family || face_style(f) == "Regular")).or_else(|| of_family().next())
@@ -456,7 +456,7 @@ fn pick_installed<'a>(
 /// colour picker, whose answer is applied to the same target when it comes. `fmt` is the open
 /// paragraph's ([`values`]); `sources` are the page's document fonts.
 pub(crate) fn panel(
-    app: &mut PdfCraftApp,
+    app: &mut PdfWaraqApp,
     ui: &mut egui::Ui,
     view: usize,
     target: Target,
@@ -517,14 +517,14 @@ fn show(
     text = text.line_spacing(v.line_spacing.unwrap_or(LineSpacing::Auto));
     #[cfg(not(target_arch = "wasm32"))]
     {
-        static EMPTY_CATALOG: std::sync::OnceLock<std::sync::Arc<craft::font_catalog::Catalog>> = std::sync::OnceLock::new();
+        static EMPTY_CATALOG: std::sync::OnceLock<std::sync::Arc<waraq::font_catalog::Catalog>> = std::sync::OnceLock::new();
         let keep_source = matches!(target, Target::Paragraph(_));
         let rows = font_groups(Some(sources), keep_source, installed.map(|i| i.files.as_slice()));
         let groups: Vec<HostFontGroup<'_>> = rows.iter().map(|rows| HostFontGroup::new(None, rows)).collect();
         let catalog = match installed {
             Some(installed) => &installed.catalog,
             None => EMPTY_CATALOG.get_or_init(|| {
-                let catalog = std::sync::Arc::new(craft::font_catalog::Catalog::of_files(Vec::new()));
+                let catalog = std::sync::Arc::new(waraq::font_catalog::Catalog::of_files(Vec::new()));
                 let _ = catalog.families();
                 catalog
             }),
@@ -695,7 +695,7 @@ impl AddedFontAction {
     }
 
     /// Runs any deferred font picker, installed-font load or rescan for `page`.
-    fn finish(self, ctx: &egui::Context, app: &mut PdfCraftApp, page: Option<usize>) {
+    fn finish(self, ctx: &egui::Context, app: &mut PdfWaraqApp, page: Option<usize>) {
         if self.load
             && let Some(page) = page
         {
@@ -723,7 +723,7 @@ impl AddedFontAction {
 /// Applies the edits of one pass to `target`: the engine edit that follows is one undoable change
 /// (`apply_line_format`, `restyle_draft` or an `UpdateContent`), made only when something changed.
 /// Only this pass's own edits are applied, so a second pass in a frame applies nothing again.
-pub(crate) fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, target: Target, edits: &[EditEvent<FormatTextChange>]) {
+pub(crate) fn apply(ctx: &egui::Context, app: &mut PdfWaraqApp, view: usize, target: Target, edits: &[EditEvent<FormatTextChange>]) {
     let changes = committed(edits);
     if changes.is_empty() {
         return;
@@ -775,7 +775,7 @@ pub(crate) fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, tar
                 // The reusable style follows the selection only when the edit took, so a refused one adds nothing odd later.
                 if app.apply_edit(
                     ctx,
-                    pdfcraft_engine::Edit::UpdateContent { page, index, content: pdfcraft_engine::AddedContent::Text(style.clone()) },
+                    pdfwaraq_engine::Edit::UpdateContent { page, index, content: pdfwaraq_engine::AddedContent::Text(style.clone()) },
                 ) {
                     app.text_style = AddedText { text: String::new(), rect: [0.0; 4], aligns: Vec::new(), ..style };
                 }
@@ -802,7 +802,7 @@ pub(crate) fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, tar
 
 /// The open paragraph's changes applied to its editor; whether anything changed, so the caller
 /// applies the paragraph.
-fn apply_paragraph(ctx: &egui::Context, app: &mut PdfCraftApp, ed: &mut LineEditor, changes: &[&FormatTextChange]) -> bool {
+fn apply_paragraph(ctx: &egui::Context, app: &mut PdfWaraqApp, ed: &mut LineEditor, changes: &[&FormatTextChange]) -> bool {
     let before = (ed.look.clone(), ed.extras);
     let mut changed = false;
     // An installed family and its style row arrive as two changes of the same pass.
@@ -824,8 +824,8 @@ fn apply_paragraph(ctx: &egui::Context, app: &mut PdfCraftApp, ed: &mut LineEdit
                 // Nothing is raised for text too small to read as off the baseline: say so, as text_script does.
                 if !raised && ed.script_too_small(script) {
                     app.notify(match script {
-                        pdfcraft_engine::text_script::Script::Super => tl!("The text is too small to draw as superscript.").to_string(),
-                        pdfcraft_engine::text_script::Script::Sub => tl!("The text is too small to draw as subscript.").to_string(),
+                        pdfwaraq_engine::text_script::Script::Super => tl!("The text is too small to draw as superscript.").to_string(),
+                        pdfwaraq_engine::text_script::Script::Sub => tl!("The text is too small to draw as subscript.").to_string(),
                     });
                 }
                 changed |= raised;
@@ -874,7 +874,7 @@ mod tests {
 
     /// A change as the panel reports a one-step pick.
     fn set(change: FormatTextChange) -> EditEvent<FormatTextChange> {
-        EditEvent::set(craft::behavior::Mixed::Mixed, change, "Format text".into(), None)
+        EditEvent::set(waraq::behavior::Mixed::Mixed, change, "Format text".into(), None)
     }
 
     /// A one-page document with a proper xref table.
@@ -900,29 +900,29 @@ mod tests {
     }
 
     /// An app with one added text, "Proof", on page 0.
-    fn app_with_text() -> PdfCraftApp {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app_with_text() -> PdfWaraqApp {
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "a.pdf", None, one_page_pdf()).unwrap();
         let text = AddedText { rect: [20.0, 200.0, 180.0, 220.0], text: "Proof".into(), size: 12.0, ..Default::default() };
-        assert!(app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::AddText { page: 0, text }));
+        assert!(app.apply_edit(&egui::Context::default(), pdfwaraq_engine::Edit::AddText { page: 0, text }));
         app
     }
 
     /// The added text as the page has it.
-    fn item(app: &PdfCraftApp) -> AddedText {
+    fn item(app: &PdfWaraqApp) -> AddedText {
         match &app.session.get(app.views[0].id).unwrap().added()[0].content {
-            pdfcraft_engine::AddedContent::Text(t) => t.clone(),
+            pdfwaraq_engine::AddedContent::Text(t) => t.clone(),
             other => panic!("{other:?}"),
         }
     }
 
     /// How many changes the document has to undo.
-    fn undo_depth(app: &PdfCraftApp) -> usize {
+    fn undo_depth(app: &PdfWaraqApp) -> usize {
         app.session.get(app.views[0].id).unwrap().undo_depth()
     }
 
-    fn open_draft(app: &mut PdfCraftApp) -> TextDraft {
+    fn open_draft(app: &mut PdfWaraqApp) -> TextDraft {
         let stored = item(app);
         let draft = TextDraft::new(0, Some(0), stored.rect, stored.text.clone(), stored);
         app.views[0].session.content.draft = Some(draft.clone());
@@ -964,7 +964,7 @@ mod tests {
             // A preview of a gesture changes nothing; only its commit does.
             let mut app = app_with_text();
             let text = item(&app);
-            let update = EditEvent::update(craft::behavior::GestureId::new(1), FormatTextChange::Character(CharacterChange::Size(value)));
+            let update = EditEvent::update(waraq::behavior::GestureId::new(1), FormatTextChange::Character(CharacterChange::Size(value)));
             apply(&egui::Context::default(), &mut app, 0, Target::Added { page: 0, index: 0, text }, &[update]);
             assert_eq!(item(&app).size, 12.0, "a preview, {name}");
         }
@@ -1013,7 +1013,7 @@ mod tests {
         let id = app.views[0].id;
         assert!(
             app.session
-                .apply(id, pdfcraft_engine::Edit::RegisterTextFont { page: 0, bytes: std::sync::Arc::new(pdfcraft_fonts::INTER_REGULAR.to_vec()) })
+                .apply(id, pdfwaraq_engine::Edit::RegisterTextFont { page: 0, bytes: std::sync::Arc::new(pdfwaraq_fonts::INTER_REGULAR.to_vec()) })
                 .is_ok()
         );
         let font = app
@@ -1075,7 +1075,7 @@ mod tests {
     #[test]
     fn loaded_text_font_applies_to_armed_draft_and_selected_added_text() {
         let ctx = egui::Context::default();
-        let font_file = || vec![("Inter-Regular.ttf".into(), pdfcraft_fonts::INTER_REGULAR.to_vec())];
+        let font_file = || vec![("Inter-Regular.ttf".into(), pdfwaraq_fonts::INTER_REGULAR.to_vec())];
 
         // Armed Add text (nothing selected, no draft).
         let mut app = app_with_text();

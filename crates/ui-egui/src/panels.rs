@@ -1,9 +1,9 @@
 //! Left tool panel (All tools + tool sub-panels, generated from the engine catalogue) and the
 //! right-hand panels (Comments, Bookmarks, Pages, Fields, Layers, Attachments).
 
-use pdfcraft_engine::catalog::{self, Availability, TOOL_GROUPS, ToolGroup, ToolItem};
+use pdfwaraq_engine::catalog::{self, Availability, TOOL_GROUPS, ToolGroup, ToolItem};
 
-use crate::{LeftPanel, PdfCraftApp, RightPanel};
+use crate::{LeftPanel, PdfWaraqApp, RightPanel};
 
 pub(super) mod all_tools_ui;
 mod attachments;
@@ -29,19 +29,19 @@ pub use tools::left_panel;
 pub(crate) enum Nav {
     Page(usize),
     /// A bookmark's destination: its page and where on it.
-    Dest(usize, pdfcraft_render::DestView),
+    Dest(usize, pdfwaraq_render::DestView),
     /// A bookmark's action that goes nowhere in this document, run as a link's is.
-    Action(pdfcraft_render::LinkTarget),
+    Action(pdfwaraq_render::LinkTarget),
     Flash(usize, [f32; 4]),
 }
 
 /// A panel's empty state: a centred notice with the panel's icon and `text`. Every empty-panel message
 /// goes through here.
 pub(crate) fn empty_state(ui: &mut egui::Ui, icon: &'static str, text: &str) {
-    use craft::ui::contract::Show as _;
-    craft::ui::notices::Notice::new(craft::theme::variant::Tone::Neutral, text.to_string())
-        .layout(craft::ui::notices::NoticeLayout::Centred)
-        .icon(craft::ui::notices::NoticeIcon::Custom(craft::ui::primitives::IconSpec::svg(craft::behavior::IconId::new(icon))))
+    use waraq::ui::contract::Show as _;
+    waraq::ui::notices::Notice::new(waraq::theme::variant::Tone::Neutral, text.to_string())
+        .layout(waraq::ui::notices::NoticeLayout::Centred)
+        .icon(waraq::ui::notices::NoticeIcon::Custom(waraq::ui::primitives::IconSpec::svg(waraq::behavior::IconId::new(icon))))
         .show(ui);
 }
 

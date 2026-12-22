@@ -1,19 +1,19 @@
-//! BER/DER codecs delegated to the existing shared `craft-pkcs7` implementation.
+//! BER/DER codecs delegated to the existing shared `waraq-pkcs7` implementation.
 //!
-//! This facade preserves PdfCraft's error type and borrowed signed encodings. Certificate
+//! This facade preserves PDFWaraq's error type and borrowed signed encodings. Certificate
 //! trust, signing policy and document interpretation remain in their existing app modules.
 
 use crate::SignError;
-use craft_pkcs7::der as shared;
+use waraq_pkcs7::der as shared;
 pub use shared::{Form, Time, algorithm, bit_string, boolean, explicit, ia5, int, null, octets, oid, printable, seq, set_of, tag, tlv, uint, utf8};
 use std::borrow::Cow;
 
-pub(crate) fn app_error(error: craft_pkcs7::Error) -> SignError {
+pub(crate) fn app_error(error: waraq_pkcs7::Error) -> SignError {
     match error {
-        craft_pkcs7::Error::Malformed(message) => SignError::Malformed(message),
-        craft_pkcs7::Error::Unsupported(message) => SignError::Unsupported(message),
-        craft_pkcs7::Error::WrongPassword => SignError::WrongPassword,
-        craft_pkcs7::Error::Crypto(message) => SignError::Crypto(message),
+        waraq_pkcs7::Error::Malformed(message) => SignError::Malformed(message),
+        waraq_pkcs7::Error::Unsupported(message) => SignError::Unsupported(message),
+        waraq_pkcs7::Error::WrongPassword => SignError::WrongPassword,
+        waraq_pkcs7::Error::Crypto(message) => SignError::Crypto(message),
     }
 }
 

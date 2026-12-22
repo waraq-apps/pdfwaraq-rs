@@ -1,17 +1,17 @@
-// PLAN: the `craft` dependency in crates/ui-egui/Cargo.toml needs the `text` feature for `craft::text` (owner: pdf-hub-w1).
-use craft::behavior::kurbo::Point;
-use craft::behavior::overlay::Align;
-use craft::pages::ui::{PageTexts as _, TextMark, TextSelection};
-use craft::text::find::{FindMatches, FindOptions};
-use craft::text::ui::find::{FindBar, FindBarState, FindRequest};
-use craft::ui::canvas_controls::TaskBar;
+// PLAN: the `waraq` dependency in crates/ui-egui/Cargo.toml needs the `text` feature for `waraq::text` (owner: pdf-hub-w1).
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::overlay::Align;
+use waraq::pages::ui::{PageTexts as _, TextMark, TextSelection};
+use waraq::text::find::{FindMatches, FindOptions};
+use waraq::text::ui::find::{FindBar, FindBarState, FindRequest};
+use waraq::ui::canvas_controls::TaskBar;
 
 use std::ops::Range;
 
 use super::{DocView, Rect, ViewAction};
 
 fn escape_id() -> egui::Id {
-    egui::Id::unique("pdfcraft-escape-in-frame")
+    egui::Id::unique("pdfwaraq-escape-in-frame")
 }
 
 /// Notes the frame of an Escape press seen in the raw input, before the runtime and the find bar's field take it.
@@ -74,7 +74,7 @@ const FIND_PHRASE_MAX: usize = 200;
 /// none at a line end (between Chinese or Japanese characters, after a soft hyphen). `None` for
 /// nothing but white space, and for a selection too long to be a search (a Select All).
 pub(super) fn find_phrase(selected: &str) -> Option<String> {
-    let phrase = pdfcraft_render::text::query_of_lines(selected);
+    let phrase = pdfwaraq_render::text::query_of_lines(selected);
     (!phrase.is_empty() && phrase.chars().count() <= FIND_PHRASE_MAX).then_some(phrase)
 }
 

@@ -33,7 +33,7 @@ fn many_distinct_sizes_are_counted_in_constant_steps_each() {
 }
 
 /// The step counter measures page-item and body-size lookups in the mapping; the last colour's
-/// slot checks the output. craft-rtf separately tests colour-table lookup complexity.
+/// slot checks the output. waraq-rtf separately tests colour-table lookup complexity.
 #[test]
 fn many_distinct_colours_are_exported_with_bounded_page_mapping() {
     let pages = [varied_page(3000)];
@@ -122,7 +122,7 @@ fn docx_is_a_word_package() {
 fn word_does_not_invent_borders_for_aligned_invoice_fields() {
     let tables = docx_tables(&docx(&[table_page()], "Invoice"));
     assert_eq!(tables.len(), 1);
-    let single = |b: &Option<craft_wordmodel::props::Border>| b.is_some_and(|b| b.style == craft_wordmodel::props::BorderStyle::Single);
+    let single = |b: &Option<waraq_wordmodel::props::Border>| b.is_some_and(|b| b.style == waraq_wordmodel::props::BorderStyle::Single);
     let cells = tables[0].rows.iter().flat_map(|r| &r.cells).filter_map(|c| c.props.borders);
     let table = tables[0].props.borders.into_iter();
     for b in table.chain(cells) {
@@ -152,39 +152,39 @@ fn word_table_cell_widths_follow_the_columns_they_span() {
     assert_eq!(widths, vec![vec![50.0, 100.0, 150.0], vec![50.0, 250.0], vec![150.0, 150.0], vec![300.0], vec![50.0, 100.0, 150.0]]);
 }
 
-/// The tables a Word document holds, read back through craft-docx.
-fn docx_tables(d: &[u8]) -> Vec<craft_wordmodel::Table> {
-    craft_docx::read(d)
+/// The tables a Word document holds, read back through waraq-docx.
+fn docx_tables(d: &[u8]) -> Vec<waraq_wordmodel::Table> {
+    waraq_docx::read(d)
         .unwrap()
         .body
         .iter()
-        .filter_map(|b| if let craft_wordmodel::Block::Table(t) = &**b { Some(t.clone()) } else { None })
+        .filter_map(|b| if let waraq_wordmodel::Block::Table(t) = &**b { Some(t.clone()) } else { None })
         .collect()
 }
 
 /// The paragraphs of a document's body (not inside tables).
-fn body_paragraphs(doc: &craft_wordmodel::Document) -> Vec<&craft_wordmodel::Paragraph> {
-    doc.body.iter().filter_map(|b| if let craft_wordmodel::Block::Para(p) = &**b { Some(p) } else { None }).collect()
+fn body_paragraphs(doc: &waraq_wordmodel::Document) -> Vec<&waraq_wordmodel::Paragraph> {
+    doc.body.iter().filter_map(|b| if let waraq_wordmodel::Block::Para(p) = &**b { Some(p) } else { None }).collect()
 }
 
 /// The objects in the body's paragraphs, in order.
-fn body_objects(doc: &craft_wordmodel::Document) -> Vec<&craft_wordmodel::InlineObject> {
+fn body_objects(doc: &waraq_wordmodel::Document) -> Vec<&waraq_wordmodel::InlineObject> {
     body_paragraphs(doc).into_iter().flat_map(|p| &p.objects).collect()
 }
 
 /// A shape's text, from the story it holds.
-fn shape_text(doc: &craft_wordmodel::Document, o: &craft_wordmodel::InlineObject) -> String {
-    let craft_wordmodel::InlineObject::Shape { story: Some(id), .. } = o else { return String::new() };
+fn shape_text(doc: &waraq_wordmodel::Document, o: &waraq_wordmodel::InlineObject) -> String {
+    let waraq_wordmodel::InlineObject::Shape { story: Some(id), .. } = o else { return String::new() };
     doc.parts
         .get(id)
-        .map(|part| part.blocks.iter().filter_map(|b| if let craft_wordmodel::Block::Para(p) = &**b { Some(p.plain_text()) } else { None }).collect())
+        .map(|part| part.blocks.iter().filter_map(|b| if let waraq_wordmodel::Block::Para(p) = &**b { Some(p.plain_text()) } else { None }).collect())
         .unwrap_or_default()
 }
 
 /// A floating object's placement.
-fn float_of(o: &craft_wordmodel::InlineObject) -> Option<&craft_wordmodel::para::Float> {
+fn float_of(o: &waraq_wordmodel::InlineObject) -> Option<&waraq_wordmodel::para::Float> {
     match o {
-        craft_wordmodel::InlineObject::Shape { float, .. } | craft_wordmodel::InlineObject::Image { float, .. } => Some(float),
+        waraq_wordmodel::InlineObject::Shape { float, .. } | waraq_wordmodel::InlineObject::Image { float, .. } => Some(float),
         _ => None,
     }
 }
@@ -193,11 +193,11 @@ fn float_of(o: &craft_wordmodel::InlineObject) -> Option<&craft_wordmodel::para:
 fn word_keeps_a_page_with_a_clear_image_and_big_title_in_flow() {
     // page() has a picture between paragraphs and a 24 pt title over 11 pt body text, but
     // nothing overlaps: it must stay flowing paragraphs with the image inline.
-    let doc = craft_docx::read(&docx(&[page()], "Report")).unwrap();
+    let doc = waraq_docx::read(&docx(&[page()], "Report")).unwrap();
     let objects = body_objects(&doc);
-    assert!(objects.iter().all(|o| !matches!(o, craft_wordmodel::InlineObject::Shape { .. })), "nothing overlaps, so nothing floats: {objects:?}");
+    assert!(objects.iter().all(|o| !matches!(o, waraq_wordmodel::InlineObject::Shape { .. })), "nothing overlaps, so nothing floats: {objects:?}");
     assert!(
-        objects.iter().any(|o| matches!(o, craft_wordmodel::InlineObject::Image { float, .. } if float.wrap == craft_wordmodel::para::Wrap::Inline)),
+        objects.iter().any(|o| matches!(o, waraq_wordmodel::InlineObject::Image { float, .. } if float.wrap == waraq_wordmodel::para::Wrap::Inline)),
         "the picture stays inline: {objects:?}"
     );
     let paras = body_paragraphs(&doc);
@@ -208,8 +208,8 @@ fn word_keeps_a_page_with_a_clear_image_and_big_title_in_flow() {
     // The same page with the picture moved over the body text floats.
     let mut over = page();
     over.images[0].rect = [72.0, 380.0, 272.0, 530.0];
-    let doc = craft_docx::read(&docx(&[over], "Report")).unwrap();
-    assert!(body_objects(&doc).iter().any(|o| matches!(o, craft_wordmodel::InlineObject::Shape { .. })), "an image over text floats the page");
+    let doc = waraq_docx::read(&docx(&[over], "Report")).unwrap();
+    assert!(body_objects(&doc).iter().any(|o| matches!(o, waraq_wordmodel::InlineObject::Shape { .. })), "an image over text floats the page");
 }
 
 #[test]
@@ -227,9 +227,9 @@ fn word_overlap_does_not_consume_invoice_body_space() {
     });
     p.images = page().images;
     let d = docx(&[p], "Invoice");
-    let doc = craft_docx::read(&d).unwrap();
-    use craft_wordmodel::para::{Anchor, Wrap};
-    assert!(doc.body.iter().all(|b| !matches!(&**b, craft_wordmodel::Block::Table(_))), "the source text boxes keep their positions");
+    let doc = waraq_docx::read(&d).unwrap();
+    use waraq_wordmodel::para::{Anchor, Wrap};
+    assert!(doc.body.iter().all(|b| !matches!(&**b, waraq_wordmodel::Block::Table(_))), "the source text boxes keep their positions");
     let objects = body_objects(&doc);
     let shape = |text: &str| objects.iter().copied().find(|o| shape_text(&doc, o) == text);
     let draft = shape("DRAFT").and_then(float_of).expect("the watermark is a text box");
@@ -238,9 +238,9 @@ fn word_overlap_does_not_consume_invoice_body_space() {
     assert_eq!((meter.h_rel, meter.v_rel), (Anchor::Page, Anchor::Page));
     assert_eq!((meter.x, meter.y), (72.0, 160.0), "the Meter field keeps its source position");
     assert_eq!(meter.wrap, Wrap::InFrontOfText);
-    assert!(!body_paragraphs(&doc).iter().any(|p| p.text.contains(craft_wordmodel::para::PAGE_BREAK)), "no page breaks");
+    assert!(!body_paragraphs(&doc).iter().any(|p| p.text.contains(waraq_wordmodel::para::PAGE_BREAK)), "no page breaks");
     // The watermark is behind everything, and the picture, behind the text too, is drawn over it.
-    let picture = objects.iter().copied().find(|o| matches!(o, craft_wordmodel::InlineObject::Image { .. })).and_then(float_of).expect("the picture");
+    let picture = objects.iter().copied().find(|o| matches!(o, waraq_wordmodel::InlineObject::Image { .. })).and_then(float_of).expect("the picture");
     assert_eq!((draft.wrap, picture.wrap), (Wrap::BehindText, Wrap::BehindText), "images must not displace invoice text");
     assert!(draft.z < picture.z && picture.z < meter.z, "{} < {} < {}", draft.z, picture.z, meter.z);
 }
@@ -253,7 +253,7 @@ fn word_rotated_pages_keep_separate_page_sizes_and_unique_shapes() {
     second.width = 400.0;
     second.height = 500.0;
     let d = docx(&[p, second], "Two invoices");
-    let doc = craft_docx::read(&d).unwrap();
+    let doc = waraq_docx::read(&d).unwrap();
     let meters: Vec<_> = body_objects(&doc).into_iter().filter(|o| shape_text(&doc, o) == "Meter").collect();
     assert_eq!(meters.len(), 2);
     assert!(meters.iter().all(|o| float_of(o).is_some_and(|f| (f.rot - 315.0).abs() < 0.01)), "PDF y-up becomes Word y-down");
@@ -272,7 +272,7 @@ fn word_rotated_pages_keep_separate_page_sizes_and_unique_shapes() {
 fn docx_keeps_a_shared_page_background() {
     let teal = Page { background: Some([0.0, 0.5, 0.5]), ..page() };
     let zip = docx(&[teal.clone(), teal.clone()], "Teal");
-    assert_eq!(craft_docx::read(&zip).unwrap().settings.page_color, Some(craft_wordmodel::Rgb(0, 128, 128)));
+    assert_eq!(waraq_docx::read(&zip).unwrap().settings.page_color, Some(waraq_wordmodel::Rgb(0, 128, 128)));
     // Word shows the colour only when the settings say so.
     assert!(part(&zip, "word/document.xml").contains("<w:background w:color=\"008080\""));
     assert!(part(&zip, "word/settings.xml").contains("<w:displayBackgroundShape/>"));
@@ -284,7 +284,7 @@ fn docx_keeps_a_shared_page_background() {
         (vec![page()], "none"),
     ] {
         let zip = docx(&pages, "Plain");
-        assert_eq!(craft_docx::read(&zip).unwrap().settings.page_color, None, "{why}");
+        assert_eq!(waraq_docx::read(&zip).unwrap().settings.page_color, None, "{why}");
         assert!(!part(&zip, "word/document.xml").contains("<w:background"), "{why}");
     }
 }
@@ -314,7 +314,7 @@ fn word_and_html_take_the_documents_language() {
     let pages = [page()];
     // The document default languages Word reads back: (Latin, East Asian, right-to-left).
     let langs = |lang| {
-        let c = craft_docx::read(&docx_with_language(&pages, "Report", lang)).unwrap().styles.default_chr.clone();
+        let c = waraq_docx::read(&docx_with_language(&pages, "Report", lang)).unwrap().styles.default_chr.clone();
         (c.lang, c.lang_ea, c.lang_bidi)
     };
     let latin = |t: &str| (Some(t.to_string()), None, None);
@@ -386,7 +386,7 @@ fn word_opens_text_with_control_characters_and_long_pages() {
     let d = docx(&[p.clone()], "Receipt\u{1}");
     let xml = part(&d, "word/document.xml");
     assert!(!xml.chars().any(|c| !allowed(c)));
-    let doc = craft_docx::read(&d).unwrap();
+    let doc = waraq_docx::read(&d).unwrap();
     let total = body_paragraphs(&doc).into_iter().find(|p| p.plain_text().starts_with("Total")).expect("the receipt line");
     assert_eq!(total.plain_text(), "Total 4.50\tGBP");
     assert_eq!(total.runs.first().and_then(|r| r.props.size), Some(12.0), "a non-finite size falls back to 12 pt");
@@ -394,7 +394,7 @@ fn word_opens_text_with_control_characters_and_long_pages() {
     assert!(rtf(&[p]).contains("Total 4.50\\tab GBP"));
     // A narrow page keeps room for text: margins shrink.
     let narrow = Page { width: 100.0, height: 200.0, ..page() };
-    let s = craft_docx::read(&docx(&[narrow], "Narrow")).unwrap().last_section;
+    let s = waraq_docx::read(&docx(&[narrow], "Narrow")).unwrap().last_section;
     assert_eq!([s.margin_top, s.margin_right, s.margin_bottom, s.margin_left], [25.0, 12.5, 25.0, 12.5]);
 }
 
@@ -432,10 +432,10 @@ type RtfRun = (String, bool, bool, Option<u32>);
 
 /// The paragraphs RTF holds, read back, as their runs.
 fn rtf_paras(r: &str) -> Vec<Vec<RtfRun>> {
-    let doc = craft_rtf::read(r.as_bytes()).unwrap();
+    let doc = waraq_rtf::read(r.as_bytes()).unwrap();
     doc.blocks
         .iter()
-        .filter_map(|b| if let craft_rtf::Block::Para(p) = b { Some(p) } else { None })
+        .filter_map(|b| if let waraq_rtf::Block::Para(p) = b { Some(p) } else { None })
         .map(|p| p.runs.iter().map(|r| (r.text.clone(), r.fmt.bold, r.fmt.italic, r.fmt.half_points)).collect())
         .collect()
 }
@@ -464,12 +464,12 @@ fn rtf_escapes_and_sizes() {
 /// The RTF read back into the word model: each section's page size (points) and the text of its
 /// blocks, tables as `<table:first cell>`.
 fn rtf_sections(r: &str) -> Vec<([f32; 2], Vec<String>)> {
-    let doc = craft_rtf::doc::import(r.as_bytes()).unwrap();
+    let doc = waraq_rtf::doc::import(r.as_bytes()).unwrap();
     let mut out: Vec<([f32; 2], Vec<String>)> = Vec::new();
     let mut texts = Vec::new();
     for b in &doc.body {
         match &**b {
-            craft_wordmodel::Block::Para(p) => {
+            waraq_wordmodel::Block::Para(p) => {
                 if !p.plain_text().is_empty() || !p.objects.is_empty() {
                     texts.push(if p.objects.is_empty() { p.plain_text() } else { "<picture>".into() });
                 }
@@ -477,7 +477,7 @@ fn rtf_sections(r: &str) -> Vec<([f32; 2], Vec<String>)> {
                     out.push(([s.page_w, s.page_h], std::mem::take(&mut texts)));
                 }
             }
-            craft_wordmodel::Block::Table(t) => {
+            waraq_wordmodel::Block::Table(t) => {
                 let first = t
                     .rows
                     .first()
@@ -485,7 +485,7 @@ fn rtf_sections(r: &str) -> Vec<([f32; 2], Vec<String>)> {
                     .map(|c| {
                         c.blocks
                             .iter()
-                            .filter_map(|b| if let craft_wordmodel::Block::Para(p) = &**b { Some(p.plain_text()) } else { None })
+                            .filter_map(|b| if let waraq_wordmodel::Block::Para(p) = &**b { Some(p.plain_text()) } else { None })
                             .collect::<String>()
                     })
                     .unwrap_or_default();
@@ -607,11 +607,11 @@ fn grid_text_becomes_a_real_table_in_every_format() {
     // the columns start at x = 72, 232 and 392 and the table ends at 496, so 160, 160 and 104 pt
     // wide. "Totals" spans two columns, so it ends at the second edge, and its row is padded to
     // the grid with an empty cell.
-    let back = craft_rtf::read(r.as_bytes()).unwrap();
+    let back = waraq_rtf::read(r.as_bytes()).unwrap();
     let rows: Vec<Vec<(i32, String)>> = back
         .blocks
         .iter()
-        .filter_map(|b| if let craft_rtf::Block::Table(t) = b { Some(t) } else { None })
+        .filter_map(|b| if let waraq_rtf::Block::Table(t) = b { Some(t) } else { None })
         .flat_map(|t| &t.rows)
         .map(|row| row.iter().map(|c| (c.right, c.paras.iter().map(|p| p.text()).collect())).collect())
         .collect();
@@ -840,11 +840,11 @@ fn word_pictures_resolve_to_media_in_the_package() {
             p.blocks[0].rect = [72.0, 700.0, 300.0, 760.0];
         }
         let zip = docx(&[p], "T");
-        let doc = craft_docx::read(&zip).unwrap();
-        let pictures: Vec<_> = body_objects(&doc).into_iter().filter(|o| matches!(o, craft_wordmodel::InlineObject::Image { .. })).collect();
+        let doc = waraq_docx::read(&zip).unwrap();
+        let pictures: Vec<_> = body_objects(&doc).into_iter().filter(|o| matches!(o, waraq_wordmodel::InlineObject::Image { .. })).collect();
         assert_eq!(pictures.len(), 1);
-        let craft_wordmodel::InlineObject::Image { media, float, .. } = pictures[0] else { panic!("not a picture") };
-        assert_eq!(float.wrap != craft_wordmodel::para::Wrap::Inline, placed);
+        let waraq_wordmodel::InlineObject::Image { media, float, .. } = pictures[0] else { panic!("not a picture") };
+        assert_eq!(float.wrap != waraq_wordmodel::para::Wrap::Inline, placed);
         // The picture resolves to the JPEG's bytes in the package, which has a type for it.
         assert_eq!(doc.media.get(media).map(|b| b.to_vec()), Some(vec![0xFF, 0xD8, 0xFF, 0xD9]), "{:?}", doc.media.keys().collect::<Vec<_>>());
         assert!(part(&zip, "[Content_Types].xml").contains("image/jpeg"));
@@ -858,8 +858,8 @@ fn word_export_bounds_the_number_of_pictures_and_skips_empty_ones() {
     p.images = vec![Image { bytes: [].as_slice().into(), ..one.clone() }];
     p.images.extend(std::iter::repeat_n(one, MAX_MEDIA + 10));
     let zip = docx(&[p], "T");
-    let doc = craft_docx::read(&zip).unwrap();
-    let placed = body_objects(&doc).into_iter().filter(|o| matches!(o, craft_wordmodel::InlineObject::Image { .. })).count();
+    let doc = waraq_docx::read(&zip).unwrap();
+    let placed = body_objects(&doc).into_iter().filter(|o| matches!(o, waraq_wordmodel::InlineObject::Image { .. })).count();
     assert_eq!(placed, MAX_MEDIA, "at most MAX_MEDIA pictures, and none for the empty one");
     // One picture drawn many times is one file in the package.
     assert_eq!(doc.media.len(), 1);
@@ -924,7 +924,7 @@ fn an_italic_word_stays_in_its_sentence() {
     );
     // The longest line is the slide's title; the sentence is one paragraph of the body.
     let pxml = part(&pptx(std::slice::from_ref(&p), "Opinion"), "ppt/slides/slide1.xml");
-    let slide = craft_xml::parse(pxml.as_bytes()).expect("slide XML");
+    let slide = waraq_xml::parse(pxml.as_bytes()).expect("slide XML");
     let paragraph = slide
         .descendants()
         .filter(|n| n.is("a:p"))
@@ -1249,7 +1249,7 @@ fn a_ruled_table_gets_outer_borders_only_where_the_page_draws_them() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].ruled, Some([false; 4]));
     let borders = crate::as_word::table(&found[0]).props.borders.unwrap();
-    let single = |b: Option<craft_wordmodel::props::Border>| b.is_some_and(|b| b.style == craft_wordmodel::props::BorderStyle::Single);
+    let single = |b: Option<waraq_wordmodel::props::Border>| b.is_some_and(|b| b.style == waraq_wordmodel::props::BorderStyle::Single);
     assert!(single(borders.between) && single(borders.inside_v), "{borders:?}");
     for edge in [borders.top, borders.left, borders.bottom, borders.right] {
         assert!(!single(edge), "{borders:?}");
@@ -1573,13 +1573,13 @@ fn html_bounds_the_pictures_it_embeds() {
 fn rtf_keeps_pictures() {
     let r = rtf(&[page()]);
     assert!(r.contains(r"\pngblip"), "{r}");
-    let doc = craft_rtf::doc::import(r.as_bytes()).unwrap();
+    let doc = waraq_rtf::doc::import(r.as_bytes()).unwrap();
     let pictures = doc
         .body
         .iter()
-        .filter_map(|b| if let craft_wordmodel::Block::Para(p) = &**b { Some(p) } else { None })
+        .filter_map(|b| if let waraq_wordmodel::Block::Para(p) = &**b { Some(p) } else { None })
         .flat_map(|p| &p.objects)
-        .filter(|o| matches!(o, craft_wordmodel::InlineObject::Image { .. }))
+        .filter(|o| matches!(o, waraq_wordmodel::InlineObject::Image { .. }))
         .count();
     assert_eq!(pictures, 1, "{r}");
 }
@@ -1588,22 +1588,22 @@ fn rtf_keeps_pictures() {
 #[test]
 fn rtf_headings_have_heading_styles() {
     let r = rtf(&[page()]);
-    let doc = craft_rtf::doc::import(r.as_bytes()).unwrap();
+    let doc = waraq_rtf::doc::import(r.as_bytes()).unwrap();
     let heading = doc.body.iter().find_map(|b| match &**b {
-        craft_wordmodel::Block::Para(p) if p.plain_text() == "Annual Report" => Some(p.props.style.clone()),
+        waraq_wordmodel::Block::Para(p) if p.plain_text() == "Annual Report" => Some(p.props.style.clone()),
         _ => None,
     });
     let style = heading.flatten().and_then(|id| doc.styles.styles.iter().find(|s| s.id == id).map(|s| s.para.outline_level));
     assert_eq!(style, Some(Some(0)), "Annual Report is a level 1 heading: {r}");
 }
 
-/// The document's title goes into the RTF's information group, and PdfCraft is named as the
+/// The document's title goes into the RTF's information group, and PDFWaraq is named as the
 /// application that wrote it.
 #[test]
-fn rtf_names_the_title_and_pdfcraft() {
+fn rtf_names_the_title_and_pdfwaraq() {
     let r = crate::rtf_with_title(&[page()], "Annual Report");
-    assert_eq!(craft_rtf::doc::import(r.as_bytes()).unwrap().core.title, "Annual Report", "{r}");
-    assert!(r.contains(r"{\*\generator PdfCraft;}") && !r.contains("WordCraft"), "{r}");
+    assert_eq!(waraq_rtf::doc::import(r.as_bytes()).unwrap().core.title, "Annual Report", "{r}");
+    assert!(r.contains(r"{\*\generator PDFWaraq;}") && !r.contains("WordWaraq"), "{r}");
 }
 
 /// Two tables one under the other stay two tables: in RTF, rows that follow each other are one
@@ -1622,12 +1622,12 @@ fn rtf_keeps_tables_that_touch_apart() {
     let r = rtf(std::slice::from_ref(&one));
     let (found, _) = tables(&one.blocks, &one.rules);
     assert_eq!(found.len(), 2, "the page has two grids");
-    let read = craft_rtf::doc::import(r.as_bytes()).unwrap().body.iter().filter(|b| matches!(&***b, craft_wordmodel::Block::Table(_))).count();
+    let read = waraq_rtf::doc::import(r.as_bytes()).unwrap().body.iter().filter(|b| matches!(&***b, waraq_wordmodel::Block::Table(_))).count();
     assert_eq!(read, 2, "{r}");
 }
 
 /// A hard line ending in the text (LF, CR or CRLF) is a line break inside its paragraph or table
-/// cell, which RTF readers keep (storytold/pdfcraft#4723, by KyleKassen): they ignore a bare line
+/// cell, which RTF readers keep (waraq-apps/pdfwaraq-rs#4723, by KyleKassen): they ignore a bare line
 /// ending as whitespace.
 #[test]
 fn rtf_keeps_hard_line_breaks_in_paragraphs_and_cells() {
@@ -1644,26 +1644,26 @@ fn rtf_keeps_hard_line_breaks_in_paragraphs_and_cells() {
     table.blocks[0].text = "Meter\nnumber".into();
     table.blocks[4].text = "kWh\r\nunit".into();
     let r = rtf(&[table]);
-    let back = craft_rtf::read(r.as_bytes()).unwrap();
+    let back = waraq_rtf::read(r.as_bytes()).unwrap();
     let cells: Vec<String> = back
         .blocks
         .iter()
-        .filter_map(|b| if let craft_rtf::Block::Table(t) = b { Some(t) } else { None })
+        .filter_map(|b| if let waraq_rtf::Block::Table(t) = b { Some(t) } else { None })
         .flat_map(|t| t.rows.iter().flatten())
         .map(|c| c.paras.iter().map(|p| p.text()).collect())
         .collect();
     assert!(cells.contains(&"Meter\nnumber".to_string()) && cells.contains(&"kWh\nunit".to_string()), "{cells:?}");
 }
 
-/// The Word export names PdfCraft as its application, its body font (Arial) in a font table that
+/// The Word export names PDFWaraq as its application, its body font (Arial) in a font table that
 /// says it is a sans-serif, so a reader without it draws a like face.
 #[test]
-fn word_names_pdfcraft_and_its_fonts() {
+fn word_names_pdfwaraq_and_its_fonts() {
     let zip = docx(&[page()], "Report");
-    assert!(part(&zip, "docProps/app.xml").contains("<Application>PdfCraft</Application>"));
+    assert!(part(&zip, "docProps/app.xml").contains("<Application>PDFWaraq</Application>"));
     let fonts = part(&zip, "word/fontTable.xml");
     assert!(fonts.contains(r#"<w:font w:name="Arial"><w:family w:val="swiss"/>"#), "{fonts}");
-    assert_eq!(craft_docx::read(&zip).unwrap().styles.default_chr.font.as_deref(), Some("Arial"));
+    assert_eq!(waraq_docx::read(&zip).unwrap().styles.default_chr.font.as_deref(), Some("Arial"));
 }
 
 /// A positioned page's text boxes have a VML fallback, which Word 2007 reads (it refuses a Word
@@ -1695,23 +1695,23 @@ fn word_rotated_text_is_a_turned_line() {
         rotation: 90.0,
         space_around: [false; 2],
     });
-    let doc = craft_docx::read(&docx(&[p], "Draft")).unwrap();
+    let doc = waraq_docx::read(&docx(&[p], "Draft")).unwrap();
     let objects = body_objects(&doc);
     let draft = objects.iter().copied().find(|o| shape_text(&doc, o) == "DRAFT — DO NOT FILE").expect("the margin text");
-    let craft_wordmodel::InlineObject::Shape { w, h, float, .. } = draft else { panic!("not a shape") };
+    let waraq_wordmodel::InlineObject::Shape { w, h, float, .. } = draft else { panic!("not a shape") };
     assert!((float.rot - 270.0).abs() < 0.01, "{}", float.rot);
     assert!((*w - 130.0).abs() < 0.5 && (*h - 11.0).abs() < 0.5, "unturned, it is a line: {w} x {h}");
 }
 
 /// A line break or a tab inside a block's text stays one in its Word paragraph, in a table cell
-/// too (storytold/pdfcraft#5112 by KyleKassen made Word export write them).
+/// too (waraq-apps/pdfwaraq-rs#5112 by KyleKassen made Word export write them).
 #[test]
 fn word_keeps_line_breaks_and_tabs_inside_paragraphs_and_cells() {
     let mut p = page();
     p.blocks.truncate(1);
     p.blocks[0].text = "First\nSecond\r\nThird\tafter a tab".into();
     p.images.clear();
-    let doc = craft_docx::read(&docx(&[p], "Breaks")).unwrap();
+    let doc = waraq_docx::read(&docx(&[p], "Breaks")).unwrap();
     let texts: Vec<String> = body_paragraphs(&doc).iter().map(|p| p.plain_text()).filter(|t| !t.is_empty()).collect();
     assert_eq!(texts, ["First\nSecond\nThird\tafter a tab"]);
 
@@ -1722,7 +1722,7 @@ fn word_keeps_line_breaks_and_tabs_inside_paragraphs_and_cells() {
     let cells: Vec<String> = tables
         .iter()
         .flat_map(|t| t.rows.iter().flat_map(|r| &r.cells))
-        .map(|c| c.blocks.iter().filter_map(|b| if let craft_wordmodel::Block::Para(p) = &**b { Some(p.plain_text()) } else { None }).collect())
+        .map(|c| c.blocks.iter().filter_map(|b| if let waraq_wordmodel::Block::Para(p) = &**b { Some(p.plain_text()) } else { None }).collect())
         .collect();
     assert!(cells.contains(&"Meter\nnumber".to_string()) && cells.contains(&"kWh\tunit".to_string()), "{cells:?}");
 }

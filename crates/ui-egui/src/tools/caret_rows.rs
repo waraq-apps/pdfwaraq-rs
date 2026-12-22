@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use craft::text::ui::editor::CaretAffinity;
+use waraq::text::ui::editor::CaretAffinity;
 
 /// The row holding char `at`, from each row's chars (line breaks excluded). At a soft wrap two rows
 /// share (one ends where the next starts), `Upstream` names the row the wrap ends and `Downstream`

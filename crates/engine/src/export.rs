@@ -9,7 +9,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex, PoisonError, mpsc};
 
-use pdfcraft_render::{PageRenderer, RenderRequest, RequestKind};
+use pdfwaraq_render::{PageRenderer, RenderRequest, RequestKind};
 
 use crate::Document;
 
@@ -49,7 +49,7 @@ pub struct Exporter {
     renderer: PageRenderer,
     /// What the renderer draws, for the extra renderers [`Exporter::images`] starts.
     bytes: std::sync::Arc<Vec<u8>>,
-    config: pdfcraft_render::RenderConfig,
+    config: pdfwaraq_render::RenderConfig,
     pages: usize,
     /// Each page's displayed size in points, for [`Exporter::dpi_used`].
     sizes: Vec<(f32, f32)>,
@@ -59,7 +59,7 @@ pub struct Exporter {
 #[derive(Clone)]
 pub struct ExportSource {
     pub bytes: std::sync::Arc<Vec<u8>>,
-    pub config: pdfcraft_render::RenderConfig,
+    pub config: pdfwaraq_render::RenderConfig,
     pub pages: usize,
     /// Each page's displayed size in points (after `/Rotate` and `/UserUnit`).
     pub sizes: Vec<(f32, f32)>,
@@ -67,7 +67,7 @@ pub struct ExportSource {
 
 impl Document {
     /// What an export reads, for exporting on another thread. These are the displayed
-    /// bytes, so they may carry appearances PdfCraft drew that the file itself does not hold:
+    /// bytes, so they may carry appearances PDFWaraq drew that the file itself does not hold:
     /// missing comment appearances, and the signature states of named-layer signature
     /// appearances. Exports and Print as Image follow the page as shown; the viewer's badges
     /// are not document content and never enter them. Saving uses the working file.
@@ -83,23 +83,23 @@ impl Document {
 
 /// Export all images: the images `pages` (0-based) use, each once, skipping those under
 /// `min_side` pixels on their shorter side. JPEGs come out unchanged, other images as PNG.
-pub fn extract_images(src: &ExportSource, pages: &[usize], min_side: u32) -> Result<pdfcraft_create::ImageExport, String> {
-    let doc = pdfcraft_cos::Document::open_with_password(src.bytes.clone(), src.config.password.as_deref()).map_err(|e| e.to_string())?;
-    Ok(pdfcraft_create::extract_images(&doc, pages, min_side))
+pub fn extract_images(src: &ExportSource, pages: &[usize], min_side: u32) -> Result<pdfwaraq_create::ImageExport, String> {
+    let doc = pdfwaraq_cos::Document::open_with_password(src.bytes.clone(), src.config.password.as_deref()).map_err(|e| e.to_string())?;
+    Ok(pdfwaraq_create::extract_images(&doc, pages, min_side))
 }
 
 /// The backdrop each of `pages` (0-based) paints, in the same order, read from the document state `src` carries, so a
 /// dialog can check pages on a worker thread.
-pub fn page_backdrops(src: &ExportSource, pages: &[usize]) -> Result<Vec<Option<pdfcraft_edit::Backdrop>>, String> {
-    let doc = pdfcraft_cos::Document::open_with_password(src.bytes.clone(), src.config.password.as_deref()).map_err(|e| e.to_string())?;
-    Ok(pdfcraft_edit::page_backdrops(&doc, pages))
+pub fn page_backdrops(src: &ExportSource, pages: &[usize]) -> Result<Vec<Option<pdfwaraq_edit::Backdrop>>, String> {
+    let doc = pdfwaraq_cos::Document::open_with_password(src.bytes.clone(), src.config.password.as_deref()).map_err(|e| e.to_string())?;
+    Ok(pdfwaraq_edit::page_backdrops(&doc, pages))
 }
 
 /// The file name for the `index`-th (1-based) of `image_count` exported images:
 /// `<stem>_Page_<n>_Image_<index>.<ext>`. Each number has leading zeros for as many digits as its
 /// count has, the page's the document's `page_count` and the image's `image_count`, so the files
 /// sort in order (#2208): page 7 of 120 is `Page_007`, image 7 of 500 `Image_007`.
-pub fn image_file_name(stem: &str, image: &pdfcraft_create::ExtractedImage, index: usize, page_count: usize, image_count: usize) -> String {
+pub fn image_file_name(stem: &str, image: &pdfwaraq_create::ExtractedImage, index: usize, page_count: usize, image_count: usize) -> String {
     let pages = page_count.max(1).to_string().len();
     let images = image_count.max(1).to_string().len();
     format!("{stem}_Page_{:0pages$}_Image_{index:0images$}.{}", image.page + 1, image.extension)
@@ -128,7 +128,7 @@ impl Exporter {
     pub fn dpi_used(&self, page: usize, dpi: f64) -> f64 {
         let dpi = dpi.clamp(18.0, 1200.0);
         match self.sizes.get(page) {
-            Some(&(w, h)) => f64::from(pdfcraft_render::effective_scale(w, h, (dpi / 72.0) as f32)) * 72.0,
+            Some(&(w, h)) => f64::from(pdfwaraq_render::effective_scale(w, h, (dpi / 72.0) as f32)) * 72.0,
             None => dpi,
         }
     }
@@ -341,7 +341,7 @@ pub fn encode_png(width: u32, height: u32, premultiplied: &[u8]) -> Result<Vec<u
     let pixels = premultiplied.as_chunks::<4>().0;
     let opaque = pixels.iter().all(|px| px[3] == 255);
     let (layout, data) = if opaque {
-        (craft_image_codecs::ChannelLayout::Rgb, pixels.iter().flat_map(|px| [px[0], px[1], px[2]]).collect::<Vec<u8>>())
+        (waraq_image_codecs::ChannelLayout::Rgb, pixels.iter().flat_map(|px| [px[0], px[1], px[2]]).collect::<Vec<u8>>())
     } else {
         let mut rgba = premultiplied.to_vec();
         for px in rgba.as_chunks_mut::<4>().0 {
@@ -352,11 +352,11 @@ pub fn encode_png(width: u32, height: u32, premultiplied: &[u8]) -> Result<Vec<u
                 }
             }
         }
-        (craft_image_codecs::ChannelLayout::Rgba, rgba)
+        (waraq_image_codecs::ChannelLayout::Rgba, rgba)
     };
-    let img = craft_image_codecs::Image::from_u8(width, height, layout, data).map_err(|e| e.to_string())?;
-    let opts = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &opts).map_err(|e| e.to_string())
+    let img = waraq_image_codecs::Image::from_u8(width, height, layout, data).map_err(|e| e.to_string())?;
+    let opts = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &opts).map_err(|e| e.to_string())
 }
 
 /// Image file formats for Export ▸ Image.
@@ -421,33 +421,33 @@ fn over_white(premultiplied: &[u8]) -> Vec<u8> {
 pub fn encode_jpeg(width: u32, height: u32, premultiplied: &[u8], quality: u8, dpi: f64) -> Result<Vec<u8>, String> {
     check_raster(width, height, premultiplied)?;
     let rgb = over_white(premultiplied);
-    let mut img = craft_image_codecs::Image::from_u8(width, height, craft_image_codecs::ChannelLayout::Rgb, rgb).map_err(|e| e.to_string())?;
+    let mut img = waraq_image_codecs::Image::from_u8(width, height, waraq_image_codecs::ChannelLayout::Rgb, rgb).map_err(|e| e.to_string())?;
     let d = dpi.round() as f32;
     img.meta.dpi = Some((d, d));
-    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: quality.clamp(1, 100), embed_metadata: true, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &opts).map_err(|e| e.to_string())
+    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: quality.clamp(1, 100), embed_metadata: true, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &opts).map_err(|e| e.to_string())
 }
 
 /// Premultiplied RGBA → TIFF (RGB, LZW-compressed) at `dpi`.
 pub fn encode_tiff(width: u32, height: u32, premultiplied: &[u8], dpi: f64) -> Result<Vec<u8>, String> {
     check_raster(width, height, premultiplied)?;
     let rgb = over_white(premultiplied);
-    let mut img = craft_image_codecs::Image::from_u8(width, height, craft_image_codecs::ChannelLayout::Rgb, rgb).map_err(|e| e.to_string())?;
+    let mut img = waraq_image_codecs::Image::from_u8(width, height, waraq_image_codecs::ChannelLayout::Rgb, rgb).map_err(|e| e.to_string())?;
     let d = dpi as f32;
     img.meta.dpi = Some((d, d));
     let opts =
-        craft_image_codecs::EncodeOptions { tiff_compression: craft_image_codecs::TiffCompression::Lzw, embed_metadata: true, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Tiff, &opts).map_err(|e| e.to_string())
+        waraq_image_codecs::EncodeOptions { tiff_compression: waraq_image_codecs::TiffCompression::Lzw, embed_metadata: true, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Tiff, &opts).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
 mod image_name_tests {
     use super::image_file_name;
 
-    fn image(page: usize) -> pdfcraft_create::ExtractedImage {
-        pdfcraft_create::ExtractedImage {
+    fn image(page: usize) -> pdfwaraq_create::ExtractedImage {
+        pdfwaraq_create::ExtractedImage {
             page,
-            object: pdfcraft_cos::ObjRef { num: 1, generation: 0 },
+            object: pdfwaraq_cos::ObjRef { num: 1, generation: 0 },
             width: 1,
             height: 1,
             extension: "png",
@@ -485,8 +485,8 @@ mod raster_tests {
     const FORMATS: [ImageFormat; 3] = [ImageFormat::Png, ImageFormat::Jpeg { quality: 90 }, ImageFormat::Tiff];
 
     /// The colour type and pixels of a PNG.
-    fn decode(png: &[u8]) -> (craft_image_codecs::ChannelLayout, Vec<u8>) {
-        let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, png, &craft_image_codecs::DecodeOptions::default()).unwrap();
+    fn decode(png: &[u8]) -> (waraq_image_codecs::ChannelLayout, Vec<u8>) {
+        let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, png, &waraq_image_codecs::DecodeOptions::default()).unwrap();
         (img.layout(), img.as_u8().unwrap().to_vec())
     }
 
@@ -496,7 +496,7 @@ mod raster_tests {
     fn opaque_rasters_are_written_as_rgb_with_their_exact_pixels() {
         let rgba = [[255, 255, 255, 255], [0, 0, 0, 255], [200, 30, 90, 255], [1, 2, 3, 255], [17, 250, 128, 255], [90, 90, 90, 255]];
         let (color, pixels) = decode(&encode_png(3, 2, rgba.as_flattened()).unwrap());
-        assert_eq!(color, craft_image_codecs::ChannelLayout::Rgb);
+        assert_eq!(color, waraq_image_codecs::ChannelLayout::Rgb);
         assert_eq!(pixels, rgba.iter().flat_map(|p| [p[0], p[1], p[2]]).collect::<Vec<_>>());
     }
 
@@ -505,7 +505,7 @@ mod raster_tests {
     fn translucent_rasters_keep_straight_alpha() {
         let rgba = [[64, 0, 32, 128], [0, 0, 0, 0], [10, 20, 30, 255]];
         let (color, pixels) = decode(&encode_png(3, 1, rgba.as_flattened()).unwrap());
-        assert_eq!(color, craft_image_codecs::ChannelLayout::Rgba);
+        assert_eq!(color, waraq_image_codecs::ChannelLayout::Rgba);
         assert_eq!(pixels, [128, 0, 64, 128, 0, 0, 0, 0, 10, 20, 30, 255]);
     }
 

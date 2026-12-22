@@ -4,20 +4,20 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::dialogs::save::{SaveDocument, SaveStep};
-use craft::host::{FileFilter, WriteIntent};
+use waraq::dialogs::save::{SaveDocument, SaveStep};
+use waraq::host::{FileFilter, WriteIntent};
 #[cfg(target_arch = "wasm32")]
-use craft::host::{PickId, PickRequest, Picked};
+use waraq::host::{PickId, PickRequest, Picked};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::dialog::{DialogId, PromptChoice, StandardPrompt};
-use pdfcraft_engine::DocId;
+use waraq::ui::dialog::{DialogId, PromptChoice, StandardPrompt};
+use pdfwaraq_engine::DocId;
 
-use super::PdfCraftApp;
+use super::PdfWaraqApp;
 #[cfg(not(target_arch = "wasm32"))]
 use super::SaveTarget;
 
 /// Where a save writes, on the web. The desktop's is the framework save flow's
-/// (`craft::dialogs::save::SaveTarget`); craft-dialogs builds only natively (rfd's blocking panels,
+/// (`waraq::dialogs::save::SaveTarget`); waraq-dialogs builds only natively (rfd's blocking panels,
 /// threads), so the web keeps the same three answers here.
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -30,7 +30,7 @@ pub enum SaveTarget {
     Copy,
 }
 
-/// A web save the browser's save picker holds ([`craft::host::Files::save`]): the bytes went with the
+/// A web save the browser's save picker holds ([`waraq::host::Files::save`]): the bytes went with the
 /// request, so the answer only says where they ended up.
 #[cfg(target_arch = "wasm32")]
 struct BrowserSave {
@@ -50,7 +50,7 @@ struct DeliverySnapshot {
 }
 
 /// What Save says, in the UI language, as it opens the picker for an email attachment's temporary
-/// copy ([`craft::dialogs::save::is_mail_temp_copy`]), so asking where to save is not mistaken
+/// copy ([`waraq::dialogs::save::is_mail_temp_copy`]), so asking where to save is not mistaken
 /// for Save As (#10241).
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn mail_copy_notice() -> String {
@@ -58,7 +58,7 @@ pub(crate) fn mail_copy_notice() -> String {
 }
 
 /// What runs once a save has ended one way or the other, given the context of the pass it ends on.
-type SaveThen = Box<dyn FnOnce(&mut PdfCraftApp, &egui::Context)>;
+type SaveThen = Box<dyn FnOnce(&mut PdfWaraqApp, &egui::Context)>;
 
 /// A save held back by [`Dialog::LockSignatures`](crate::Dialog::LockSignatures) (#2149).
 pub struct PendingLock {
@@ -87,7 +87,7 @@ pub struct PendingSave {
     // The web asks nothing between the name and the write: its bytes go with the picker.
     #[cfg(not(target_arch = "wasm32"))]
     redactions: (bool, bool),
-    /// The changed-on-disk question on screen, answered in [`PdfCraftApp::save_flow_pass`].
+    /// The changed-on-disk question on screen, answered in [`PdfWaraqApp::save_flow_pass`].
     #[cfg(not(target_arch = "wasm32"))]
     prompt: Option<DialogId>,
     /// The browser's save picker, on the web.
@@ -104,7 +104,7 @@ impl PendingSave {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Save the active document. Returns `true` if it was written.
     pub fn save_active(&mut self, ctx: &egui::Context, target: SaveTarget) -> bool {
         match self.active {
@@ -168,7 +168,7 @@ impl PdfCraftApp {
         // After Apply redactions, Save asks where and proposes the name with `_Redacted`.
         let redacted = self.views.get(index).is_some_and(|v| v.redactions_applied > 0);
         let not_delivered = self.views.get(index).is_some_and(|v| v.redactions_applied > v.redactions_downloaded);
-        let name = if redacted { pdfcraft_engine::redacted_file_name(&name) } else { name };
+        let name = if redacted { pdfwaraq_engine::redacted_file_name(&name) } else { name };
         // Undo past a saved Apply redactions brings back content that the file on disk has
         // redacted: ask where instead of writing it over that file.
         let unredacted = self.views.get(index).is_some_and(|v| restores_saved_redactions(v, self.session.get(v.id)));
@@ -208,7 +208,7 @@ impl PdfCraftApp {
         let path = path.map(PathBuf::from);
         // The flow sends Save of an email attachment's temporary copy to the picker without
         // saying why (its own rule): say it here, or it looks like Save As for no reason (#10241).
-        let mail_copy = target == SaveTarget::InPlace && path.as_deref().is_some_and(craft::dialogs::save::is_mail_temp_copy);
+        let mail_copy = target == SaveTarget::InPlace && path.as_deref().is_some_and(waraq::dialogs::save::is_mail_temp_copy);
         let document = SaveDocument {
             key: pending.key,
             name,
@@ -236,7 +236,7 @@ impl PdfCraftApp {
     }
 
     /// The web's save: the document's own file goes to the page or the downloads now; anything else
-    /// is written through the browser's save picker ([`craft::host::Files::save`], the platform's
+    /// is written through the browser's save picker ([`waraq::host::Files::save`], the platform's
     /// BrowserFiles), which falls back to a download, and answers on a later pass
     /// ([`Self::save_flow_pass`]). Nothing on the page can change behind the app's back, so there is
     /// no changed-on-disk question.
@@ -400,7 +400,7 @@ impl PdfCraftApp {
                     .button(PromptChoice::Alternate, tl!("Save as…").to_string())
                     .button(PromptChoice::Cancel, tl!("Cancel").to_string())
                     // Production's order: Save as… between Cancel and Save anyway.
-                    .alternate_role(craft::ui::sections::DialogRole::Alternative);
+                    .alternate_role(waraq::ui::sections::DialogRole::Alternative);
                 let prompt = crate::dialogs::host::open(self, prompt);
                 if let Some(pending) = self.pending_save.as_mut().filter(|p| p.key == key) {
                     pending.prompt = Some(prompt);
@@ -507,7 +507,7 @@ impl PdfCraftApp {
     /// having told the user why, when that fails.
     fn flatten_fill_sign_in(&mut self, ctx: &egui::Context, id: DocId) -> bool {
         let before = self.session.get(id).map(|d| d.edit_generation());
-        if let Err(e) = self.session.apply(id, pdfcraft_engine::Edit::FlattenFillSign) {
+        if let Err(e) = self.session.apply(id, pdfwaraq_engine::Edit::FlattenFillSign) {
             self.notify_error(e);
             return false;
         }
@@ -593,7 +593,7 @@ impl PdfCraftApp {
             self.notify_tr("The document was closed before it could be saved.");
             return None;
         };
-        self.run_document_actions(ctx, id, pdfcraft_engine::js::DocumentScriptEvent::WillSave);
+        self.run_document_actions(ctx, id, pdfwaraq_engine::js::DocumentScriptEvent::WillSave);
         let bytes = if full { self.session.save_full_bytes(id) } else { self.session.save_bytes(id) };
         match bytes.and_then(|b| self.session.check_save(id, &b).map(|()| b)) {
             Ok(b) => Some((name, b)),
@@ -692,14 +692,14 @@ impl PdfCraftApp {
 /// Whether `view` holds content that a saved or delivered Apply redactions removed: a saved step
 /// is undone, cannot be redone, fewer steps are in effect than were delivered, or the document's
 /// redaction lineage does not start with the delivered one (or the document is missing).
-fn restores_saved_redactions(view: &crate::DocView, doc: Option<&pdfcraft_engine::Document>) -> bool {
+fn restores_saved_redactions(view: &crate::DocView, doc: Option<&pdfwaraq_engine::Document>) -> bool {
     view.redactions_undone_after_save > 0
         || view.saved_redactions_cut_off
         || view.redactions_applied < view.redactions_downloaded
         || doc.is_none_or(|d| !d.redaction_lineage().starts_with(&view.redactions_delivered_lineage))
 }
 
-/// `name` without the `_Redacted` that [`pdfcraft_engine::redacted_file_name`] adds before the
+/// `name` without the `_Redacted` that [`pdfwaraq_engine::redacted_file_name`] adds before the
 /// extension ("contract_Redacted.pdf" gives "contract.pdf"). Any other name is returned as it is.
 pub(crate) fn unredacted_file_name(name: &str) -> String {
     let cut = name.len().saturating_sub(4);
@@ -722,19 +722,19 @@ fn short_name(path: &Path) -> String {
 mod delivery_tests {
     use super::*;
 
-    fn app() -> PdfCraftApp {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app() -> PdfWaraqApp {
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "source.pdf", None, include_bytes!("../../tests/data/form.pdf").to_vec()).unwrap();
         app
     }
 
-    fn apply_redaction(app: &mut PdfCraftApp, ctx: &egui::Context) {
-        use pdfcraft_engine::{NewAnnotation, Shape, Style, rect_quad};
+    fn apply_redaction(app: &mut PdfWaraqApp, ctx: &egui::Context) {
+        use pdfwaraq_engine::{NewAnnotation, Shape, Style, rect_quad};
         let previous = app.views[0].redactions_applied;
         let shape = Shape::Redact { quads: vec![rect_quad([10.0, 140.0, 90.0, 180.0])], overlay: String::new(), look: Default::default() };
         let mark = NewAnnotation { page: 0, style: Style::default_for(&shape), shape, contents: String::new(), author: String::new() };
-        assert!(app.apply_edit(ctx, pdfcraft_engine::Edit::AddAnnotation(mark)));
-        assert!(app.apply_edit(ctx, pdfcraft_engine::Edit::ApplyRedactions { pages: None }));
+        assert!(app.apply_edit(ctx, pdfwaraq_engine::Edit::AddAnnotation(mark)));
+        assert!(app.apply_edit(ctx, pdfwaraq_engine::Edit::ApplyRedactions { pages: None }));
         assert_eq!(app.views[0].redactions_applied, previous + 1);
     }
 
@@ -743,7 +743,7 @@ mod delivery_tests {
         let mut app = app();
         let ctx = egui::Context::default();
         let id = app.views[0].id;
-        use pdfcraft_engine::{Edit, NewAnnotation, Shape, Style, rect_quad};
+        use pdfwaraq_engine::{Edit, NewAnnotation, Shape, Style, rect_quad};
         let shape = Shape::Redact { quads: vec![rect_quad([10.0, 140.0, 90.0, 180.0])], overlay: String::new(), look: Default::default() };
         let mark = NewAnnotation { page: 0, style: Style::default_for(&shape), shape, contents: String::new(), author: String::new() };
         assert!(app.apply_edit(&ctx, Edit::AddAnnotation(mark)));
@@ -804,7 +804,7 @@ mod delivery_tests {
         apply_redaction(&mut app, &ctx);
         let bytes = app.session.save_bytes(id).unwrap();
         let snapshot = app.delivery_snapshot(id, bytes).unwrap();
-        assert!(app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+        assert!(app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
         let generation = app.session.get(id).unwrap().edit_generation();
         let undo = app.session.get(id).unwrap().can_undo().map(str::to_owned);
         assert!(!app.finish_delivery(&ctx, snapshot, None));
@@ -827,7 +827,7 @@ mod delivery_tests {
         apply_redaction(&mut app, &ctx);
         let snapshot = app.delivery_snapshot(id, app.session.save_bytes(id).unwrap()).unwrap();
         let generation = app.session.get(id).unwrap().edit_generation();
-        app.views[0].session.pending_edit = Some(pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
+        app.views[0].session.pending_edit = Some(pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
         assert!(!app.finish_delivery(&ctx, snapshot, None));
         assert_eq!(app.session.get(id).unwrap().edit_generation(), generation);
         assert!(app.views[0].session.pending_edit.is_some());
@@ -920,7 +920,7 @@ mod delivery_tests {
         assert_eq!(app.views.len(), 2);
         assert_eq!(app.views[1].id, id);
         let snapshot = app.delivery_snapshot(id, app.session.save_bytes(id).unwrap()).unwrap();
-        app.views[1].session.pending_edit = Some(pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
+        app.views[1].session.pending_edit = Some(pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
         assert!(!app.finish_delivery(&ctx, snapshot, None));
         assert!(app.views[1].session.pending_edit.is_some());
         assert!(app.views.iter().all(|view| view.redactions_downloaded == 1));
@@ -934,7 +934,7 @@ mod delivery_tests {
         apply_redaction(&mut app, &ctx);
         let snapshot = app.delivery_snapshot(id, app.session.save_bytes(id).unwrap()).unwrap();
         assert!(app.finish_delivery(&ctx, snapshot, None));
-        assert!(app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+        assert!(app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
         app.revert_active(&ctx);
         assert!(!super::restores_saved_redactions(&app.views[0], app.session.get(id)), "the saved base still has the delivered redaction");
         assert_eq!(app.views[0].redactions_downloaded, 1);
@@ -947,7 +947,7 @@ mod delivery_tests {
         let id = app.views[0].id;
         apply_redaction(&mut app, &ctx);
         let snapshot = app.delivery_snapshot(id, app.session.save_bytes(id).unwrap()).unwrap();
-        assert!(app.apply_edit(&ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+        assert!(app.apply_edit(&ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
         assert!(!app.finish_delivery(&ctx, snapshot, None));
         assert!(!super::restores_saved_redactions(&app.views[0], app.session.get(id)));
         app.revert_active(&ctx);

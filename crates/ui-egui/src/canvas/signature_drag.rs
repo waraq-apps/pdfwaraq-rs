@@ -2,15 +2,15 @@
 //! follows each pointer frame, moved or resized, without editing the PDF. Any other comment
 //! follows the pointer while it is moved: its own layer is drawn where it goes.
 
-use craft::behavior::{Input, Sense};
-use craft::review::AnnotationEdit;
-use craft::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Role};
-use craft::ui::primitives::Draw;
-use craft::ui::primitives::textures::{CachedTexture, Revision, TextureStore, TextureStoreOptions};
-use craft::ui::style::{ComponentStyle, Metrics, StyleCx};
+use waraq::behavior::{Input, Sense};
+use waraq::review::AnnotationEdit;
+use waraq::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Role};
+use waraq::ui::primitives::Draw;
+use waraq::ui::primitives::textures::{CachedTexture, Revision, TextureStore, TextureStoreOptions};
+use waraq::ui::style::{ComponentStyle, Metrics, StyleCx};
 use egui::{ColorImage, Pos2, Rect, Response, TextureId, Vec2, pos2, vec2};
-use pdfcraft_engine::{Document, Edit};
-use pdfcraft_render::{PageInfo, RenderPool, RenderRequest, Tile};
+use pdfwaraq_engine::{Document, Edit};
+use pdfwaraq_render::{PageInfo, RenderPool, RenderRequest, Tile};
 
 use super::PageXform;
 use crate::QuickTool;
@@ -383,7 +383,7 @@ pub struct DragLayerStyle {
 /// The comment being dragged over one page, drawn from the drag's layers where it goes: the selected stamp's
 /// ([`SignatureDrag::paint`]), then any other comment being moved ([`SignatureDrag::paint_move`]). Paint only.
 // `unregistered`: it needs a live document and a drag under way, so the suite has no sample of it.
-#[derive(craft::ui::contract::Component)]
+#[derive(waraq::ui::contract::Component)]
 #[component(canvas_control, unregistered)]
 pub(crate) struct DragLayer<'a> {
     #[common]
@@ -528,7 +528,7 @@ fn page_corners(xf: &PageXform) -> [Pos2; 4] {
 fn user_image_corners(xf: &PageXform, p: &PageInfo, rect: [f64; 4], turn: i64) -> [Pos2; 4] {
     let (w, h) = (rect[2] - rect[0], rect[3] - rect[1]);
     let (shown_w, shown_h) = if turn % 180 == 0 { (w, h) } else { (h, w) };
-    let [a, b, c, d, e, f] = pdfcraft_model::view_matrix_for(turn, rect);
+    let [a, b, c, d, e, f] = pdfwaraq_model::view_matrix_for(turn, rect);
     [(0.0_f64, 0.0_f64), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)].map(|(u, v)| {
         // The texture's (u, v), from its top-left, in the picture's upright frame, then in user space.
         let (dx, dy) = (u * shown_w, (1.0 - v) * shown_h);
@@ -602,9 +602,9 @@ mod tests {
     fn a_comment_with_nothing_to_draw_is_prepared_once_per_drag() {
         let bytes = silent();
         let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = crate::PdfCraftApp::for_unit_tests();
+                let mut app = crate::PdfWaraqApp::for_unit_tests();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "silent.pdf", None, bytes.clone()).unwrap();
                 app.set_option(&cc.egui_ctx, "left", "closed").unwrap();

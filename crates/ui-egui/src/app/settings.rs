@@ -2,13 +2,13 @@
 //! `app.ron`, and the portable data folder.
 //!
 //! Every section is tolerant by construction (`#[serde(default)]`, each value optional); the
-//! clamps and refusals a value needs live in `PdfCraftApp::apply_settings`, so a hostile
+//! clamps and refusals a value needs live in `PdfWaraqApp::apply_settings`, so a hostile
 //! `config.toml` and a hostile legacy file reach the same code.
 
-use craft::settings::migrate::LegacyInput;
-use craft::settings::{LegacyFile, SectionError, Settings};
-use craft::theme::{ModeChoice, MotionChoice};
-use craft::ui::contract::ColumnLayout;
+use waraq::settings::migrate::LegacyInput;
+use waraq::settings::{LegacyFile, SectionError, Settings};
+use waraq::theme::{ModeChoice, MotionChoice};
+use waraq::ui::contract::ColumnLayout;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
@@ -122,7 +122,7 @@ impl Behavior {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct View {
-    pub reading_colors: Option<pdfcraft_render::ReadingColors>,
+    pub reading_colors: Option<pdfwaraq_render::ReadingColors>,
     /// Absent follows the system: TOML has no null.
     pub ui_scale: Option<f64>,
     pub date_format: Option<String>,
@@ -158,7 +158,7 @@ impl Comment {
 pub struct Signature {
     /// Both saved slots use screen-space pad coordinates. Absent in 0.23.0 configurations.
     pub pad_coordinates: Option<bool>,
-    pub signatures: Option<craft::review::ui::signature::SignatureSettings>,
+    pub signatures: Option<waraq::review::ui::signature::SignatureSettings>,
     pub sign_graphic: Option<crate::sign_ui::SignGraphic>,
     pub digital_ids: Option<Vec<crate::DigitalIdEntry>>,
     /// PEM text of each trusted certificate.
@@ -171,13 +171,13 @@ pub struct Signature {
 }
 
 impl Signature {
-    pub(crate) fn restored_slots(&self) -> Option<craft::review::ui::signature::SignatureSettings> {
+    pub(crate) fn restored_slots(&self) -> Option<waraq::review::ui::signature::SignatureSettings> {
         let slots = self.signatures.clone()?;
         #[cfg(not(target_arch = "wasm32"))]
         if self.pad_coordinates != Some(true)
             && !is_nightly()
-            && [&slots.signature, &slots.initials].into_iter().any(|s| matches!(s, Some(craft::review::SavedSignature::Drawn(_))))
-            && let Some((previous, _, _)) = craft::settings::migrate::import_legacy(&craft::settings::DiskFiles, &legacy_files(), &mut Vec::new())
+            && [&slots.signature, &slots.initials].into_iter().any(|s| matches!(s, Some(waraq::review::SavedSignature::Drawn(_))))
+            && let Some((previous, _, _)) = waraq::settings::migrate::import_legacy(&waraq::settings::DiskFiles, &legacy_files(), &mut Vec::new())
             && let Some(source) = previous.signature.signatures
         {
             let mut repaired = slots;
@@ -240,7 +240,7 @@ impl Hotbar {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Session {
-    /// JSON text of a [`craft::platform::session::Session`]; kept only while reopening is on.
+    /// JSON text of a [`waraq::platform::session::Session`]; kept only while reopening is on.
     pub last_session: Option<String>,
 }
 
@@ -249,10 +249,10 @@ impl Session {
     pub const KEY: &'static str = "session";
 }
 
-/// Everything PdfCraft keeps for the user.
+/// Everything PDFWaraq keeps for the user.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct PdfCraftSettings {
+pub struct PdfWaraqSettings {
     pub layout: Layout,
     pub print: Print,
     pub behavior: Behavior,
@@ -265,16 +265,16 @@ pub struct PdfCraftSettings {
     pub session: Session,
 }
 
-impl Settings for PdfCraftSettings {
-    const APP_ID: &'static str = "pdfcraft";
-    const FOLDER_NAME: &'static str = "PdfCraft";
+impl Settings for PdfWaraqSettings {
+    const APP_ID: &'static str = "pdfwaraq";
+    const FOLDER_NAME: &'static str = "PDFWaraq";
     const SCHEMA_VERSION: u32 = 1;
-    const PORTABLE_MARKERS: &'static [&'static str] = &["portable.txt", "PdfCraft.portable"];
-    const PORTABLE_DIR: &'static str = "PdfCraftData";
+    const PORTABLE_MARKERS: &'static [&'static str] = &["portable.txt", "PDFWaraq.portable"];
+    const PORTABLE_DIR: &'static str = "PdfWaraqData";
 }
 
 /// The settings store the app reads its preferences from and writes them to.
-pub type Store = craft::settings::SettingsStore<PdfCraftSettings>;
+pub type Store = waraq::settings::SettingsStore<PdfWaraqSettings>;
 
 #[cfg(not(target_arch = "wasm32"))]
 static NIGHTLY_PROFILE_ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -307,16 +307,16 @@ pub fn is_nightly() -> bool {
 /// it is a fact of how the app was installed, and the settings store opens at the same folder.
 /// Native only: the web has no folder rules.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn resolution() -> &'static craft::settings::Resolved {
-    use craft::settings::paths::{self, Portable, Probe};
-    static RESOLVED: std::sync::OnceLock<craft::settings::Resolved> = std::sync::OnceLock::new();
+pub fn resolution() -> &'static waraq::settings::Resolved {
+    use waraq::settings::paths::{self, Portable, Probe};
+    static RESOLVED: std::sync::OnceLock<waraq::settings::Resolved> = std::sync::OnceLock::new();
     RESOLVED.get_or_init(|| {
-        let portable = Portable { markers: PdfCraftSettings::PORTABLE_MARKERS, dir: PdfCraftSettings::PORTABLE_DIR };
+        let portable = Portable { markers: PdfWaraqSettings::PORTABLE_MARKERS, dir: PdfWaraqSettings::PORTABLE_DIR };
         let location = match nightly_profile_root() {
-            Some(root) => craft::settings::Location::Dir(root.to_path_buf()),
-            None => craft::settings::Location::Auto,
+            Some(root) => waraq::settings::Location::Dir(root.to_path_buf()),
+            None => waraq::settings::Location::Auto,
         };
-        paths::resolve_named(PdfCraftSettings::APP_ID, PdfCraftSettings::FOLDER_NAME, &portable, &location, &Probe::default())
+        paths::resolve_named(PdfWaraqSettings::APP_ID, PdfWaraqSettings::FOLDER_NAME, &portable, &location, &Probe::default())
     })
 }
 
@@ -329,7 +329,7 @@ pub fn portable_dir() -> Option<PathBuf> {
             return None;
         }
         let resolved = resolution();
-        if resolved.rule == craft::settings::Rule::Portable { resolved.dir.clone() } else { None }
+        if resolved.rule == waraq::settings::Rule::Portable { resolved.dir.clone() } else { None }
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -344,14 +344,14 @@ pub fn open() -> Store {
     #[cfg(not(target_arch = "wasm32"))]
     let options = {
         let location = match &resolution().dir {
-            Some(dir) => craft::settings::Location::Dir(dir.clone()),
-            None => craft::settings::Location::Memory,
+            Some(dir) => waraq::settings::Location::Dir(dir.clone()),
+            None => waraq::settings::Location::Memory,
         };
-        if is_nightly() { craft::settings::OpenOptions::new(location) } else { craft::settings::OpenOptions::new(location).legacy(legacy_files()) }
+        if is_nightly() { waraq::settings::OpenOptions::new(location) } else { waraq::settings::OpenOptions::new(location).legacy(legacy_files()) }
     };
     #[cfg(target_arch = "wasm32")]
-    let options = craft::settings::OpenOptions::new(craft::settings::Location::Dir(PathBuf::from(PdfCraftSettings::APP_ID)))
-        .files(std::sync::Arc::new(craft::settings::LocalStorageFiles::new(4 << 20)));
+    let options = waraq::settings::OpenOptions::new(waraq::settings::Location::Dir(PathBuf::from(PdfWaraqSettings::APP_ID)))
+        .files(std::sync::Arc::new(waraq::settings::LocalStorageFiles::new(4 << 20)));
     Store::open_with(options).0
 }
 
@@ -363,11 +363,11 @@ pub fn dictionary_dir() -> Option<PathBuf> {
 
 /// The folders the last releases kept `app.ron` in, nearest first.
 #[cfg(not(target_arch = "wasm32"))]
-fn legacy_folders(resolved: &craft::settings::Resolved) -> Vec<PathBuf> {
+fn legacy_folders(resolved: &waraq::settings::Resolved) -> Vec<PathBuf> {
     // A portable 0.22 installation kept app.ron alongside its own data. Importing
     // a desktop profile here would both lose that installation's preferences and
     // expose unrelated recent documents in a portable copy.
-    if !matches!(resolved.rule, craft::settings::Rule::Platform | craft::settings::Rule::Fallback) {
+    if !matches!(resolved.rule, waraq::settings::Rule::Platform | waraq::settings::Rule::Fallback) {
         return resolved.dir.iter().cloned().collect();
     }
     let mut folders: Vec<_> = resolved.dir.iter().cloned().collect();
@@ -377,15 +377,15 @@ fn legacy_folders(resolved: &craft::settings::Resolved) -> Vec<PathBuf> {
             .filter(|d| !d.is_empty())
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
-        folders.extend(config.map(|c| c.join("pdfcraft")));
+        folders.extend(config.map(|c| c.join("pdfwaraq")));
     }
-    folders.extend(eframe::storage_dir("PdfCraft"));
-    folders.extend(eframe::storage_dir("PrintCraft"));
+    folders.extend(eframe::storage_dir("PDFWaraq"));
+    folders.extend(eframe::storage_dir("PrintWaraq"));
     folders
 }
 
 /// The old files to import on first run; none on the web, which has no `app.ron`.
-pub fn legacy_files() -> Vec<LegacyFile<PdfCraftSettings>> {
+pub fn legacy_files() -> Vec<LegacyFile<PdfWaraqSettings>> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         legacy_files_in(&legacy_folders(resolution()))
@@ -399,40 +399,40 @@ pub fn legacy_files() -> Vec<LegacyFile<PdfCraftSettings>> {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[test]
 fn legacy_search_respects_the_selected_profile() {
-    use craft::settings::{Resolved, Rule};
-    let profile = PathBuf::from("PdfCraftData");
+    use waraq::settings::{Resolved, Rule};
+    let profile = PathBuf::from("PdfWaraqData");
     let resolve = |rule, dir| legacy_folders(&Resolved { dir, rule, warning: None });
-    for rule in [Rule::Portable, Rule::Override, Rule::EnvVar("PDFCRAFT_CONFIG_DIR".into())] {
+    for rule in [Rule::Portable, Rule::Override, Rule::EnvVar("PDFWARAQ_CONFIG_DIR".into())] {
         assert_eq!(resolve(rule, Some(profile.clone())), vec![profile.clone()]);
     }
-    assert!(resolve(Rule::Isolated("PDFCRAFT_CONFIG_DIR".into()), None).is_empty());
+    assert!(resolve(Rule::Isolated("PDFWARAQ_CONFIG_DIR".into()), None).is_empty());
     assert_eq!(resolve(Rule::Platform, Some(profile.clone())).first(), Some(&profile));
 }
 
-/// The `app.ron` of each folder, a PdfCraft entry then a PrintCraft entry, in folder order.
-pub fn legacy_files_in(folders: &[PathBuf]) -> Vec<LegacyFile<PdfCraftSettings>> {
+/// The `app.ron` of each folder, a PDFWaraq entry then a PrintWaraq entry, in folder order.
+pub fn legacy_files_in(folders: &[PathBuf]) -> Vec<LegacyFile<PdfWaraqSettings>> {
     folders
         .iter()
         .flat_map(|folder| {
             let path = folder.join("app.ron");
             [
-                LegacyFile { paths: vec![path.clone()], parse: parse_app_ron_pdfcraft },
-                LegacyFile { paths: vec![path], parse: parse_app_ron_printcraft },
+                LegacyFile { paths: vec![path.clone()], parse: parse_app_ron_pdfwaraq },
+                LegacyFile { paths: vec![path], parse: parse_app_ron_printwaraq },
             ]
         })
         .collect()
 }
 
-type Parsed = Result<(PdfCraftSettings, Vec<SectionError>), String>;
+type Parsed = Result<(PdfWaraqSettings, Vec<SectionError>), String>;
 
-/// An `app.ron` written by PdfCraft: the JSON string under `pdfcraft`.
-fn parse_app_ron_pdfcraft(inputs: &[LegacyInput<'_>]) -> Parsed {
-    parse_app_ron(the_file(inputs)?, "pdfcraft")
+/// An `app.ron` written by PDFWaraq: the JSON string under `pdfwaraq`.
+fn parse_app_ron_pdfwaraq(inputs: &[LegacyInput<'_>]) -> Parsed {
+    parse_app_ron(the_file(inputs)?, "pdfwaraq")
 }
 
-/// An `app.ron` written by PrintCraft, PdfCraft's former name: the JSON string under `printcraft`.
-fn parse_app_ron_printcraft(inputs: &[LegacyInput<'_>]) -> Parsed {
-    parse_app_ron(the_file(inputs)?, "printcraft")
+/// An `app.ron` written by PrintWaraq, PDFWaraq's former name: the JSON string under `printwaraq`.
+fn parse_app_ron_printwaraq(inputs: &[LegacyInput<'_>]) -> Parsed {
+    parse_app_ron(the_file(inputs)?, "printwaraq")
 }
 
 /// The bytes of the one `app.ron` a legacy entry names; a file that could not be read is unusable.
@@ -447,7 +447,7 @@ fn the_file<'a>(inputs: &[LegacyInput<'a>]) -> Result<&'a [u8], String> {
 #[cfg(not(target_arch = "wasm32"))]
 fn parse_app_ron(bytes: &[u8], key: &str) -> Parsed {
     let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
-    let json = craft::window::restore::legacy::eframe_app_ron_entry(text, key).ok_or_else(|| format!("no `{key}` entry"))?;
+    let json = waraq::window::restore::legacy::eframe_app_ron_entry(text, key).ok_or_else(|| format!("no `{key}` entry"))?;
     // An eframe file may contain an empty, damaged or older app entry. Returning a
     // successful all-default profile would suppress the next usable migration source.
     let parsed = import_json(&json);
@@ -595,17 +595,17 @@ fn legacy_sign_graphic(v: &Value) -> Option<crate::sign_ui::SignGraphic> {
 
 /// The last release's settings JSON as typed settings. Values that fail to read stay at their
 /// default and are listed; the text itself failing to parse gives the defaults and one entry.
-pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
+pub fn import_json(text: &str) -> (PdfWaraqSettings, Vec<SectionError>) {
     let mut errors = Vec::new();
     let root = match serde_json::from_str::<Value>(text) {
         Ok(Value::Object(map)) => map,
         Ok(_) => {
             errors.push(SectionError { section: String::new(), message: "expected an object".to_string() });
-            return (PdfCraftSettings::default(), errors);
+            return (PdfWaraqSettings::default(), errors);
         }
         Err(e) => {
             errors.push(SectionError { section: String::new(), message: e.to_string() });
-            return (PdfCraftSettings::default(), errors);
+            return (PdfWaraqSettings::default(), errors);
         }
     };
 
@@ -784,14 +784,14 @@ pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
 
     let session = Session { last_session: root.get("last_session").and_then(session_text) };
 
-    (PdfCraftSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }, errors)
+    (PdfWaraqSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }, errors)
 }
 
-/// A saved session as the JSON text of the current [`craft::platform::session::Session`]. The last
+/// A saved session as the JSON text of the current [`waraq::platform::session::Session`]. The last
 /// release listed `files` and the front one by index; the current form lists `documents` and the
 /// front one by path.
 fn session_text(value: &Value) -> Option<String> {
-    use craft::platform::session::Session;
+    use waraq::platform::session::Session;
     if !value.is_object() {
         return None;
     }

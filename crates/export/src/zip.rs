@@ -1,6 +1,6 @@
-//! Zip writer for Office files using `craft-zip`.
+//! Zip writer for Office files using `waraq-zip`.
 
-use craft_zip::{Compression, Writer};
+use waraq_zip::{Compression, Writer};
 
 /// Zip archive writer wrapping [`Writer`].
 #[derive(Default)]

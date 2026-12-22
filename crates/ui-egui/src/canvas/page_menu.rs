@@ -1,12 +1,12 @@
 //! The page's right-click menu, shown as a framework context menu from the tool host's `ContextRequest`.
 
-use craft::behavior::IconId;
-use craft::ui::canvas::ContextRequest;
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuIcon, MenuIconRow, MenuItem};
-use pdfcraft_engine::Edit;
+use waraq::behavior::IconId;
+use waraq::ui::canvas::ContextRequest;
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuIcon, MenuIconRow, MenuItem};
+use pdfwaraq_engine::Edit;
 
 use super::page_parts::Owner;
 use super::{DocInfo, DocView};
@@ -94,21 +94,21 @@ pub(crate) struct PageMenuPick {
 
 /// What the page menu reads from the document and the app.
 pub(crate) struct PageMenuCx<'a> {
-    pub doc: &'a pdfcraft_engine::Document,
+    pub doc: &'a pdfwaraq_engine::Document,
     pub info: &'a DocInfo,
     pub prefs: &'a comments::CommentPrefs,
     pub rights: comments::MenuRights,
     pub recent: &'a comments::RecentColours,
     pub tool: QuickTool,
     pub preparing: bool,
-    pub form: &'a std::sync::Arc<Vec<pdfcraft_engine::FormField>>,
+    pub form: &'a std::sync::Arc<Vec<pdfwaraq_engine::FormField>>,
     pub can_copy: bool,
     pub can_paste_image: bool,
     /// Comments were copied (in this document or another), so Paste has something to place.
     pub can_paste_comments: bool,
     /// The jobs and wake the picture search runs on.
-    pub jobs: &'a std::sync::Arc<dyn craft::host::Jobs>,
-    pub wake: &'a craft::host::Wake,
+    pub jobs: &'a std::sync::Arc<dyn waraq::host::Jobs>,
+    pub wake: &'a waraq::host::Wake,
 }
 
 /// The default rows, in order, for a press at `at` on `page`; `picture_under` is the picture index there.
@@ -213,7 +213,7 @@ fn show_rows(ui: &mut egui::Ui, rows: Vec<PageMenuRow>, pick: &mut PageMenuPick)
 fn arrange_row(
     ui: &mut egui::Ui,
     view: &mut DocView,
-    form: &std::sync::Arc<Vec<pdfcraft_engine::FormField>>,
+    form: &std::sync::Arc<Vec<pdfwaraq_engine::FormField>>,
     anchor: &(String, usize),
     others: &[(String, usize)],
     op: crate::prepare::Arrange,
@@ -229,7 +229,7 @@ fn arrange_row(
 fn field_rows(
     ui: &mut egui::Ui,
     view: &mut DocView,
-    form: &std::sync::Arc<Vec<pdfcraft_engine::FormField>>,
+    form: &std::sync::Arc<Vec<pdfwaraq_engine::FormField>>,
     can_modify: bool,
     name: String,
     widget: usize,
@@ -270,14 +270,14 @@ fn field_rows(
     // One field at a time, of a kind a grid can copy; a disabled row says which it is not.
     let why_not = if !view.session.prepare.also.is_empty() {
         Some(tl!("Select one field to copy it into a grid"))
-    } else if !form.iter().find(|f| f.name == name).is_some_and(|f| pdfcraft_engine::field_table::copyable(f, widget)) {
+    } else if !form.iter().find(|f| f.name == name).is_some_and(|f| pdfwaraq_engine::field_table::copyable(f, widget)) {
         Some(tl!("Only text fields and check boxes with one export value can be copied into a grid"))
     } else {
         None
     };
     let mut copies = MenuItem::new(tl!("Copy into Grid…").to_string()).enabled(can_modify && why_not.is_none());
     if let Some(why) = why_not {
-        copies = copies.tooltip(craft::ui::contract::TooltipSpec::new(why).disabled_text(why));
+        copies = copies.tooltip(waraq::ui::contract::TooltipSpec::new(why).disabled_text(why));
     }
     if copies.show(ui).ran {
         pick.field = Some(FieldMenu::Copies(name.clone(), widget));
@@ -370,7 +370,7 @@ fn rows(ui: &mut egui::Ui, view: &mut DocView, cx: &PageMenuCx<'_>, menu_for: Op
         view.session
             .pictures
             .get(cx.jobs, cx.wake, cx.doc, page)
-            .and_then(|pictures| pdfcraft_engine::picture_at(pictures, at))
+            .and_then(|pictures| pdfwaraq_engine::picture_at(pictures, at))
             .map(|(index, _)| *index)
     });
     // A text selection whose pages are still being read copies once they are.

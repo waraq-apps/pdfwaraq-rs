@@ -55,9 +55,9 @@ impl Unit {
     /// Myanmar, millimetres everywhere else; inches when the region can't be told. Used on first
     /// start, before the user picks one in Preferences.
     pub fn system() -> Unit {
-        match craft::i18n::Region::system().measurement {
-            craft::i18n::Measurement::Us => Unit::Inches,
-            craft::i18n::Measurement::Metric => Unit::Millimetres,
+        match waraq::i18n::Region::system().measurement {
+            waraq::i18n::Measurement::Us => Unit::Inches,
+            waraq::i18n::Measurement::Metric => Unit::Millimetres,
         }
     }
 

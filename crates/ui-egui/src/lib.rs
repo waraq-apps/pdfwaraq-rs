@@ -1,25 +1,25 @@
-//! pdfcraft-ui-egui — the first PdfCraft shell (L7).
+//! pdfwaraq-ui-egui — the first PDFWaraq shell (L7).
 //!
 //! Layout grammar follows plan/acrobat/02-ui-ux.md §1: tab strip, mode bar, left tool panel,
 //! floating quick-action bar, document area, right panel + right rail with page navigation.
 //! Everything here is presentation: documents, rendering and the tool catalogue live in
-//! `pdfcraft-engine`.
+//! `pdfwaraq-engine`.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 // The settings object in `persist` is one `json!` literal past the default limit of 128.
 #![recursion_limit = "256"]
 
-/// PdfCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// PDFWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.pdfcraft.png")),
+pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.pdfwaraq.png")),
     accent: Some([0xb7, 0x02, 0x28]),
-    ..craft::update::suite::PDFCRAFT
+    ..waraq::update::suite::PDFWARAQ
 };
 
-/// PdfCraft as the framework's services know it (the host, About, recovery).
-pub const APP_INFO: craft::host::AppInfo = craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+/// PDFWaraq as the framework's services know it (the host, About, recovery).
+pub const APP_INFO: waraq::host::AppInfo = waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
 
 /// Translate an English UI string into the current language (see [`i18n`]).
 macro_rules! tl {
@@ -45,7 +45,7 @@ mod properties_session;
 /// Header & footer / watermark / background dialog types (tests and automation).
 pub mod marks {
     pub use crate::marks_ui::MarksDraft;
-    pub use craft::pages::{PageRange, PageScope, Subset};
+    pub use waraq::pages::{PageRange, PageScope, Subset};
 }
 pub use content_ui::TextDraft;
 pub use create_ui::Clip;
@@ -69,7 +69,7 @@ pub mod i18n;
 pub mod viewer_prefs;
 // PLAN: the lead adds `mod notices; mod icons; mod brand; mod colour_picker; pub mod fonts;` here, and `pub mod settings;` in app.rs, at combine (L-212).
 
-use pdfcraft_engine::{DocId, Session};
+use pdfwaraq_engine::{DocId, Session};
 
 pub use app::AppServices;
 #[cfg(not(target_arch = "wasm32"))]
@@ -195,7 +195,7 @@ use workflows::scan_clean_ui;
 use workflows::web_print;
 
 /// A background job queue of the app, built over the host's jobs and the app's wake.
-type Queue<K, R> = craft::host::queue::JobQueue<K, R>;
+type Queue<K, R> = waraq::host::queue::JobQueue<K, R>;
 
 /// A file being opened in the background, waiting for the open queue's answer.
 #[cfg(not(target_arch = "wasm32"))]
@@ -203,12 +203,12 @@ struct PendingOpen {
     token: u64,
     name: String,
     path: Option<String>,
-    stamp: Option<craft::platform::watch::FileStamp>,
+    stamp: Option<waraq::platform::watch::FileStamp>,
     activate: bool,
-    after_open: Option<pdfcraft_render::RemoteDestination>,
-    recovered: Option<craft::platform::autosave::RecoveryEntry>,
+    after_open: Option<pdfwaraq_render::RemoteDestination>,
+    recovered: Option<waraq::platform::autosave::RecoveryEntry>,
     then: Option<&'static str>,
-    display_override: Option<(craft::pages::PageDisplay, bool)>,
+    display_override: Option<(waraq::pages::PageDisplay, bool)>,
     /// An answer taken from the queue and kept back for later (a password prompt waiting for an
     /// earlier file's password retry).
     ready: Option<open_worker::ResultKind>,
@@ -232,22 +232,22 @@ struct OpeningNotice {
     label: String,
 }
 
-pub struct PdfCraftApp {
+pub struct PdfWaraqApp {
     /// The app's services: jobs, files, settings sections, commands. Every queue is built from it.
-    pub(crate) host: std::sync::Arc<craft::host::Host>,
+    pub(crate) host: std::sync::Arc<waraq::host::Host>,
     host_date_language: Option<String>,
     ui_font_language: Option<&'static str>,
     /// Asks for a frame from any thread; every queue calls it when a job finishes.
-    pub(crate) wake: craft::host::Wake,
+    pub(crate) wake: waraq::host::Wake,
     /// Files the operating system, another launch, a drop or the embedding page asked to open.
-    intake: craft::platform::open::FileIntake,
+    intake: waraq::platform::open::FileIntake,
     /// The native file panels the host's file service asks through; pumped every pass.
     #[cfg(not(target_arch = "wasm32"))]
-    file_panels: Option<craft::dialogs::service::FilePanels>,
+    file_panels: Option<waraq::dialogs::service::FilePanels>,
     /// The settings store the preferences are read from and written to.
     pub(crate) settings: Option<settings::Store>,
     /// The dialogs, prompts and notices the app has open, and their results.
-    pub dialogs: craft::ui::dialog::DialogHost,
+    pub dialogs: waraq::ui::dialog::DialogHost,
     /// The questions an open asks (password, unlock, links, full screen) on the dialog host.
     pub(crate) prompts: dialogs::prompts::OpenPrompts,
     /// Preferences, while its window is open.
@@ -258,15 +258,15 @@ pub struct PdfCraftApp {
     pub panes: panes::Panes,
     /// Where the side panels are docked, their sizes and which are open. One `Arc` across frames: the dock area keys
     /// what it derives on the workspace's revision, so edits go through `Arc::make_mut`.
-    pub dock: std::sync::Arc<craft::behavior::dock::Workspace<side_panels::PanelId>>,
+    pub dock: std::sync::Arc<waraq::behavior::dock::Workspace<side_panels::PanelId>>,
     /// The app-scope command states the runtime reads, written each frame only when a command's state changed.
-    pub(crate) command_states: craft::ui::contract::Tracked<craft::ui::runtime::commands::CommandStates>,
+    pub(crate) command_states: waraq::ui::contract::Tracked<waraq::ui::runtime::commands::CommandStates>,
     /// What the dock reads of the panels' specs, refreshed before each dock pass.
-    pub(crate) dock_specs: craft::ui::contract::Tracked<side_panels::DockSpecs>,
+    pub(crate) dock_specs: waraq::ui::contract::Tracked<side_panels::DockSpecs>,
     /// The dock panels shown this pass (the rest hidden), moved only when the set changes.
-    pub(crate) dock_shown: craft::ui::contract::Tracked<std::collections::BTreeSet<craft::ui::docking::PanelKey>>,
+    pub(crate) dock_shown: waraq::ui::contract::Tracked<std::collections::BTreeSet<waraq::ui::docking::PanelKey>>,
     /// The side the rail of panel buttons sits on.
-    pub rail_side: craft::behavior::DockSide,
+    pub rail_side: waraq::behavior::DockSide,
     /// Whether the rail's view controls sit in a bar above the document instead of in the rail (#5240).
     pub rail_controls_top: bool,
     pub session: Session,
@@ -364,13 +364,13 @@ pub struct PdfCraftApp {
     pub(crate) colour_picks: colour_picker::ColourPicks,
     pub(crate) hotbar: hotbar::Hotbar,
     /// Preferences ▸ Appearance: light, dark, or as the system says.
-    pub theme_preference: craft::theme::ModeChoice,
-    /// The suite the Appearance page reads its themes from: an in-memory one, as PdfCraft keeps
+    pub theme_preference: waraq::theme::ModeChoice,
+    /// The suite the Appearance page reads its themes from: an in-memory one, as PDFWaraq keeps
     /// its own appearance in its settings rather than in the suite's shared selection.
-    pub(crate) suite: craft::theme_store::SuiteClient,
+    pub(crate) suite: waraq::theme_store::SuiteClient,
     /// The reading-colours preference (Preferences ▸ Reading colours): applied to every open
     /// document, and documents open with it (Acrobat's Replace Document Colors).
-    pub reading_colors: pdfcraft_render::ReadingColors,
+    pub reading_colors: pdfwaraq_render::ReadingColors,
     /// App-wide page decoration only; never part of a PDF edit or render request.
     pub show_page_edge_shadows: bool,
     /// View ▸ Show/Hide ▸ Rulers: horizontal and vertical rulers around the page area.
@@ -381,7 +381,7 @@ pub struct PdfCraftApp {
     /// view the other way. Off by default.
     pub invert_middle_drag: bool,
     /// Preferences ▸ Animation effects: on, off, or as the system's animation setting says.
-    pub animation_effects: craft::theme::MotionChoice,
+    pub animation_effects: waraq::theme::MotionChoice,
     /// Preferences ▸ Esc leaves full screen (on by default). Off, only ⌘L / Ctrl+L leaves it, as
     /// for a kiosk display; Esc still closes the find bar and the like.
     pub full_screen_escape_exits: bool,
@@ -395,11 +395,11 @@ pub struct PdfCraftApp {
     /// The current graphics driver requires native decorations to keep pointer and paint coordinates aligned.
     pub requires_native_frame: bool,
     /// Preferences ▸ Use system title bar.
-    pub title_bar_choice: craft::window::policy::TitleBarPref,
+    pub title_bar_choice: waraq::window::policy::TitleBarPref,
     /// The title-bar choice last handed to the window host, so the frame policy runs only when the
     /// choice changes. The policy reads the platform (on Linux a fresh Wayland connection, config
     /// files and, on GNOME, a `gsettings` process), which is far too slow to repeat every frame.
-    pub(crate) applied_title_bar: Option<craft::window::policy::TitleBarPref>,
+    pub(crate) applied_title_bar: Option<waraq::window::policy::TitleBarPref>,
     /// Preferences: bake Fill & Sign marks into the page when saving. Off, so a normal save stays editable.
     pub flatten_fill_sign_on_save: bool,
     /// Ask on the first save after Fill & Sign places a signature or initials whether to lock
@@ -407,31 +407,31 @@ pub struct PdfCraftApp {
     pub ask_to_lock_signatures: bool,
     /// Documents with a Fill & Sign signature placed since their last save, asked about on
     /// saving (#2149). Not part of the recovery data: a recovered document isn't asked.
-    pub(crate) placed_signatures: std::collections::HashSet<pdfcraft_engine::DocId>,
+    pub(crate) placed_signatures: std::collections::HashSet<pdfwaraq_engine::DocId>,
     /// A save waiting behind the Lock signatures question.
     pub(crate) pending_lock: Option<editing::PendingLock>,
     /// The document whose lock question was just answered: the save that follows the answer
     /// doesn't ask again. The placed-signature mark itself stays until that save succeeds, so a
     /// save that fails or is cancelled asks again next time.
-    pub(crate) lock_answered: Option<pdfcraft_engine::DocId>,
+    pub(crate) lock_answered: Option<pdfwaraq_engine::DocId>,
     /// Point size for new Fill & Sign text and dates, kept across launches.
     pub fill_text_size: f64,
     pub fill_tool: fill_sign::FillTool,
     /// Colour for new Fill & Sign text and dates, kept across launches.
     pub fill_text_color: [f64; 3],
-    /// Border around new Fill & Sign text and dates, in points (0: none), until PdfCraft quits:
+    /// Border around new Fill & Sign text and dates, in points (0: none), until PDFWaraq quits:
     /// each launch starts from [`Self::fill_text_default`].
     pub fill_text_border: f64,
     /// That border's own colour (`None`: the text's).
-    pub fill_text_border_color: Option<pdfcraft_engine::Rgb>,
+    pub fill_text_border_color: Option<pdfwaraq_engine::Rgb>,
     /// That border's shape (an oval or a circle goes around the text).
-    pub fill_text_border_shape: pdfcraft_engine::BorderShape,
+    pub fill_text_border_shape: pdfwaraq_engine::BorderShape,
     /// The border new Fill & Sign text starts each launch with, kept across launches: what Make
     /// Current Properties Default last took from typed text (none at first).
     pub fill_text_default: fill_sign::TextBorder,
     /// The update check, its prompt and the self-update.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) updater: craft::update::updater::Updater,
+    pub(crate) updater: waraq::update::updater::Updater,
     /// The desktop app asks for a newer release once it has started (Preferences permitting).
     pub(crate) startup_check: bool,
     /// Lists the Print dialog's printers in the background (the desktop app sets it; see
@@ -465,21 +465,21 @@ pub struct PdfCraftApp {
     /// How many recent files to keep, 0 for no list (Preferences ▸ Documents and view, #5572).
     pub recent_limit: usize,
     /// Home's recent files as cards or as a list.
-    pub recent_view: craft::ui::shell::RecentView,
+    pub recent_view: waraq::ui::shell::RecentView,
     /// Home's recent files' order.
-    pub recent_sort: craft::ui::shell::RecentSort,
-    /// Preferences: reopen the files that were open when PdfCraft last closed (#442).
+    pub recent_sort: waraq::ui::shell::RecentSort,
+    /// Preferences: reopen the files that were open when PDFWaraq last closed (#442).
     pub reopen_last_session: bool,
     /// Restore last view settings when reopening documents (Preferences ▸ Documents and view;
     /// #1767): the page, zoom and page display a file was last shown with. On by default.
     pub restore_last_view: bool,
     /// How files were last shown, most recent first (see `last_view`).
     pub last_views: Vec<last_view::LastView>,
-    /// The files open when PdfCraft last closed, read from the settings for
-    /// [`PdfCraftApp::reopen_last_files`].
-    pub last_session: craft::platform::session::Session,
+    /// The files open when PDFWaraq last closed, read from the settings for
+    /// [`PdfWaraqApp::reopen_last_files`].
+    pub last_session: waraq::platform::session::Session,
     /// What a quit that closes unsaved tabs one by one began with.
-    session_keeper: craft::platform::session::SessionKeeper,
+    session_keeper: waraq::platform::session::SessionKeeper,
     /// Preferences: reload a document when its file changes on disk (#431).
     pub reload_changed_files: bool,
     /// Preferences: ask for a newer release when the desktop app starts (#5737). Off, the app
@@ -516,7 +516,7 @@ pub struct PdfCraftApp {
     pub always_default_view: bool,
     /// Open documents' files, watched for changes on disk.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) watch: craft::platform::watch::FileWatch<DocId>,
+    pub(crate) watch: waraq::platform::watch::FileWatch<DocId>,
     // PLAN: assumed Option<DocId>, the document whose changed file waits to be reloaded (pdf-shell-w14).
     /// A document whose changed file waits to be reloaded.
     #[cfg(not(target_arch = "wasm32"))]
@@ -533,7 +533,7 @@ pub struct PdfCraftApp {
     /// Named destinations being looked up off the UI thread: reading a large document's name tree
     /// takes a noticeable moment.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) named_destinations: Queue<DocId, Option<(usize, pdfcraft_render::DestView)>>,
+    pub(crate) named_destinations: Queue<DocId, Option<(usize, pdfwaraq_render::DestView)>>,
     /// The documents a lookup in `named_destinations` is for, and the name asked.
     #[cfg(not(target_arch = "wasm32"))]
     pending_destinations: Vec<PendingDestination>,
@@ -543,7 +543,7 @@ pub struct PdfCraftApp {
     next_open_token: u64,
     /// Explicit CLI layout waits for flagged launch opens, never targeting restored tabs.
     #[cfg(not(target_arch = "wasm32"))]
-    launch_layout: Option<(craft::pages::PageDisplay, bool)>,
+    launch_layout: Option<(waraq::pages::PageDisplay, bool)>,
     #[cfg(not(target_arch = "wasm32"))]
     launch_display_target: Option<DocId>,
     /// The file picks asked of the host's file service and not answered yet.
@@ -551,7 +551,7 @@ pub struct PdfCraftApp {
     /// Where a save that asks first (Save As, a replace question) stands. The web saves through the
     /// browser's own picker instead ([`editing::save::PendingSave`]).
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) save_flow: craft::dialogs::save::SaveFlow<DocId>,
+    pub(crate) save_flow: waraq::dialogs::save::SaveFlow<DocId>,
     /// A save waiting for the answer to a question it asked.
     pub(crate) pending_save: Option<editing::save::PendingSave>,
     /// Folders pinned to Home, and what they held when last listed.
@@ -564,7 +564,7 @@ pub struct PdfCraftApp {
     pub pinned_tools: Vec<String>,
     /// Form script messages waiting for a notice, in the order the scripts showed them, so every
     /// one is seen (#4294).
-    pub script_messages: std::collections::VecDeque<pdfcraft_engine::js::Message>,
+    pub script_messages: std::collections::VecDeque<pdfwaraq_engine::js::Message>,
     /// Form script messages the waiting queue had no room for, since a notice last said how many.
     pub script_messages_dropped: u64,
     /// The form script message a notice shows now, drawn with its title and icon (#4293).
@@ -575,29 +575,29 @@ pub struct PdfCraftApp {
     /// The error the failure notice on screen quotes: put back to wait if the card limit drops it before its time.
     pub(crate) script_failure_shown: Option<ScriptFailure>,
     /// The notices posted since the last pass, which `notices::show` hands to the toast service.
-    pub(crate) posted_notices: Vec<craft::ui::notices::PostedNotice>,
+    pub(crate) posted_notices: Vec<waraq::ui::notices::PostedNotice>,
     /// The text of the last refused edit's notice, for a dialog that shows the refusal in place.
     pub(crate) last_edit_refusal: Option<String>,
     /// The notice center that posts them and shows the cards.
-    pub(crate) notices: craft::ui::notices::NoticeCenter,
+    pub(crate) notices: waraq::ui::notices::NoticeCenter,
     /// The changes to progress cards made since the last pass, which `notices::show` applies in order.
     pub(crate) progress_requests: Vec<notices::ProgressRequest>,
     /// The progress card of each background job that shows one.
-    pub(crate) progress_cards: std::collections::HashMap<crate::notices::ProgressKey, craft::ui::runtime::toast::ToastId>,
+    pub(crate) progress_cards: std::collections::HashMap<crate::notices::ProgressKey, waraq::ui::runtime::toast::ToastId>,
     pub password_prompt: Option<PasswordPrompt>,
     /// Whole-document text copies (#2639) reading their pages off the UI thread.
     pub(crate) text_copies: Queue<DocId, state::CopyStep>,
     /// `text_copies` has no lanes (the web): the app runs its job itself, a page read per pass
-    /// ([`PdfCraftApp::drain_text_copies`]).
+    /// ([`PdfWaraqApp::drain_text_copies`]).
     pub(crate) text_copies_inline: bool,
     /// Reveal-in-file-manager calls, which can block on a slow mount; their failures are shown by `drain_reveals`.
     pub(crate) reveal_jobs: Queue<std::path::PathBuf, Result<(), String>>,
     pub unlock_prompt: Option<UnlockPrompt>,
     /// Standard, full screen with the menu bar, or full screen.
-    pub screen_mode: craft::ui::shell::ScreenMode,
+    pub screen_mode: waraq::ui::shell::ScreenMode,
     /// The mode full screen mode (⌘L) was entered from, given back on leaving it, so a window
     /// already full screen with its menu bar (F11) stays so.
-    screen_mode_before_full_screen: craft::ui::shell::ScreenMode,
+    screen_mode_before_full_screen: waraq::ui::shell::ScreenMode,
     /// Saves documents through a connected embedding page instead of the browser picker.
     pub host_save: Option<HostSaveFn>,
     /// Reports unsaved work, or an open OCR review, to the embedding page (web, see [`HostDirtyFn`]).
@@ -606,15 +606,15 @@ pub struct PdfCraftApp {
     /// events: files opened from the Finder, Open With or the Dock, and quit).
     pub os_events: Option<Box<dyn Fn()>>,
     /// The "save changes?" questions of a closing tab or a quit, asked one document at a time.
-    pub(crate) close_guard: Option<craft::quit::CloseGuard<DocId>>,
+    pub(crate) close_guard: Option<waraq::quit::CloseGuard<DocId>>,
     /// The open `UnsavedChangesDialog` belonging to `close_guard`, kept across a frame panic.
-    pub(crate) close_guard_dialog: Option<craft::ui::dialog::DialogId>,
+    pub(crate) close_guard_dialog: Option<waraq::ui::dialog::DialogId>,
     /// Original values and document revision for the editable Properties tabs.
     pub(crate) props_session: Option<properties_session::Draft>,
     /// Summarize Comments: sort order.
-    pub summary_sort: pdfcraft_engine::SummarySort,
+    pub summary_sort: pdfwaraq_engine::SummarySort,
     /// The Summarize Comments dialog, while it is open.
-    pub(crate) summarize_dialog: Option<craft::ui::dialog::DialogId>,
+    pub(crate) summarize_dialog: Option<waraq::ui::dialog::DialogId>,
     /// The signing dialogs' state.
     pub sign_draft: Option<SignDraft>,
     /// A dynamic form's preSign step, run when signing a field began: the document and its undo
@@ -623,7 +623,7 @@ pub struct PdfCraftApp {
     /// Digital ID files the user has created or added.
     pub digital_ids: Vec<DigitalIdEntry>,
     /// Signatures panel: expanded entries (field names).
-    pub sig_open: craft::ui::list::OpenSet<String>,
+    pub sig_open: waraq::ui::list::OpenSet<String>,
     /// Accessibility Checker: options, the last check, and rules skipped by hand.
     pub a11y_options: a11y_ui::A11yOptions,
     /// Scan & OCR: the Recognize Text choices and the running job.
@@ -631,7 +631,7 @@ pub struct PdfCraftApp {
     pub ocr_run: Option<ocr_ui::OcrRun>,
     pub ocr_batch: Option<std::sync::Arc<JobCount>>,
     /// Pages being recognized, by document.
-    pub(crate) ocr_runs: Queue<DocId, Result<Vec<pdfcraft_engine::ocr::OcrPage>, String>>,
+    pub(crate) ocr_runs: Queue<DocId, Result<Vec<pdfwaraq_engine::ocr::OcrPage>, String>>,
     /// Recognize Text in Multiple Files: the batch's summary.
     pub(crate) ocr_batches: Queue<(), String>,
     /// The web build's files being read in Web Workers (progress in `ocr_batch`).
@@ -656,7 +656,7 @@ pub struct PdfCraftApp {
     #[cfg(test)]
     panic_next: Option<frame_guard::FramePart>,
     /// Action Wizard: the user's actions and the running action.
-    pub custom_actions: Vec<pdfcraft_engine::actions::Action>,
+    pub custom_actions: Vec<pdfwaraq_engine::actions::Action>,
     pub action_run: Option<std::sync::Arc<JobCount>>,
     pub(crate) action_jobs: actions_ui::ActionJobs,
     /// Standards ▸ PDF/A: the level.
@@ -675,12 +675,12 @@ pub struct PdfCraftApp {
     pub a11y: a11y_ui::A11yState,
     pub(crate) tags_state: tags_ui::State,
     /// Rules skipped by hand, for the document they were skipped in.
-    pub a11y_skipped: std::collections::HashSet<(DocId, pdfcraft_engine::a11y::Rule)>,
+    pub a11y_skipped: std::collections::HashSet<(DocId, pdfwaraq_engine::a11y::Rule)>,
     /// List the OS key store's signing identities among the digital IDs (the desktop app).
     pub os_key_store_ids: bool,
     pub cert_viewer: Option<sign_ui::CertViewer>,
     /// The last space audit, written by its job and read by the dialog.
-    pub space_audit: std::sync::Arc<std::sync::RwLock<Vec<pdfcraft_engine::optimize::SpaceUse>>>,
+    pub space_audit: std::sync::Arc<std::sync::RwLock<Vec<pdfwaraq_engine::optimize::SpaceUse>>>,
     /// The document and edit generation `space_audit` was measured from.
     pub(crate) space_audit_of: Option<(DocId, u64)>,
     /// A measure is running and `space_audit` holds nothing of the active document's yet: the dialog says it is measuring.
@@ -693,7 +693,7 @@ pub struct PdfCraftApp {
     /// The Combine files tab: whether it is open, shown, its selection and undo history.
     pub combine_tab: combine_ui::CombineTab,
     /// The Combine files table's column order and widths (kept in the settings).
-    pub combine_columns: craft::ui::contract::ColumnLayout,
+    pub combine_columns: waraq::ui::contract::ColumnLayout,
     /// Combine files as thumbnails or as the table (kept in the settings).
     pub combine_view: combine_ui::CombineView,
     /// How large the Combine grid draws its cards (1.0 = the usual; kept in the settings).
@@ -713,17 +713,17 @@ pub struct PdfCraftApp {
     /// Scan & OCR ▸ Enhance scanned file: the dialog's choices and the running clean-up.
     pub scan_clean_draft: scan_clean_ui::ScanCleanDraft,
     pub scan_clean_run: Option<scan_clean_ui::ScanCleanRun>,
-    pub(crate) scan_cleans: Queue<DocId, Result<pdfcraft_engine::scan_clean::ScanCleaned, pdfcraft_engine::EditError>>,
+    pub(crate) scan_cleans: Queue<DocId, Result<pdfwaraq_engine::scan_clean::ScanCleaned, pdfwaraq_engine::EditError>>,
     /// Pages copied or cut in Organize Pages, ready to paste (into any document).
     pub page_clipboard: Option<PageClip>,
     /// Copied comments (XFDF), to paste into this or another document (M14).
     pub comment_clipboard: Option<CommentClip>,
     /// Objects copied together in Edit a PDF, to paste into this or another document (#5989).
-    pub object_clipboard: Option<pdfcraft_engine::ObjectClipboard>,
+    pub object_clipboard: Option<pdfwaraq_engine::ObjectClipboard>,
     /// What copying them put on the system clipboard (see [`app::ObjectClipMark`]).
     pub(crate) object_clip_mark: app::ObjectClipMark,
     /// The last snapshot (width, height, RGBA), also put on the clipboard.
-    pub last_snapshot: Option<(u32, u32, pdfcraft_render::Pixels)>,
+    pub last_snapshot: Option<(u32, u32, pdfwaraq_render::Pixels)>,
     /// What `last_snapshot` was taken of: (document, page, rectangle in page view points).
     last_snapshot_of: Option<(DocId, usize, [f32; 4])>,
     /// The last image copied with Copy Image (width, height, straight RGBA), also put on the
@@ -733,7 +733,7 @@ pub struct PdfCraftApp {
     /// clipboard as a file.
     pub last_copied_file: Option<(String, Vec<u8>)>,
     /// The clipboard every copy and paste goes through.
-    pub(crate) clipboard: craft::platform::clipboard::Clipboard,
+    pub(crate) clipboard: waraq::platform::clipboard::Clipboard,
     /// Page Properties: which pages, and the tab order they have.
     pub page_props_draft: Option<PagePropsDraft>,
     /// Delete pages: the document and pages the confirmation dialog would delete.
@@ -742,11 +742,11 @@ pub struct PdfCraftApp {
     pub form_preview: bool,
     /// Where autosaves go (`None`: autosave off, e.g. on the web and in tests).
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) recovery: Option<std::sync::Arc<craft::platform::autosave::RecoveryStore>>,
+    pub(crate) recovery: Option<std::sync::Arc<waraq::platform::autosave::RecoveryStore>>,
     /// Copies an earlier run left, offered for recovery (none on the web, which keeps no recovery folder).
-    pub(crate) recovered: Vec<craft::platform::autosave::RecoveryEntry>,
+    pub(crate) recovered: Vec<waraq::platform::autosave::RecoveryEntry>,
     /// When each document is due for its next autosave.
-    pub(crate) autosave: craft::platform::autosave::Autosave,
+    pub(crate) autosave: waraq::platform::autosave::Autosave,
     /// Recovered documents whose path came from a recovery sidecar and no save has confirmed
     /// yet: their first Save asks where, starting at that path, instead of writing it (#3923).
     recovered_paths: std::collections::HashSet<DocId>,
@@ -755,22 +755,22 @@ pub struct PdfCraftApp {
     /// Save, Split and Extract write from it carry that zone (#7888). Empty off Windows.
     pub(crate) attachment_zones: std::collections::HashMap<DocId, Vec<u8>>,
     /// The native menu bar (macOS), while it is installed; the in-window bar shows otherwise.
-    pub(crate) native_menu: Option<craft::menu::NativeMenu>,
+    pub(crate) native_menu: Option<waraq::menu::NativeMenu>,
     /// The in-window menu bar's model, kept across passes so its revision moves only when a menu changed.
-    pub(crate) window_menu_bar: craft::ui::contract::Tracked<craft::menu::MenuBar>,
+    pub(crate) window_menu_bar: waraq::ui::contract::Tracked<waraq::menu::MenuBar>,
     /// The window title last sent to the platform.
     pub window_title: String,
     /// The web page's title last set: the window title, but always with the file's name.
     pub page_title: String,
     /// The UI control channel, when enabled (`--control`; off by default).
-    control: Option<craft::automation::ControlChannel>,
+    control: Option<waraq::automation::ControlChannel>,
     /// The control server, while it listens (the desktop app's `--control`).
     #[cfg(not(target_arch = "wasm32"))]
-    control_server: Option<craft::automation::server::Listening>,
+    control_server: Option<waraq::automation::server::Listening>,
     /// Changes whenever what injected input aims at changes, so the control channel withdraws
     /// input aimed at what was there before.
     pub(crate) control_epoch: u64,
-    /// Agents in the open window, while the ArtCraft Launcher's switch may let them in.
+    /// Agents in the open window, while the Waraq Hub's switch may let them in.
     #[cfg(not(target_arch = "wasm32"))]
     agents: Option<Box<agents::Agents>>,
     /// The agent folders the agents link's requests run with (`None`: the control channel is the
@@ -778,12 +778,12 @@ pub struct PdfCraftApp {
     agent_guard: Option<agent_scope::Guard>,
     /// The agent folders `agent_guard` holds requests to (`agents.call` checks them).
     #[cfg(not(target_arch = "wasm32"))]
-    agent_folders: Option<craft::control::agents::AgentFolders>,
+    agent_folders: Option<waraq::control::agents::AgentFolders>,
     /// The agent folders an agent's request leaves in force while the input it queued is handled.
     agent_input: Option<app::AgentInput>,
     /// Bookmarks copied or cut in the Bookmarks panel, with their subtrees, ready to paste into
     /// any document. Destinations are page indices.
-    pub bookmark_clipboard: Option<Vec<pdfcraft_engine::OutlineNode>>,
+    pub bookmark_clipboard: Option<Vec<pdfwaraq_engine::OutlineNode>>,
     /// Word Count's options, kept between showings.
     pub(crate) word_count_options: word_count_ui::WordCountOptions,
     pub printer_marks_draft: printer_marks_ui::PrinterMarksDraft,
@@ -798,7 +798,7 @@ pub struct PdfCraftApp {
     /// The Update dialogs' preview page without the marks they replace.
     pub(crate) marks_preview: Option<marks_ui::MarksPreview>,
     /// An attachment's Edit description dialog, and what it was opened for.
-    pub(crate) attachment_description: Option<(craft::ui::dialog::DialogId, dialogs::attachment_description::AttachmentOpen)>,
+    pub(crate) attachment_description: Option<(waraq::ui::dialog::DialogId, dialogs::attachment_description::AttachmentOpen)>,
     /// The document the Scale pages dialog was opened over.
     pub(crate) page_scale_doc: Option<DocId>,
     /// A scaling waiting on the shared-measuring-scale question.
@@ -809,8 +809,8 @@ pub struct PdfCraftApp {
     export_status: Option<std::sync::Arc<JobCount>>,
     pub(crate) export_jobs: export_ui::ExportJobs,
     /// The saved Fill & Sign signature and initials (drawn, typed or an image).
-    pub signature: Option<craft::review::SavedSignature>,
-    pub initials: Option<craft::review::SavedSignature>,
+    pub signature: Option<waraq::review::SavedSignature>,
+    pub initials: Option<waraq::review::SavedSignature>,
     /// What visible digital signatures show on their left.
     pub sign_graphic: sign_ui::SignGraphic,
     /// The Comment Properties dialog, while it is open.
@@ -828,7 +828,7 @@ pub struct PdfCraftApp {
     pub hidden_draft: Option<HiddenDraft>,
     pub print_draft: PrintDraft,
     /// The style new text gets (Edit a PDF ▸ Format text).
-    pub text_style: pdfcraft_engine::AddedText,
+    pub text_style: pdfwaraq_engine::AddedText,
     /// PDF font resource names are local to a document and page.
     pub(crate) text_font_page: Option<(DocId, usize)>,
     /// Edit a PDF shows its More tools.
@@ -839,7 +839,7 @@ pub struct PdfCraftApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) document_fonts: Option<files::InstalledFonts>,
     /// The installed fonts being listed off the UI thread.
-    pub(crate) font_scan: Queue<(), Vec<pdfcraft_engine::text_fonts::FontFile>>,
+    pub(crate) font_scan: Queue<(), Vec<pdfwaraq_engine::text_fonts::FontFile>>,
     /// Web links the app asked the system to open, waiting for the pass that hands them to the
     /// runtime.
     pub(crate) pending_urls: Vec<String>,

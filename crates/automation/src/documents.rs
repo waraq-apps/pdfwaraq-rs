@@ -27,12 +27,12 @@ pub(crate) struct Climbed<R> {
 /// which did reopen, is kept.
 pub(crate) fn climb<R>(
     target: usize,
-    settings: &pdfcraft_engine::optimize::Settings,
+    settings: &pdfwaraq_engine::optimize::Settings,
     first: (Arc<Vec<u8>>, R),
-    mut run: impl FnMut(&pdfcraft_engine::optimize::Settings) -> Result<(Arc<Vec<u8>>, R)>,
+    mut run: impl FnMut(&pdfwaraq_engine::optimize::Settings) -> Result<(Arc<Vec<u8>>, R)>,
     mut reopens: impl FnMut(&Arc<Vec<u8>>) -> bool,
 ) -> Result<Climbed<R>> {
-    use pdfcraft_engine::optimize::Compression;
+    use pdfwaraq_engine::optimize::Compression;
     let (bytes, report) = first;
     let mut best = Climbed { bytes, report, attempts: 1, step: 0 };
     // Settings already optimized with; a rung that changes nothing is not run again.
@@ -109,16 +109,16 @@ fn header_footer_id(digest: u64, serial: u64) -> String {
 }
 
 /// Settings equal as compared, and only those, digest alike.
-fn settings_digest(settings: &pdfcraft_engine::HeaderFooter) -> u64 {
+fn settings_digest(settings: &pdfwaraq_engine::HeaderFooter) -> u64 {
     use std::hash::{Hash, Hasher};
     // Every field, so a new one can't be left out.
-    let pdfcraft_engine::HeaderFooter { text, font, font_size, color, underline, margins, start_number, shrink } = settings;
+    let pdfwaraq_engine::HeaderFooter { text, font, font_size, color, underline, margins, start_number, shrink } = settings;
     let mut h = id_hasher();
     text.hash(&mut h);
     h.write_u8(match font {
-        pdfcraft_engine::FontFamily::Helvetica => 0,
-        pdfcraft_engine::FontFamily::Times => 1,
-        pdfcraft_engine::FontFamily::Courier => 2,
+        pdfwaraq_engine::FontFamily::Helvetica => 0,
+        pdfwaraq_engine::FontFamily::Times => 1,
+        pdfwaraq_engine::FontFamily::Courier => 2,
     });
     // -0.0 equals 0.0 as a setting, so both hash as 0.0. (Listed settings are finite.)
     for v in std::iter::once(font_size).chain(color).chain(margins) {
@@ -133,7 +133,7 @@ fn settings_digest(settings: &pdfcraft_engine::HeaderFooter) -> u64 {
 impl Automation {
     /// The headers and footers of `id` (as `Document::header_footers` lists them) with their ids,
     /// giving a new serial to each one not seen before and forgetting those of the ones gone.
-    fn header_footers_with_ids(&mut self, id: DocId) -> Result<Vec<(pdfcraft_engine::HeaderFooterMark, String)>> {
+    fn header_footers_with_ids(&mut self, id: DocId) -> Result<Vec<(pdfwaraq_engine::HeaderFooterMark, String)>> {
         let doc = self.session.get(id).ok_or_else(|| failed("no such document"))?;
         let marks = doc.header_footers();
         let ids = self.header_footer_ids.entry(id).or_insert_with(|| HeaderFooterIds { seen: doc.bytes.clone(), serials: Default::default() });
@@ -264,7 +264,7 @@ impl Automation {
         let requested = a.str("path")?;
         // `manual.pdf#nameddest=Intro`, as a help system starts a PDF reader (#3425): the file under
         // --root, and where it opens. A path that names a file is never split.
-        let parameters = pdfcraft_engine::open_parameters::split(requested, |p| self.resolve(p, false).is_ok_and(|p| p.is_file()));
+        let parameters = pdfwaraq_engine::open_parameters::split(requested, |p| self.resolve(p, false).is_ok_and(|p| p.is_file()));
         let (requested, destination) = match &parameters {
             Some((file, destination)) => (file.as_str(), Some(destination.clone())),
             None => (requested, None),
@@ -344,7 +344,7 @@ impl Automation {
             self.apply(a, Edit::FlattenFillSign)?;
         }
         // The document's Will Save actions run first: what they change is saved (#269).
-        let scripts = self.session.run_document_actions(id, pdfcraft_engine::js::DocumentScriptEvent::WillSave);
+        let scripts = self.session.run_document_actions(id, pdfwaraq_engine::js::DocumentScriptEvent::WillSave);
         let bytes = if full { self.session.save_full_bytes(id) } else { self.session.save_bytes(id) }.map_err(failed)?;
         // A save that adds or removes encryption, or must not keep the old revision (Sanitize,
         // redaction), is rewritten in full even when an incremental save was asked for.
@@ -378,7 +378,7 @@ impl Automation {
         let name = a.str("name")?;
         let own_path = PathBuf::from(&own);
         self.resolve_for(&own, file_access::Access::Write, true)?;
-        if let Some(target) = pdfcraft_engine::rename_target(&own_path, name).map_err(failed)? {
+        if let Some(target) = pdfwaraq_engine::rename_target(&own_path, name).map_err(failed)? {
             let shown = target.to_string_lossy().into_owned();
             self.resolve_for(&shown, file_access::Access::Write, true)?;
         }
@@ -431,7 +431,7 @@ impl Automation {
     }
 
     pub(crate) fn doc_initial_view(&mut self, a: &Args) -> Result<Value> {
-        use pdfcraft_engine::{InitialLayout as L, Magnification as M, Navigation as N};
+        use pdfwaraq_engine::{InitialLayout as L, Magnification as M, Navigation as N};
         let bad = |m: String| ToolError::InvalidArgs(m);
         let mut v = self.doc(a)?.initial_view();
         let before = v.clone();
@@ -519,7 +519,7 @@ impl Automation {
     }
 
     pub(crate) fn doc_optimize(&mut self, a: &Args) -> Result<Value> {
-        use pdfcraft_engine::optimize::{Compatibility, Compression, FlatePredictor, ImageSettings, MonoCompression, Preset};
+        use pdfwaraq_engine::optimize::{Compatibility, Compression, FlatePredictor, ImageSettings, MonoCompression, Preset};
         const MONO_KEYS: [&str; 4] = ["downsample", "ppi", "above_ppi", "compression"];
         let id = self.doc(a)?.id;
         let before = self.doc(a)?.bytes.len();
@@ -613,7 +613,7 @@ impl Automation {
                 *flag = b;
             }
         }
-        let discard: Vec<pdfcraft_engine::Hidden> = match a.get("discard") {
+        let discard: Vec<pdfwaraq_engine::Hidden> = match a.get("discard") {
             None => Vec::new(),
             Some(v) => v
                 .as_array()
@@ -621,7 +621,7 @@ impl Automation {
                 .iter()
                 .map(|x| {
                     x.as_str()
-                        .and_then(pdfcraft_engine::Hidden::from_id)
+                        .and_then(pdfwaraq_engine::Hidden::from_id)
                         .ok_or_else(|| ToolError::InvalidArgs(format!("unknown discard category {x}")))
                 })
                 .collect::<Result<_>>()?,
@@ -630,7 +630,7 @@ impl Automation {
         // Only the permission is tested here; signed and read-only documents are left to the
         // optimizer, which names their own causes.
         if !discard.is_empty() && self.doc(a)?.permissions().is_some_and(|p| !p.modify()) {
-            return Err(failed(pdfcraft_engine::EditError::NotPermitted("changes to the document")));
+            return Err(failed(pdfwaraq_engine::EditError::NotPermitted("changes to the document")));
         }
         let target = match a.opt_int("target_bytes")? {
             None => None,
@@ -640,7 +640,7 @@ impl Automation {
         // The copy made with the caller's settings is written unless a smaller one replaces it,
         // so it is checked now: one that does not reopen ends the request, nothing written.
         let (first, first_report, check) = self.session.optimized_candidate(id, &settings, &discard).map_err(failed)?;
-        check.check(&first, pdfcraft_engine::CopyOf::Optimize).map_err(failed)?;
+        check.check(&first, pdfwaraq_engine::CopyOf::Optimize).map_err(failed)?;
         let Climbed { bytes, report: r, attempts, step: step_used } = match target {
             None => Climbed { bytes: first, report: first_report, attempts: 1, step: 0 },
             Some(t) => climb(
@@ -649,7 +649,7 @@ impl Automation {
                 (first, first_report),
                 |s| self.session.optimized_candidate(id, s, &discard).map(|(b, r, _)| (b, r)).map_err(failed),
                 // Every attempt optimizes the same document, so one check fits them all.
-                |b| check.check(b, pdfcraft_engine::CopyOf::Optimize).is_ok(),
+                |b| check.check(b, pdfwaraq_engine::CopyOf::Optimize).is_ok(),
             )?,
         };
         write_atomic(&path, &bytes)?;
@@ -659,7 +659,7 @@ impl Automation {
         let catalog_version = (settings.compatibility == Compatibility::Retain)
             .then(|| {
                 let pw = self.doc(a).ok().and_then(|d| d.password.as_deref());
-                let doc = pdfcraft_cos::Document::open_with_password(bytes.clone(), pw).ok()?;
+                let doc = pdfwaraq_cos::Document::open_with_password(bytes.clone(), pw).ok()?;
                 let root = doc.root()?;
                 // Through a reference too, as the optimizer reads it.
                 let version = doc.get(root).as_dict()?.get(b"Version")?.clone();
@@ -722,12 +722,12 @@ impl Automation {
     }
 
     /// A watermark or background picture: `file` (an image or a PDF) and `file_page` (1-based).
-    fn mark_file(&self, a: &Args) -> Result<Option<pdfcraft_engine::MarkFile>> {
+    fn mark_file(&self, a: &Args) -> Result<Option<pdfwaraq_engine::MarkFile>> {
         let Some(p) = a.opt_str("file")? else { return Ok(None) };
         let path = self.resolve(p, false)?;
         let bytes = read_input(&path)?;
         let page = a.opt_int("file_page")?.unwrap_or(1).max(1) as usize - 1;
-        Ok(Some(pdfcraft_engine::MarkFile {
+        Ok(Some(pdfwaraq_engine::MarkFile {
             name: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
             bytes: Arc::new(bytes),
             page,
@@ -795,7 +795,7 @@ impl Automation {
         Ok(out)
     }
 
-    /// Pages whose own backdrop hides a background (see `pdfcraft_edit::backdrop`).
+    /// Pages whose own backdrop hides a background (see `pdfwaraq_edit::backdrop`).
     pub(crate) fn backdrops(&mut self, a: &Args) -> Result<Value> {
         let n = self.doc(a)?.info.pages.len();
         let pages = match a.opt_ints("pages")? {
@@ -808,8 +808,8 @@ impl Automation {
             .zip(doc.page_backdrops(&pages))
             .filter_map(|(p, found)| {
                 let kind = match found? {
-                    pdfcraft_engine::Backdrop::Fill => "fill",
-                    pdfcraft_engine::Backdrop::Image => "image",
+                    pdfwaraq_engine::Backdrop::Fill => "fill",
+                    pdfwaraq_engine::Backdrop::Image => "image",
                 };
                 Some(json!({ "page": p + 1, "backdrop": kind }))
             })
@@ -818,7 +818,7 @@ impl Automation {
     }
 
     pub(crate) fn marks(&mut self, tool: &str, a: &Args) -> Result<Value> {
-        use pdfcraft_engine::{Background, HeaderFooter, MarkKind, Watermark};
+        use pdfwaraq_engine::{Background, HeaderFooter, MarkKind, Watermark};
         let n = self.doc(a)?.info.pages.len();
         // The header and footer `update` names, as `doc_header_footers` lists it.
         let updating = match a.opt_str("update")? {
@@ -856,9 +856,9 @@ impl Automation {
                     hf.font_size = s;
                 }
                 hf.font = match a.opt_str("font")? {
-                    None | Some("Helvetica") => pdfcraft_engine::FontFamily::Helvetica,
-                    Some("Times") => pdfcraft_engine::FontFamily::Times,
-                    Some("Courier") => pdfcraft_engine::FontFamily::Courier,
+                    None | Some("Helvetica") => pdfwaraq_engine::FontFamily::Helvetica,
+                    Some("Times") => pdfwaraq_engine::FontFamily::Times,
+                    Some("Courier") => pdfwaraq_engine::FontFamily::Courier,
                     Some(other) => {
                         return Err(ToolError::InvalidArgs(format!("font must be \"Helvetica\", \"Times\" or \"Courier\", not {other:?}")));
                     }
@@ -925,7 +925,7 @@ impl Automation {
                 file: self.mark_file(a)?,
             },
             "doc_printer_marks" => {
-                use pdfcraft_engine::PrinterMarks;
+                use pdfwaraq_engine::PrinterMarks;
                 let flag = |k: &str, default: bool| -> Result<bool> { Ok(a.opt_bool(k)?.unwrap_or(default)) };
                 let (y, m, d) = self.session.today();
                 let settings = PrinterMarks {
@@ -975,7 +975,7 @@ impl Automation {
             None => (0..doc.info.pages.len()).collect(),
         };
         let stem = doc.name.trim_end_matches(".pdf").trim_end_matches(".PDF").to_string();
-        let mut ex = pdfcraft_engine::export::Exporter::new(doc);
+        let mut ex = pdfwaraq_engine::export::Exporter::new(doc);
         if tool == "doc_export_text" {
             let path = self.resolve(a.str("path")?, true)?;
             let text = ex.text_of(&pages).map_err(failed)?;
@@ -986,10 +986,10 @@ impl Automation {
         std::fs::create_dir_all(&folder).map_err(|e| failed(format!("{}: {e}", folder.display())))?;
         if tool == "doc_export_all_images" {
             let min = u32::try_from(a.opt_int("min_size")?.unwrap_or(0).max(0)).unwrap_or(u32::MAX);
-            let out = pdfcraft_engine::export::extract_images(&doc.export_source(), &pages, min).map_err(failed)?;
+            let out = pdfwaraq_engine::export::extract_images(&doc.export_source(), &pages, min).map_err(failed)?;
             let mut files = Vec::new();
             for (k, img) in out.images.iter().enumerate() {
-                let path = child(&folder, &pdfcraft_engine::export::image_file_name(&stem, img, k + 1, doc.info.pages.len(), out.images.len()));
+                let path = child(&folder, &pdfwaraq_engine::export::image_file_name(&stem, img, k + 1, doc.info.pages.len(), out.images.len()));
                 write_atomic(&path, &img.data)?;
                 files.push(json!({ "path": path.to_string_lossy(), "page": img.page + 1, "width": img.width, "height": img.height }));
             }
@@ -999,9 +999,9 @@ impl Automation {
         let dpi = a.opt_num("dpi")?.unwrap_or(150.0);
         let quality = a.opt_int("quality")?.unwrap_or(85).clamp(1, 100) as u8;
         let format = match a.opt_str("format")?.unwrap_or("png") {
-            "png" => pdfcraft_engine::export::ImageFormat::Png,
-            "jpeg" | "jpg" => pdfcraft_engine::export::ImageFormat::Jpeg { quality },
-            "tiff" | "tif" => pdfcraft_engine::export::ImageFormat::Tiff,
+            "png" => pdfwaraq_engine::export::ImageFormat::Png,
+            "jpeg" | "jpg" => pdfwaraq_engine::export::ImageFormat::Jpeg { quality },
+            "tiff" | "tif" => pdfwaraq_engine::export::ImageFormat::Tiff,
             f => return Err(ToolError::InvalidArgs(format!("unknown format {f:?} (png, jpeg, tiff)"))),
         };
         let mut files = Vec::new();
@@ -1037,7 +1037,7 @@ impl Automation {
     }
 
     pub(crate) fn doc_protect(&mut self, a: &Args) -> Result<Value> {
-        use pdfcraft_engine::{Algorithm, Changes, Printing, Protection};
+        use pdfwaraq_engine::{Algorithm, Changes, Printing, Protection};
         let d = Protection::default();
         // Restrictions only exist behind a permissions password (ISO 32000-2 §7.6.4.4: /P is
         // enforced against the owner password; without one everything stays allowed). Refuse a

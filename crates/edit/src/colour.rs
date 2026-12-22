@@ -7,7 +7,7 @@
 //! reads a light ink as black, so Convert colours can be told to leave such a colour as it is
 //! (`keep_unknown_spots`), as it does a pattern.
 
-use pdfcraft_cos::{Dict, Document, Object};
+use pdfwaraq_cos::{Dict, Document, Object};
 
 /// A colour space as far as a fill colour needs it.
 #[derive(Clone, Debug, PartialEq)]
@@ -302,7 +302,7 @@ pub(crate) fn rgb(space: &Space, values: &[f64]) -> [f64; 3] {
 
 #[cfg(test)]
 mod tests {
-    use pdfcraft_cos::{Dict, Document, Object, PdfString};
+    use pdfwaraq_cos::{Dict, Document, Object, PdfString};
 
     use super::{Space, rgb, space_of};
 

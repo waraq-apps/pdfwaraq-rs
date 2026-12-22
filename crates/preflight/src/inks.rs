@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use pdfcraft_cos::{Document, ObjRef, Object};
+use pdfwaraq_cos::{Document, ObjRef, Object};
 
 /// How deep a direct object is followed: as deep as the parser nests them.
 const MAX_DEPTH: u8 = 128;
@@ -62,7 +62,7 @@ pub struct InkList {
     pub dropped: usize,
     /// False when a walk stopped at a limit (its allowance, its depth, [`MAX_ALTERNATES`] for one
     /// ink, [`MAX_COLORANTS`] for one space, or [`MAX_NAME_LEN`] for a name), so an ink, a page or an alternate may be missing. It covers the pages
-    /// [`pdfcraft_model::pages`] yields; a reference to a missing object counts as null.
+    /// [`pdfwaraq_model::pages`] yields; a reference to a missing object counts as null.
     pub complete: bool,
 }
 
@@ -72,9 +72,9 @@ struct Found {
     pages: BTreeSet<usize>,
 }
 
-/// The inks named anywhere in `doc`, and the pages of `pages` (as [`pdfcraft_model::pages`] lists
+/// The inks named anywhere in `doc`, and the pages of `pages` (as [`pdfwaraq_model::pages`] lists
 /// them) whose resources name each. `All` and `None` are not inks.
-pub fn inks(doc: &Document, pages: &[pdfcraft_model::Page]) -> InkList {
+pub fn inks(doc: &Document, pages: &[pdfwaraq_model::Page]) -> InkList {
     let page_refs = pages.iter().map(|p| p.obj).collect();
     let mut scan = Scan { doc, found: BTreeMap::new(), dropped: BTreeSet::new(), dropped_more: 0, page: None, page_refs, capped: false };
     for n in doc.object_numbers() {
@@ -138,7 +138,7 @@ impl Scan<'_> {
 
     /// A page's resources and its annotations' appearances, within `visits`. False when the
     /// walk stopped at a limit.
-    fn page_walk(&mut self, page: &pdfcraft_cos::Dict, seen: &mut HashSet<ObjRef>, visits: &mut usize) -> bool {
+    fn page_walk(&mut self, page: &pdfwaraq_cos::Dict, seen: &mut HashSet<ObjRef>, visits: &mut usize) -> bool {
         let mut complete = page.get(b"Resources").is_none_or(|r| self.follow(r, 0, seen, visits));
         let annots = page.get(b"Annots").map(|a| self.doc.resolve(a));
         for annot in annots.as_deref().and_then(Object::as_array).into_iter().flatten() {
@@ -289,7 +289,7 @@ mod tests {
     use std::collections::BTreeSet;
     use std::sync::Arc;
 
-    use pdfcraft_cos::Document;
+    use pdfwaraq_cos::Document;
 
     use super::{InkList, MAX_ALTERNATES, MAX_COLORANTS, MAX_INKS, MAX_NAME_LEN, inks};
 
@@ -320,7 +320,7 @@ mod tests {
 
     fn list(objs: &[&str]) -> InkList {
         let doc = build(&objs.iter().map(|o| (*o).to_owned()).collect::<Vec<_>>());
-        inks(&doc, &pdfcraft_model::pages(&doc))
+        inks(&doc, &pdfwaraq_model::pages(&doc))
     }
 
     #[test]
@@ -450,7 +450,7 @@ endstream",
         objs.extend((0..links).map(|i| format!("[{} 0 R]", i + 5)));
         objs.push("[/Separation /Deep /DeviceGray << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >>]".to_owned());
         let doc = build(&objs);
-        let found = inks(&doc, &pdfcraft_model::pages(&doc));
+        let found = inks(&doc, &pdfwaraq_model::pages(&doc));
         assert!(!found.complete, "the page walk stopped before the end of the chain");
         let beside = found.inks.iter().find(|i| i.name == "Beside").map(|i| i.pages.clone());
         assert_eq!(beside, Some(vec![0]), "the rest of the page is still read past the limit");

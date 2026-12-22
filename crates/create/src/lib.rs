@@ -1,23 +1,23 @@
-//! pdfcraft-create — create PDFs from nothing, images, text or (through LibreOffice) Office documents (L4). See the README.
+//! pdfwaraq-create — create PDFs from nothing, images, text or (through LibreOffice) Office documents (L4). See the README.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, PdfString, Stream, serialize};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, PdfString, Stream, serialize};
 
 mod extract;
 mod text_font;
 mod upright_image;
 #[cfg(test)]
-use craft_image_codecs::jp2_probe::JP2_SIGNATURE;
-use craft_image_codecs::jp2_probe::{is_jpx, probe_jpx};
-use craft_image_codecs::jpeg_probe::probe_jpeg;
+use waraq_image_codecs::jp2_probe::JP2_SIGNATURE;
+use waraq_image_codecs::jp2_probe::{is_jpx, probe_jpx};
+use waraq_image_codecs::jpeg_probe::probe_jpeg;
 pub use extract::{ExtractedImage, ImageExport, Masks, extract_images, image_file, image_file_reusing, image_file_within};
 pub use upright_image::jpeg_exif_orientation;
 mod office;
 #[cfg(not(target_arch = "wasm32"))]
 pub use office::libreoffice;
 pub use office::{OFFICE_EXTENSIONS, is_office, office_to_pdf};
-use pdfcraft_fonts::wrap_with;
+use pdfwaraq_fonts::wrap_with;
 use text_font::TextFont;
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -84,7 +84,7 @@ impl Pages {
 fn set_title(doc: &mut Document, title: &str) {
     let mut info = Dict::new();
     info.set(b"Title".to_vec(), PdfString::text(title));
-    info.set(b"Producer".to_vec(), PdfString::text("PdfCraft"));
+    info.set(b"Producer".to_vec(), PdfString::text("PDFWaraq"));
     let r = doc.add(info);
     doc.trailer_mut().set(b"Info".to_vec(), Object::Ref(r));
 }
@@ -223,8 +223,8 @@ fn add_image(doc: &mut Document, img: Embedded, profiles: &mut Vec<(Vec<u8>, Obj
         };
         let mut flate_dict = d.clone();
         flate_dict.set(b"Filter".to_vec(), Object::name("FlateDecode"));
-        let flate = pdfcraft_filters::encode_flate(&packed);
-        (d, data) = match pdfcraft_filters::encode_g4(&packed, img.px.0, img.px.1) {
+        let flate = pdfwaraq_filters::encode_flate(&packed);
+        (d, data) = match pdfwaraq_filters::encode_g4(&packed, img.px.0, img.px.1) {
             Ok(g4) => {
                 let mut parms = Dict::new();
                 parms.set(b"K".to_vec(), Object::Int(-1));
@@ -285,22 +285,22 @@ fn jpeg(name: &str, bytes: &[u8]) -> Result<Embedded, CreateError> {
 
 fn png_image(name: &str, bytes: &[u8]) -> Result<Embedded, CreateError> {
     let bad = |m: String| CreateError::Image(name.into(), m);
-    let opts = craft_image_codecs::DecodeOptions {
+    let opts = waraq_image_codecs::DecodeOptions {
         keep_orientation: true,
-        limits: craft_image_codecs::Limits { max_alloc: MAX_DECODED_BYTES as u64, ..Default::default() },
+        limits: waraq_image_codecs::Limits { max_alloc: MAX_DECODED_BYTES as u64, ..Default::default() },
     };
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, bytes, &opts).map_err(|e| match e {
-        craft_image_codecs::CodecError::LimitExceeded(m) => bad(format!("image too large: {m}")),
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, bytes, &opts).map_err(|e| match e {
+        waraq_image_codecs::CodecError::LimitExceeded(m) => bad(format!("image too large: {m}")),
         other => bad(other.to_string()),
     })?;
     let dpi = img.meta.dpi.map(|(x, y)| (f64::from(x), f64::from(y))).filter(|&(x, y)| x > 0.0 && y > 0.0).unwrap_or((72.0, 72.0));
     let icc = img.icc.clone();
     let (w, h) = (img.width(), img.height());
     let (channels, cs) = match img.layout() {
-        craft_image_codecs::ChannelLayout::Gray => (1, "DeviceGray"),
-        craft_image_codecs::ChannelLayout::GrayA => (2, "DeviceGray"),
-        craft_image_codecs::ChannelLayout::Rgb => (3, "DeviceRGB"),
-        craft_image_codecs::ChannelLayout::Rgba => (4, "DeviceRGB"),
+        waraq_image_codecs::ChannelLayout::Gray => (1, "DeviceGray"),
+        waraq_image_codecs::ChannelLayout::GrayA => (2, "DeviceGray"),
+        waraq_image_codecs::ChannelLayout::Rgb => (3, "DeviceRGB"),
+        waraq_image_codecs::ChannelLayout::Rgba => (4, "DeviceRGB"),
         _ => return Err(bad("unexpected palette output".into())),
     };
     let data: std::borrow::Cow<'_, [u8]> = if let Some(u8s) = img.as_u8() {
@@ -368,18 +368,18 @@ fn rgba_image(rgba: &[u8], (w, h): (u32, u32), dpi: (f64, f64)) -> Embedded {
     Embedded { dict: d, data: colour, filtered: false, smask, icc: None, px: (w, h), dpi }
 }
 
-/// BMP and GIF (the first frame), through `craft-image-codecs`. Their resolution is not read:
+/// BMP and GIF (the first frame), through `waraq-image-codecs`. Their resolution is not read:
 /// 72 dpi, as for images without one.
-fn decoded(name: &str, bytes: &[u8], format: craft_image_codecs::Format) -> Result<Embedded, CreateError> {
+fn decoded(name: &str, bytes: &[u8], format: waraq_image_codecs::Format) -> Result<Embedded, CreateError> {
     // A GIF's first frame is painted on a canvas the size of its logical screen, however small
     // the frame: a few bytes can ask for hundreds of MB.
-    if format == craft_image_codecs::Format::Gif
+    if format == waraq_image_codecs::Format::Gif
         && let Some(&[w0, w1, h0, h1]) = bytes.get(6..10)
         && u64::from(u16::from_le_bytes([w0, w1])) * u64::from(u16::from_le_bytes([h0, h1])) > MAX_GIF_PIXELS
     {
         return Err(CreateError::Image(name.into(), "the GIF's screen is larger than 4096×4096 pixels".into()));
     }
-    let img = craft_image_codecs::decode_as_with(format, bytes, &craft_image_codecs::DecodeOptions::default())
+    let img = waraq_image_codecs::decode_as_with(format, bytes, &waraq_image_codecs::DecodeOptions::default())
         .map_err(|e| CreateError::Image(name.into(), e.to_string()))?;
     let dims = (img.width(), img.height());
     let raw = img.to_rgba8();
@@ -449,14 +449,14 @@ fn pcx(name: &str, bytes: &[u8]) -> Result<Embedded, CreateError> {
         }
         input = std::borrow::Cow::Owned(copy);
     }
-    let opts = craft_image_codecs::DecodeOptions {
-        limits: craft_image_codecs::Limits { max_alloc: MAX_DECODED_BYTES as u64, ..Default::default() },
+    let opts = waraq_image_codecs::DecodeOptions {
+        limits: waraq_image_codecs::Limits { max_alloc: MAX_DECODED_BYTES as u64, ..Default::default() },
         ..Default::default()
     };
-    let image = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Pcx, &input, &opts).map_err(|e| bad(&e.to_string()))?;
+    let image = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Pcx, &input, &opts).map_err(|e| bad(&e.to_string()))?;
     // The accepted layouts above are RGB8 in the pinned shared decoder. Refuse an unexpected
     // contract rather than interpreting alpha or high-depth bytes as DeviceRGB samples.
-    if image.layout() != craft_image_codecs::ChannelLayout::Rgb || image.sample_type() != craft_image_codecs::SampleType::U8 {
+    if image.layout() != waraq_image_codecs::ChannelLayout::Rgb || image.sample_type() != waraq_image_codecs::SampleType::U8 {
         return Err(bad("unexpected PCX pixel layout"));
     }
     let data = image.into_data();
@@ -484,15 +484,15 @@ const MAX_DECODED_TOTAL: usize = MAX_DECODED_BYTES.saturating_mul(2);
 /// Returns whether the TIFF directory at `ifd_offset` is a 1-bit bilevel grayscale image.
 fn tiff_page_is_bilevel(bytes: &[u8], ifd_offset: u64) -> bool {
     let order = match bytes.get(0..2) {
-        Some(b"II") => craft_tiff::ByteOrder::Little,
-        Some(b"MM") => craft_tiff::ByteOrder::Big,
+        Some(b"II") => waraq_tiff::ByteOrder::Little,
+        Some(b"MM") => waraq_tiff::ByteOrder::Big,
         _ => return false,
     };
     let bigtiff = order.read_u16(bytes, 2) == Some(43);
-    let Ok((ifd, _)) = craft_tiff::parse_ifd_at(bytes, ifd_offset, order, 0, bigtiff, &craft_tiff::ParseOptions::default()) else {
+    let Ok((ifd, _)) = waraq_tiff::parse_ifd_at(bytes, ifd_offset, order, 0, bigtiff, &waraq_tiff::ParseOptions::default()) else {
         return false;
     };
-    let Some(bits) = ifd.u64s(craft_tiff::tags::BITS_PER_SAMPLE) else {
+    let Some(bits) = ifd.u64s(waraq_tiff::tags::BITS_PER_SAMPLE) else {
         return false;
     };
     bits.len() == 1 && bits[0] == 1
@@ -505,12 +505,12 @@ fn tiff_pages(name: &str, bytes: &[u8], wanted: usize) -> Result<Vec<Embedded>, 
 
 /// [`tiff_pages`], refused once the pages kept take more than `budget` bytes.
 fn tiff_pages_within(name: &str, bytes: &[u8], wanted: usize, budget: usize) -> Result<Vec<Embedded>, CreateError> {
-    use craft_image_codecs::ChannelLayout as L;
+    use waraq_image_codecs::ChannelLayout as L;
     let bad = |m: String| CreateError::Image(name.into(), m);
-    let info = craft_image_codecs::tiff_info(bytes).map_err(|e| bad(e.to_string()))?;
-    let opts = craft_image_codecs::DecodeOptions {
+    let info = waraq_image_codecs::tiff_info(bytes).map_err(|e| bad(e.to_string()))?;
+    let opts = waraq_image_codecs::DecodeOptions {
         keep_orientation: true,
-        limits: craft_image_codecs::Limits { max_alloc: MAX_DECODED_BYTES as u64, ..Default::default() },
+        limits: waraq_image_codecs::Limits { max_alloc: MAX_DECODED_BYTES as u64, ..Default::default() },
     };
     let mut out = Vec::new();
     let mut kept = 0usize;
@@ -518,10 +518,10 @@ fn tiff_pages_within(name: &str, bytes: &[u8], wanted: usize, budget: usize) -> 
         if out.len() >= wanted {
             break;
         }
-        if p.kind == craft_image_codecs::TiffPageKind::ReducedResolution {
+        if p.kind == waraq_image_codecs::TiffPageKind::ReducedResolution {
             continue;
         }
-        let img = craft_image_codecs::decode_tiff_page(bytes, idx, &opts).map_err(|e| bad(e.to_string()))?;
+        let img = waraq_image_codecs::decode_tiff_page(bytes, idx, &opts).map_err(|e| bad(e.to_string()))?;
         let (w, h) = (img.width(), img.height());
         let dpi = img.meta.dpi.map(|(x, y)| (f64::from(x), f64::from(y))).filter(|&(x, y)| x > 0.0 && y > 0.0).unwrap_or((72.0, 72.0));
         let data_buf: std::borrow::Cow<'_, [u8]> = if let Some(u8s) = img.as_u8() {
@@ -659,9 +659,9 @@ fn embed(name: &str, bytes: &[u8], wanted: usize) -> Result<Vec<Embedded>, Creat
     } else if is_tiff(bytes) {
         tiff_pages(name, bytes, wanted)
     } else if bytes.starts_with(b"BM") {
-        Ok(vec![decoded(name, &pdfcraft_xfa::image::bmp_with_pixel_offset(bytes), craft_image_codecs::Format::Bmp)?])
+        Ok(vec![decoded(name, &pdfwaraq_xfa::image::bmp_with_pixel_offset(bytes), waraq_image_codecs::Format::Bmp)?])
     } else if is_gif(bytes) {
-        Ok(vec![decoded(name, bytes, craft_image_codecs::Format::Gif)?])
+        Ok(vec![decoded(name, bytes, waraq_image_codecs::Format::Gif)?])
     } else if is_pcx(bytes) {
         Ok(vec![pcx(name, bytes)?])
     } else if is_jpx(bytes) {
@@ -709,7 +709,7 @@ pub enum ImagePage {
 
 impl ImagePage {
     /// A4, Letter and the rest are resolved by the caller: the paper table lives in
-    /// `pdfcraft-print`, which is this crate's own layer, so names are parsed above both.
+    /// `pdfwaraq-print`, which is this crate's own layer, so names are parsed above both.
     pub fn fixed(size: (f64, f64), turn: bool) -> Self {
         Self::Fixed { width: size.0, height: size.1, turn }
     }
@@ -826,7 +826,7 @@ fn turkish_code_page(bytes: &[u8]) -> bool {
 /// draw (outside Western European) is set in the bundled Inter face instead, whole, when Inter
 /// draws all of it (Latin, Greek and Cyrillic letters); anything else is refused with
 /// [`CreateError::Invalid`] naming the line and the first character neither face draws. Text
-/// PdfCraft generates goes through [`from_text_escaped`] instead.
+/// PDFWaraq generates goes through [`from_text_escaped`] instead.
 pub fn from_text(title: &str, text: &str, page: (f64, f64), font_size: f64) -> Result<Document, CreateError> {
     // Helvetica in WinAnsiEncoding draws it: set as it always was.
     if first_undrawable_line(text).is_none() {
@@ -842,14 +842,14 @@ pub fn from_text(title: &str, text: &str, page: (f64, f64), font_size: f64) -> R
 /// The line (1-based) and character of the first one Helvetica can't draw. Line breaks, tabs and
 /// form feeds (new pages) are layout, not drawn.
 fn first_undrawable_line(text: &str) -> Option<(usize, char)> {
-    text.split('\n').enumerate().find_map(|(i, l)| pdfcraft_fonts::first_undrawable(&l.replace('\u{c}', "")).map(|c| (i + 1, c)))
+    text.split('\n').enumerate().find_map(|(i, l)| pdfwaraq_fonts::first_undrawable(&l.replace('\u{c}', "")).map(|c| (i + 1, c)))
 }
 
-/// What a PDF made from text PdfCraft generated says, in its first line, about characters it
+/// What a PDF made from text PDFWaraq generated says, in its first line, about characters it
 /// wrote as `[U+XXXX]`.
 pub const ESCAPED_NOTE: &str = "Characters Helvetica can't draw are written as [U+XXXX] code points.";
 
-/// [`from_text`] for text PdfCraft generates from documents (a comment summary, a compare
+/// [`from_text`] for text PDFWaraq generates from documents (a comment summary, a compare
 /// report), which may quote any language. Text the bundled Inter face draws all of is set as
 /// [`from_text`] sets it, nothing escaped. Otherwise each character Helvetica can't draw is
 /// written as `[U+XXXX]` instead of being refused or set as `?`, so nothing is lost, and the first
@@ -862,7 +862,7 @@ pub fn from_text_escaped(title: &str, text: &str, page: (f64, f64), font_size: f
     let mut escaped = 0usize;
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
-        if matches!(c, '\n' | '\r' | '\u{c}') || pdfcraft_fonts::first_undrawable(c.encode_utf8(&mut [0; 4])).is_none() {
+        if matches!(c, '\n' | '\r' | '\u{c}') || pdfwaraq_fonts::first_undrawable(c.encode_utf8(&mut [0; 4])).is_none() {
             out.push(c);
         } else {
             escaped = escaped.saturating_add(1);

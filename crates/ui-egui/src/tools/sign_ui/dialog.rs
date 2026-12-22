@@ -1,30 +1,30 @@
 //! The signing dialog: Sign with a Digital ID, Configure a Digital ID for Signing and Sign as, one
-//! `FormDialog` over the draft that `PdfCraftApp::sign_draft` holds.
+//! `FormDialog` over the draft that `PdfWaraqApp::sign_draft` holds.
 
 use std::borrow::Cow;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
-use craft::host::PickRequest;
-use craft::review::SavedSignature;
-use craft::review::ui::signature::paint_signature;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
-use craft::ui::notices::{Notice, NoticeAction};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::PaintShape;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::DataColor;
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
+use waraq::host::PickRequest;
+use waraq::review::SavedSignature;
+use waraq::review::ui::signature::paint_signature;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
+use waraq::ui::notices::{Notice, NoticeAction};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::PaintShape;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::TextField;
 
 use super::{
-    Appearance, AppearanceLabels, DigitalIdEntry, KEY_ALGORITHMS, NewIdDraft, PdfCraftApp, SignDraft, SignGraphic, SignStep, StatusCaptions, sign,
+    Appearance, AppearanceLabels, DigitalIdEntry, KEY_ALGORITHMS, NewIdDraft, PdfWaraqApp, SignDraft, SignGraphic, SignStep, StatusCaptions, sign,
 };
 use crate::FilePurpose;
 
@@ -75,7 +75,7 @@ struct Asked {
 }
 
 /// Shows the signing dialog while a signing draft is open, and carries out what it asks.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let Some(step) = app.sign_draft.as_ref().map(|d| d.step) else { return };
     // The time as the signature will show it (signing takes the session clock then).
     let date = sign::pdf::display_date(&app.session.signing_date());
@@ -100,7 +100,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let mut asked = Asked::default();
     let mut open = true;
     let out = {
-        let PdfCraftApp { sign_draft, digital_ids, signature, .. } = &mut *app;
+        let PdfWaraqApp { sign_draft, digital_ids, signature, .. } = &mut *app;
         let Some(draft) = sign_draft.as_mut() else { return };
         let ids: &[DigitalIdEntry] = digital_ids;
         let extras = extra_buttons(draft, ids);
@@ -150,7 +150,7 @@ fn removable(d: &SignDraft, ids: &[DigitalIdEntry]) -> Option<usize> {
 }
 
 /// Carries out the footer button picked this pass and what the body asked.
-fn run(ctx: &egui::Context, app: &mut PdfCraftApp, step: SignStep, picked: Option<usize>, asked: Asked) {
+fn run(ctx: &egui::Context, app: &mut PdfWaraqApp, step: SignStep, picked: Option<usize>, asked: Asked) {
     if let Some(i) = asked.remove {
         app.remove_digital_id(i);
     }
@@ -158,7 +158,7 @@ fn run(ctx: &egui::Context, app: &mut PdfCraftApp, step: SignStep, picked: Optio
         app.pick_first(
             PickRequest::open(FilePurpose::DigitalId.key()).filter(tl!("Digital ID"), &["p12", "pfx"]),
             None,
-            |app: &mut PdfCraftApp, _: &egui::Context, path: std::path::PathBuf| {
+            |app: &mut PdfWaraqApp, _: &egui::Context, path: std::path::PathBuf| {
                 // The answer belongs to the dialog that asked: none open now, nothing to fill.
                 if let Some(d) = app.sign_draft.as_mut() {
                     d.new_id.file = path.to_string_lossy().into_owned();
@@ -535,9 +535,9 @@ fn sign_as(
     }
     if in_os_key_store {
         let note = if entry.path.starts_with("windows:") {
-            tl!("The key is in the Windows certificate store, which may ask to allow PdfCraft to use it.")
+            tl!("The key is in the Windows certificate store, which may ask to allow PDFWaraq to use it.")
         } else {
-            tl!("The key is in the macOS Keychain, which may ask to allow PdfCraft to use it.")
+            tl!("The key is in the macOS Keychain, which may ask to allow PDFWaraq to use it.")
         };
         Notice::new(Tone::Info, note).show(ui);
     } else {

@@ -1,13 +1,13 @@
 //! Acrobat JavaScript in the shell: what scripts ask for (alerts, printing, navigation, links),
 //! and the JavaScript console's state.
 
-use craft::theme::variant::Tone;
-use craft::ui::notices::{NoticeEnd, PostedNotice};
-use craft::ui::runtime::{frame, toast::ToastId};
-use pdfcraft_engine::DocId;
-use pdfcraft_engine::js::{JsOutput, Message, MessageIcon, Panel, Request};
+use waraq::theme::variant::Tone;
+use waraq::ui::notices::{NoticeEnd, PostedNotice};
+use waraq::ui::runtime::{frame, toast::ToastId};
+use pdfwaraq_engine::DocId;
+use pdfwaraq_engine::js::{JsOutput, Message, MessageIcon, Panel, Request};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// The JavaScript console: the input and the output so far.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -120,7 +120,7 @@ fn short_doc_error(error: &str) -> String {
     short
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Act on what scripts produced in document `id`: alerts are shown, console output goes to
     /// the console, print and page requests are carried out, links wait for the user's permission
     /// (form submissions are reported, never sent).
@@ -189,7 +189,7 @@ impl PdfCraftApp {
                 Request::OpenDoc(path) => self.request_script_document(id, &path),
                 Request::LaunchUrl(u) => self.request_document_url(&u, crate::LinkOrigin::Script),
                 Request::Submit(u) => self.notify_fmt(
-                    "The form asks to be submitted to {u}; PdfCraft doesn't send form data. Save the document to keep your entries.",
+                    "The form asks to be submitted to {u}; PDFWaraq doesn't send form data. Save the document to keep your entries.",
                     &[("u", &u)],
                 ),
                 Request::SaveAs => {
@@ -212,7 +212,7 @@ impl PdfCraftApp {
                 Request::Zoom(z) => {
                     if let Some(i) = view {
                         self.views[i].view.zoom = z / 100.0;
-                        self.views[i].view.fit = craft::pages::Fit::None;
+                        self.views[i].view.fit = waraq::pages::Fit::None;
                     }
                 }
                 Request::Highlight(on) => self.script_highlight(id, on),
@@ -259,7 +259,7 @@ impl PdfCraftApp {
     fn focus_script_field(&mut self, id: DocId, view: Option<usize>, name: &str, object_id: Option<u64>) {
         if let Some(i) = view
             && let Some(f) = self.session.get(id).and_then(|d| {
-                d.form.iter().find(|f| object_id.map_or_else(|| f.name == name, |key| pdfcraft_engine::js::field_object_id(f.obj) == key))
+                d.form.iter().find(|f| object_id.map_or_else(|| f.name == name, |key| pdfwaraq_engine::js::field_object_id(f.obj) == key))
             })
             && let Some((wi, widget)) = f.widgets.iter().enumerate().find(|(_, w)| !w.hidden && w.page.is_some())
         {
@@ -286,7 +286,7 @@ impl PdfCraftApp {
     /// PDF, and otherwise offered to save. Other files aren't launched in other programs.
     fn open_script_attachment(&mut self, ctx: &egui::Context, id: DocId, name: &str, open: bool) {
         let Some(doc) = self.session.get(id) else { return };
-        let keyed = |a: &pdfcraft_render::Attachment| matches!(&a.source, pdfcraft_render::AttachmentSource::Document { key } if key == name);
+        let keyed = |a: &pdfwaraq_render::Attachment| matches!(&a.source, pdfwaraq_render::AttachmentSource::Document { key } if key == name);
         let index = doc.info.attachments.iter().position(keyed).or_else(|| doc.info.attachments.iter().position(|a| a.name == name));
         let Some(i) = index else {
             // The name is the form's own text: shortened, as file names are elsewhere.
@@ -391,7 +391,7 @@ impl PdfCraftApp {
         // The web backend can still deliver frames while the browser tab is hidden. Leave
         // script output queued and the page and interval clocks untouched until it is visible.
         if ctx.input(|i| i.viewport().occluded == Some(true))
-            && craft::ui::runtime::windows::WindowHost::of(ctx).shell().runtime == craft::host::target::Runtime::Web
+            && waraq::ui::runtime::windows::WindowHost::of(ctx).shell().runtime == waraq::host::target::Runtime::Web
         {
             // A hidden tab runs no scripts or timers, but a pending timer needs a bounded poll so
             // the first visible frame resumes it; an idle tab schedules nothing.
@@ -436,7 +436,7 @@ impl PdfCraftApp {
                 crate::forms_ui::focused_field(e, &self.session.get(id)?.form).map(|f| (crate::forms_ui::draft_text(f), f.value.clone()))
             });
             let run = if timers {
-                self.session.run_timers_while(id, now_ms, pdfcraft_engine::MAX_TIMER_RUNS, &mut within_frame)
+                self.session.run_timers_while(id, now_ms, pdfwaraq_engine::MAX_TIMER_RUNS, &mut within_frame)
             } else {
                 self.session.show_page(id, page, now_ms)
             };
@@ -472,7 +472,7 @@ impl PdfCraftApp {
     /// Run document `id`'s catalog JavaScript for `event` (Will Save before a save, Will Print
     /// before printing) and show what it said. What it changed is part of what is saved or
     /// printed. A failing script is reported and the save or print still goes ahead.
-    pub(crate) fn run_document_actions(&mut self, ctx: &egui::Context, id: DocId, event: pdfcraft_engine::js::DocumentScriptEvent) {
+    pub(crate) fn run_document_actions(&mut self, ctx: &egui::Context, id: DocId, event: pdfwaraq_engine::js::DocumentScriptEvent) {
         let before = self.session.get(id).map(|d| d.edit_generation());
         let out = self.session.run_document_actions(id, event);
         if self.session.get(id).map(|d| d.edit_generation()) != before
@@ -543,10 +543,10 @@ impl PdfCraftApp {
             return;
         }
         let source = self.session.get(id).and_then(|d| d.path.clone());
-        match pdfcraft_engine::js::resolve_javascript_document_path(source.as_deref().map(std::path::Path::new), path) {
+        match pdfwaraq_engine::js::resolve_javascript_document_path(source.as_deref().map(std::path::Path::new), path) {
             Ok(path) => {
                 self.pending_remote_link =
-                    Some(crate::PendingRemoteLink { source: id, path, destination: pdfcraft_render::RemoteDestination::Default })
+                    Some(crate::PendingRemoteLink { source: id, path, destination: pdfwaraq_render::RemoteDestination::Default })
             }
             Err(e) => self.notify_fmt("Couldn't follow linked PDF: {reason}", &[("reason", &e.to_string())]),
         }
@@ -667,7 +667,7 @@ mod doc_error_notice_tests {
     use super::*;
 
     /// The off texts are drawn by the app's own faces. Opening the console with JavaScript off
-    /// crashed when no installed face had its arrow (`PDFCRAFT_SYSTEM_FONTS=0`, or a system
+    /// crashed when no installed face had its arrow (`PDFWARAQ_SYSTEM_FONTS=0`, or a system
     /// without one): egui 0.37 panics on a missing glyph. Checked against the bundled faces
     /// only, so an installed face that happens to have the character can't hide it (#5880).
     #[test]
@@ -681,18 +681,18 @@ mod doc_error_notice_tests {
         assert!(fonts.has_glyphs(&egui::FontId::proportional(11.0), note), "a bundled face draws every character of {note:?}");
         // The console draws the engine's own message in monospace (js_dialogs): the same arrow
         // must be there too (#9939). The message is taken from the engine so it cannot go stale.
-        let mut session = pdfcraft_engine::Session::new();
+        let mut session = pdfwaraq_engine::Session::new();
         let bytes = session.create_blank(200.0, 300.0, 1).unwrap();
         let id = session.open("off.pdf", None, bytes, None).unwrap();
         session.set_javascript(false);
-        let pdfcraft_engine::EditError::Invalid(msg) = session.run_javascript(id, "1 + 1;", None).unwrap_err() else { panic!("expected Invalid") };
+        let pdfwaraq_engine::EditError::Invalid(msg) = session.run_javascript(id, "1 + 1;", None).unwrap_err() else { panic!("expected Invalid") };
         let message = format!("Error: {msg}");
         assert!(fonts.has_glyphs(&egui::FontId::monospace(12.0), &message), "a bundled monospace face draws every character of {message:?}");
     }
 
     /// A native app with a visible synthetic blank document and no renderer.
-    fn app(ctx: &egui::Context) -> (PdfCraftApp, DocId) {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app(ctx: &egui::Context) -> (PdfWaraqApp, DocId) {
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.set_option(ctx, "language", "en").unwrap();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(ctx, "synthetic.pdf", None, bytes.to_vec()).unwrap();

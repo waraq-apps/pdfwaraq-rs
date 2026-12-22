@@ -35,11 +35,11 @@ pub enum EditError {
     #[error("the document's security settings don't allow {0}; open it with the owner password to make this change")]
     NotPermitted(&'static str),
     #[error("{0}")]
-    Organize(#[from] pdfcraft_organize::OrganizeError),
+    Organize(#[from] pdfwaraq_organize::OrganizeError),
     #[error("{0}")]
-    Bookmark(#[from] pdfcraft_organize::OutlineError),
+    Bookmark(#[from] pdfwaraq_organize::OutlineError),
     #[error("{0}")]
-    Comment(#[from] pdfcraft_annot::AnnotError),
+    Comment(#[from] pdfwaraq_annot::AnnotError),
     #[error(transparent)]
     Measure(#[from] measure::MeasureError),
     #[error("{0}")]
@@ -47,19 +47,19 @@ pub enum EditError {
     #[error("the password is incorrect")]
     WrongPassword,
     #[error("{0}")]
-    Form(#[from] pdfcraft_forms::FormError),
+    Form(#[from] pdfwaraq_forms::FormError),
     #[error(transparent)]
-    Redact(#[from] pdfcraft_redact::RedactError),
+    Redact(#[from] pdfwaraq_redact::RedactError),
     #[error("{0}")]
     Print(String),
     #[error("{0}")]
     Accessibility(String),
     #[error(transparent)]
-    Data(#[from] pdfcraft_xfdf::DataError),
+    Data(#[from] pdfwaraq_xfdf::DataError),
     #[error("{0}")]
-    Edit(#[from] pdfcraft_edit::EditError),
+    Edit(#[from] pdfwaraq_edit::EditError),
     #[error("{0}")]
-    Create(#[from] pdfcraft_create::CreateError),
+    Create(#[from] pdfwaraq_create::CreateError),
     #[error("the edited document could not be written: {0}")]
     Write(String),
     #[error("the edited document could not be reopened: {0}")]
@@ -88,8 +88,8 @@ pub enum EditError {
     Invalid(String),
 }
 
-impl From<pdfcraft_sign::SignError> for EditError {
-    fn from(e: pdfcraft_sign::SignError) -> Self {
+impl From<pdfwaraq_sign::SignError> for EditError {
+    fn from(e: pdfwaraq_sign::SignError) -> Self {
         EditError::Sign(e.to_string())
     }
 }
@@ -99,6 +99,6 @@ impl EditError {
     /// The document is unchanged and the field keeps its value; an interface drops the typing
     /// rather than holding the user in the field.
     pub fn is_rejected_value(&self) -> bool {
-        matches!(self, EditError::Form(pdfcraft_forms::FormError::Rejected(_)))
+        matches!(self, EditError::Form(pdfwaraq_forms::FormError::Rejected(_)))
     }
 }

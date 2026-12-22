@@ -5,7 +5,7 @@ use egui::Pos2;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 /// One page with layers Red (on) and Green (off), a radio-button group, each drawing a band;
 /// a "show-red" push button turns Red on and a link toggles Green.
@@ -41,11 +41,11 @@ fn fixture_with(order: &str) -> Vec<u8> {
     out
 }
 
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, PdfWaraqApp> {
     harness_with(fixture(), setup)
 }
 
-fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -62,13 +62,13 @@ fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) ->
 }
 
 /// The screen position of a point given in PDF user space (y up) on the 300 × 400 page.
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PdfWaraqApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).unwrap();
     let k = r.width() / 300.0;
     r.min + egui::vec2(x * k, (400.0 - y) * k)
 }
 
-fn click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2) {
+fn click(h: &mut Harness<'static, PdfWaraqApp>, p: Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     h.drag_at(p);
@@ -78,7 +78,7 @@ fn click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2) {
 }
 
 /// Whether Red and Green are shown.
-fn shown(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, bool)> {
+fn shown(h: &Harness<'static, PdfWaraqApp>) -> Vec<(String, bool)> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.layers.iter().map(|l| (l.name.clone(), l.visible)).collect()
 }
@@ -129,7 +129,7 @@ fn layer_options_reset_to_initial_visibility() {
     assert_eq!(shown(&h), layers(false, true));
     // The Layers panel's menu holds the catalog command (`layers.reset_visibility`, L-87).
     // PLAN: `DockWords::default()` is assumed to give the framework's English words (`panel_menu`).
-    h.get_by_label(craft::ui::docking::DockWords::default().panel_menu.as_str()).click();
+    h.get_by_label(waraq::ui::docking::DockWords::default().panel_menu.as_str()).click();
     h.run_steps(2);
     h.get_by_label("Reset to Initial Visibility").click();
     h.run_steps(3);

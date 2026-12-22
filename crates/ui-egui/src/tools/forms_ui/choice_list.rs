@@ -1,14 +1,14 @@
 //! A drop-down's option list under its field, as the framework's `PopupList` of document rows.
 
-use craft::behavior::{DisplayOrder, ItemSource};
-// PLAN: assumed `craft::ui::contract::CollectionEvent` re-export of the collection event enum.
-use craft::ui::contract::{Bind, CollectionEvent, LeadOnOpen, Props as _, ShowCollection as _, ShowContainer as _, overlay::Anchor};
-use craft::ui::fonts::FontRef;
-use craft::ui::list::{DocumentRows, List, ListRow};
-use craft::ui::popover::{PopupList, PopupListKind};
-use craft::ui::primitives::HAlign;
+use waraq::behavior::{DisplayOrder, ItemSource};
+// PLAN: assumed `waraq::ui::contract::CollectionEvent` re-export of the collection event enum.
+use waraq::ui::contract::{Bind, CollectionEvent, LeadOnOpen, Props as _, ShowCollection as _, ShowContainer as _, overlay::Anchor};
+use waraq::ui::fonts::FontRef;
+use waraq::ui::list::{DocumentRows, List, ListRow};
+use waraq::ui::popover::{PopupList, PopupListKind};
+use waraq::ui::primitives::HAlign;
 use egui::Rect;
-use pdfcraft_engine::FormField;
+use pdfwaraq_engine::FormField;
 
 use super::field_text_size;
 
@@ -53,7 +53,7 @@ pub(super) fn choice_list(ui: &mut egui::Ui, field: &FormField, rect: Rect, zoom
     let names: Vec<&str> = field.options.iter().map(|(_, shown)| shown.as_str()).collect();
     let source = Names(&names);
     // The popup names its list: the framework routes the field's list keys (arrows, End, Enter) to a named list only.
-    let list = ui.scope_id().with("pdfcraft.choice-list");
+    let list = ui.scope_id().with("pdfwaraq.choice-list");
     let shown = PopupList::new(tl!("Options"), Bind::bound(&mut *open))
         .kind(PopupListKind::Document)
         .overlay(|overlay| {

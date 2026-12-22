@@ -2,20 +2,20 @@
 //! fields pressable (`page_parts`), the press handler for those parts (`field_press`), the
 //! selection's resize box (`selection_box`) and the fields' look (`PrepareOverlay`).
 
-use craft::behavior::geometry::{BoxAllow, BoxHandles, BoxRules, BoxState, ConstrainStyle, Directions, MoveGesture, ScaleRule};
-use craft::behavior::item_marquee::MarqueeSelect;
-use craft::behavior::kurbo::{Point, Rect as KRect};
-use craft::behavior::press::{PointerButton, PressPhase};
-use craft::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, Input, Metrics};
-use craft::draw::ui::transform::{BoxLook, TransformBox};
-use craft::pages::ui::PlacedPage;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::contract::{Bind, Common, Component, Cx, MeasureCx, PaintUi, Props, Role, Show as _};
-use craft::ui::primitives::{Draw, PaintShape, StrokePlace, StrokeWidth, TextRun};
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
+use waraq::behavior::geometry::{BoxAllow, BoxHandles, BoxRules, BoxState, ConstrainStyle, Directions, MoveGesture, ScaleRule};
+use waraq::behavior::item_marquee::MarqueeSelect;
+use waraq::behavior::kurbo::{Point, Rect as KRect};
+use waraq::behavior::press::{PointerButton, PressPhase};
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, Input, Metrics};
+use waraq::draw::ui::transform::{BoxLook, TransformBox};
+use waraq::pages::ui::PlacedPage;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::contract::{Bind, Common, Component, Cx, MeasureCx, PaintUi, Props, Role, Show as _};
+use waraq::ui::primitives::{Draw, PaintShape, StrokePlace, StrokeWidth, TextRun};
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
 use egui::{CornerRadius, Pos2, Rect, Response, Ui, Vec2, vec2};
-use pdfcraft_engine::{Edit, FieldProps, FormField};
-use pdfcraft_render::DocInfo;
+use pdfwaraq_engine::{Edit, FieldProps, FormField};
+use pdfwaraq_render::DocInfo;
 
 use super::{FieldTool, Gesture, PrepareView, delete_selected_from, place_tab_badge, screen_rect, table_rect, to_user, user_rect};
 use crate::canvas::page_parts::{Owner, PageLayer, PagePart, PagePress};
@@ -89,7 +89,7 @@ pub(crate) fn field_press(session: &mut PageSession, form: &[FormField], press: 
 }
 
 /// The widget `key` names, and the page it is on.
-fn widget_of<'f>(form: &'f [FormField], key: &(String, usize)) -> Option<(usize, &'f pdfcraft_engine::FormWidget)> {
+fn widget_of<'f>(form: &'f [FormField], key: &(String, usize)) -> Option<(usize, &'f pdfwaraq_engine::FormWidget)> {
     let w = form.iter().find(|f| f.name == key.0)?.widgets.get(key.1)?;
     Some((w.page?, w))
 }
@@ -184,7 +184,7 @@ impl<'a> PrepareTool<'a> {
         self.prepare.outcome.placed = true;
     }
 
-    fn finish_move(&mut self, page: usize, offset: craft::behavior::kurbo::Vec2, widget: (String, usize)) {
+    fn finish_move(&mut self, page: usize, offset: waraq::behavior::kurbo::Vec2, widget: (String, usize)) {
         // A move under a point changes nothing.
         if offset.hypot() < 1.0 {
             return;
@@ -336,7 +336,7 @@ impl CanvasTool for PrepareTool<'_> {
 pub(crate) fn selection_box(
     ui: &mut Ui,
     body: Rect,
-    view: craft::behavior::CanvasView,
+    view: waraq::behavior::CanvasView,
     session: &mut PageSession,
     form: &[FormField],
     info: &DocInfo,
@@ -386,7 +386,7 @@ pub(crate) fn selection_box(
 pub(crate) fn show_overlays(
     ui: &mut Ui,
     body: Rect,
-    view: craft::behavior::CanvasView,
+    view: waraq::behavior::CanvasView,
     session: &mut PageSession,
     form: &[FormField],
     info: &DocInfo,
@@ -441,7 +441,7 @@ impl PrepareOverlay {
             }
             _ => None,
         };
-        let shown = |f: &FormField, wi: usize, w: &pdfcraft_engine::FormWidget| {
+        let shown = |f: &FormField, wi: usize, w: &pdfwaraq_engine::FormWidget| {
             let mut rect = screen_rect(&xf, info, page, w.rect);
             if let Some((key, by)) = &moving
                 && key.0 == f.name

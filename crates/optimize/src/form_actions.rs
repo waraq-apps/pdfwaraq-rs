@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 use crate::OptimizeError;
 
@@ -22,7 +22,7 @@ const MAX_STEPS: usize = 100_000;
 /// How many action values the walk may look at in the whole document.
 const MAX_TOTAL_STEPS: usize = 1_000_000;
 
-/// Maximum reference hops followed when resolving an indirect object, matching `pdfcraft_cos`.
+/// Maximum reference hops followed when resolving an indirect object, matching `pdfwaraq_cos`.
 const MAX_REF_HOPS: usize = 32;
 
 /// Follow an indirect reference chain to its non-reference target and the [`ObjRef`] that holds it.

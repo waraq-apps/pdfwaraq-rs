@@ -112,7 +112,7 @@ fn an_underlined_raised_range_is_underlined_where_it_is_drawn() {
     style.ranges[0].underline = Some(true);
     text::rewrite_block(&mut doc, 0, 0, Some("Say hello world"), &style).unwrap();
     let doc = reopen(&doc);
-    let ops = pdfcraft_content::parse(&crate::tests::page_content_bytes(&doc, 0)).ops;
+    let ops = pdfwaraq_content::parse(&crate::tests::page_content_bytes(&doc, 0)).ops;
     let starts: Vec<f64> = ops.iter().filter(|op| op.is("m")).filter_map(|op| op.operands.get(1)?.as_f64()).collect();
     let [y] = starts.as_slice() else { panic!("one underline: {starts:?}") };
     assert!(*y > 700.0 && *y < 704.0, "the underline at {y}: between the line's baseline and the raised one");

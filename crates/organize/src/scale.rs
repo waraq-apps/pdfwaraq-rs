@@ -16,7 +16,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, Stream};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, Stream};
 
 use crate::separation::canonical_page as canonical;
 use crate::{OrganizeError, check, resolved_rotation, walk};
@@ -689,19 +689,19 @@ fn plans(doc: &Document, pages: &[usize], request: &ScaleRequest) -> Result<(Pag
 }
 
 /// The page as a reader reads it: its own entries, with the boxes it inherits.
-fn reader_page(doc: &Document, page: ObjRef, inherited: &Dict) -> pdfcraft_model::Page {
+fn reader_page(doc: &Document, page: ObjRef, inherited: &Dict) -> pdfwaraq_model::Page {
     let mut dict = doc.get(page).as_dict().cloned().unwrap_or_default();
     for key in [&b"MediaBox"[..], b"CropBox"] {
         if let Some(v) = inherited.get(key) {
             dict.set(key.to_vec(), v.clone());
         }
     }
-    pdfcraft_model::Page { obj: page, dict }
+    pdfwaraq_model::Page { obj: page, dict }
 }
 
 /// Whether a reader takes the page with its boxes set to `p`'s as that size, rather than
 /// replacing a box too small at the page's unit with Letter.
-fn read_as_planned(doc: &Document, mut page: pdfcraft_model::Page, p: &Placement) -> bool {
+fn read_as_planned(doc: &Document, mut page: pdfwaraq_model::Page, p: &Placement) -> bool {
     let target = [0.0, 0.0, p.size[0], p.size[1]];
     page.dict.set(b"MediaBox".to_vec(), reals(target));
     page.dict.remove(b"CropBox");

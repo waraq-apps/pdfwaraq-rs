@@ -3,8 +3,8 @@
 //! Each match is rewritten inside its own paragraph ([`crate::Document::text_blocks`]) through
 //! [`Edit::EditTextBlock`], so the paragraph keeps its fonts, sizes and colours and rewraps in its
 //! box. The paragraph's `editor_text` is matched with the find bar's own rules
-//! ([`pdfcraft_render::text::find_in_text`]) and the replacement takes the style of the run it
-//! lands in ([`pdfcraft_edit::TextBlock::replaced`]); every other run keeps its own.
+//! ([`pdfwaraq_render::text::find_in_text`]) and the replacement takes the style of the run it
+//! lands in ([`pdfwaraq_edit::TextBlock::replaced`]); every other run keeps its own.
 //!
 //! A longer replacement changes the paragraph only, measured with its own fonts' widths, and
 //! nothing is shrunk or hyphenated to fit. A paragraph of one row grows to the right, up to 36 pt
@@ -15,7 +15,7 @@
 //!
 //! A match is left alone, and counted, when it runs from one paragraph into the next, lies in
 //! invisible text over a scan, would need another font (the paragraph's own can't draw the new
-//! text, see [`pdfcraft_edit::LineEdit::substituted`]) or is not page text the paragraphs hold
+//! text, see [`pdfwaraq_edit::LineEdit::substituted`]) or is not page text the paragraphs hold
 //! (a form field, a comment, text drawn inside a form XObject). Each paragraph is rewritten on a
 //! copy first, so the edit returned is exactly what will apply: [`Edit::Batch`] for Replace all,
 //! one undo step.
@@ -52,7 +52,7 @@ impl Which {
     /// are the pages' text, in page order. Replacing "the first match" is replacing this one: if
     /// no paragraph holds it, [`Document::plan_replace`] reports it as not editable and replaces
     /// nothing, rather than passing it for a later match that is.
-    pub fn first_in<'a>(texts: impl IntoIterator<Item = (usize, &'a pdfcraft_render::PageText)>, query: &Replace) -> Option<Which> {
+    pub fn first_in<'a>(texts: impl IntoIterator<Item = (usize, &'a pdfwaraq_render::PageText)>, query: &Replace) -> Option<Which> {
         texts.into_iter().find_map(|(page, text)| {
             let found = text.find_opts_limited(&query.find, query.case_sensitive, query.whole_words, 1).into_iter().next()?;
             let [start, end] = match_ends(text, &found)?;
@@ -63,7 +63,7 @@ impl Which {
 
 /// Where the find bar's match `glyphs` (a range of `text`'s glyphs) is drawn: the centres of its first and last
 /// glyphs, in view space as [`Which::At`] takes them; `None` when the text has no such glyphs.
-pub fn match_ends(text: &pdfcraft_render::PageText, glyphs: &Range<usize>) -> Option<[[f32; 2]; 2]> {
+pub fn match_ends(text: &pdfwaraq_render::PageText, glyphs: &Range<usize>) -> Option<[[f32; 2]; 2]> {
     let centre = |g: usize| text.glyphs.get(g).map(|g| [(g.rect[0] + g.rect[2]) / 2.0, (g.rect[1] + g.rect[3]) / 2.0]);
     Some([centre(glyphs.start)?, centre(glyphs.end.checked_sub(1)?)?])
 }
@@ -183,7 +183,7 @@ impl Document {
         let mut edits = Vec::new();
         for page in pages {
             // A page whose text can't be read is reported, and the others still replaced.
-            let blocks = match pdfcraft_edit::text_blocks(&work, page) {
+            let blocks = match pdfwaraq_edit::text_blocks(&work, page) {
                 Ok(blocks) => blocks,
                 Err(e) => {
                     refused(&mut out, found.and_then(|f| f.get(&page)).map_or(0, Vec::len), page, e.to_string());
@@ -226,7 +226,7 @@ impl Document {
                 let Some(block) = blocks.get(k) else { continue };
                 let count = ranges.len();
                 if rewrote {
-                    let same = pdfcraft_edit::text_blocks(&work, page)
+                    let same = pdfwaraq_edit::text_blocks(&work, page)
                         .ok()
                         .is_some_and(|now| now.get(k).is_some_and(|b| b.editor_text == block.editor_text));
                     if !same {
@@ -247,10 +247,10 @@ impl Document {
                     out.replaced = out.replaced.saturating_add(count);
                     continue;
                 }
-                let style = pdfcraft_edit::BlockStyle { sources, ..Default::default() };
+                let style = pdfwaraq_edit::BlockStyle { sources, ..Default::default() };
                 let mut trial = work.clone();
-                match guard(|| pdfcraft_edit::rewrite_block(&mut trial, page, k, Some(&text), &style)) {
-                    Ok(Ok(pdfcraft_edit::LineEdit { substituted: None })) => {
+                match guard(|| pdfwaraq_edit::rewrite_block(&mut trial, page, k, Some(&text), &style)) {
+                    Ok(Ok(pdfwaraq_edit::LineEdit { substituted: None })) => {
                         work = trial;
                         rewrote = true;
                         edits.push(Edit::EditTextBlock { page, block: k, text, style });
@@ -259,7 +259,7 @@ impl Document {
                             out.pages.push(page);
                         }
                     }
-                    Ok(Ok(pdfcraft_edit::LineEdit { substituted: Some(_) })) => out.skip(Skip::MissingGlyphs, count),
+                    Ok(Ok(pdfwaraq_edit::LineEdit { substituted: Some(_) })) => out.skip(Skip::MissingGlyphs, count),
                     Ok(Err(e)) => refused(&mut out, count, page, e.to_string()),
                     Err(panic) => refused(&mut out, count, page, panic),
                 }
@@ -276,7 +276,7 @@ impl Document {
 }
 
 fn find(text: &str, query: &Replace, limit: usize) -> Vec<Range<usize>> {
-    pdfcraft_render::text::find_in_text(text, &query.find, query.case_sensitive, query.whole_words, limit)
+    pdfwaraq_render::text::find_in_text(text, &query.find, query.case_sensitive, query.whole_words, limit)
 }
 
 fn refused(out: &mut Replacement, count: usize, page: usize, why: String) {
@@ -288,7 +288,7 @@ fn refused(out: &mut Replacement, count: usize, page: usize, why: String) {
 
 /// Matches that start in one paragraph and end in a later one: the page's paragraphs read one
 /// after another (a line break between two), as the find bar reads the page.
-fn spanning(blocks: &[pdfcraft_edit::TextBlock], query: &Replace) -> usize {
+fn spanning(blocks: &[pdfwaraq_edit::TextBlock], query: &Replace) -> usize {
     let mut joined = String::new();
     let mut ends = Vec::with_capacity(blocks.len());
     for b in blocks {
@@ -305,8 +305,8 @@ fn spanning(blocks: &[pdfcraft_edit::TextBlock], query: &Replace) -> usize {
 
 /// Whether a paragraph's box on `page`, in view space and a little larger so a glyph's centre on its edge is inside,
 /// holds a point. On a page the document doesn't have, none does.
-fn paragraph_box(doc: &Document, page: usize) -> impl Fn(&pdfcraft_edit::TextBlock, [f32; 2]) -> bool + '_ {
-    move |b: &pdfcraft_edit::TextBlock, p: [f32; 2]| {
+fn paragraph_box(doc: &Document, page: usize) -> impl Fn(&pdfwaraq_edit::TextBlock, [f32; 2]) -> bool + '_ {
+    move |b: &pdfwaraq_edit::TextBlock, p: [f32; 2]| {
         let Some(info) = doc.info.pages.get(page) else { return false };
         let view = |x: f64, y: f64| info.user_to_view(x as f32, y as f32);
         let corners = [view(b.rect[0], b.rect[1]), view(b.rect[2], b.rect[3]), view(b.rect[0], b.rect[3]), view(b.rect[2], b.rect[1])];
@@ -319,7 +319,7 @@ fn paragraph_box(doc: &Document, page: usize) -> impl Fn(&pdfcraft_edit::TextBlo
 
 /// Whether a match drawn from `start` to `end` (view space) runs from one paragraph into another: each end is in a
 /// paragraph, and no paragraph holds both.
-fn crosses(blocks: &[pdfcraft_edit::TextBlock], holds: impl Fn(&pdfcraft_edit::TextBlock, [f32; 2]) -> bool, start: [f32; 2], end: [f32; 2]) -> bool {
+fn crosses(blocks: &[pdfwaraq_edit::TextBlock], holds: impl Fn(&pdfwaraq_edit::TextBlock, [f32; 2]) -> bool, start: [f32; 2], end: [f32; 2]) -> bool {
     blocks.iter().any(|b| holds(b, start)) && blocks.iter().any(|b| holds(b, end)) && !blocks.iter().any(|b| holds(b, start) && holds(b, end))
 }
 
@@ -327,9 +327,9 @@ fn crosses(blocks: &[pdfcraft_edit::TextBlock], holds: impl Fn(&pdfcraft_edit::T
 /// whose box holds both, and its match nearest `start`.
 fn at(
     doc: &Document,
-    cos: &pdfcraft_cos::Document,
+    cos: &pdfwaraq_cos::Document,
     page: usize,
-    blocks: &[pdfcraft_edit::TextBlock],
+    blocks: &[pdfwaraq_edit::TextBlock],
     matches: &[Vec<Range<usize>>],
     start: [f32; 2],
     end: [f32; 2],
@@ -337,9 +337,9 @@ fn at(
     let info = doc.info.pages.get(page).ok_or(Skip::NotEditable)?;
     let view = |x: f64, y: f64| info.user_to_view(x as f32, y as f32);
     let holds = paragraph_box(doc, page);
-    let lines = pdfcraft_edit::text_lines(cos, page).unwrap_or_default();
+    let lines = pdfwaraq_edit::text_lines(cos, page).unwrap_or_default();
     // Where a match's first character is drawn, estimated along its run.
-    let place = |b: &pdfcraft_edit::TextBlock, r: &Range<usize>| -> Option<[f32; 2]> {
+    let place = |b: &pdfwaraq_edit::TextBlock, r: &Range<usize>| -> Option<[f32; 2]> {
         let (span, line) = b.spans.iter().find(|(s, _)| s.contains(&r.start)).or_else(|| b.spans.iter().find(|(s, _)| s.start >= r.start))?;
         let line = lines.get(*line)?;
         let run = b.editor_text.get(span.clone())?;

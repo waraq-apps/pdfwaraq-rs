@@ -13,7 +13,7 @@
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 use crate::{EditError, check, n, page_list, place_tagged};
 
@@ -29,7 +29,7 @@ const NO_VIEW: i64 = 32;
 /// its comment. A `/RT /Group` member is part of its group's look and is flattened as any other
 /// annotation. `/IRT` is a markup annotation's entry: a widget, link or pop-up with one is no
 /// reply, and is flattened (or kept) as it would be without. Keep in step with hayro-interpret's
-/// PdfCraft patch (81).
+/// PDFWaraq patch (81).
 fn is_reply(doc: &Document, d: &Dict) -> bool {
     !matches!(d.name(b"Subtype"), Some(b"Widget" | b"Link" | b"Popup"))
         && d.get(b"IRT").is_some_and(|o| doc.resolve(o).as_dict().is_some())
@@ -132,10 +132,10 @@ fn selected(doc: &Document, d: &Dict, which: Which) -> bool {
             if subtype == b"Widget" {
                 fields
             } else {
-                comments && pdfcraft_annot::is_comment_subtype(&String::from_utf8_lossy(subtype))
+                comments && pdfwaraq_annot::is_comment_subtype(&String::from_utf8_lossy(subtype))
             }
         }
-        Which::FillSign => !matches!(subtype, b"Link" | b"Popup" | b"Widget") && pdfcraft_annot::is_fill_sign(doc, d),
+        Which::FillSign => !matches!(subtype, b"Link" | b"Popup" | b"Widget") && pdfwaraq_annot::is_fill_sign(doc, d),
     }
 }
 
@@ -321,11 +321,11 @@ pub fn flatten_fill_sign(doc: &mut Document, pages: &[usize]) -> Result<usize, E
 }
 
 /// The first annotation flattening would turn into page content with `?` in it, before anything
-/// changes: one whose appearance PdfCraft drew with `?` for characters its fonts can't draw
-/// (`pdfcraft_fonts::UNDRAWN_MARK`: a form field's value, a comment's text), or a comment without
+/// changes: one whose appearance PDFWaraq drew with `?` for characters its fonts can't draw
+/// (`pdfwaraq_fonts::UNDRAWN_MARK`: a form field's value, a comment's text), or a comment without
 /// an appearance whose text the standard fonts can't draw. Its page (0-based), whether it is a
 /// form field, and the character.
-fn undrawn_on(doc: &Document, all: &[pdfcraft_model::Page], pages: &[usize], which: Which) -> Option<(usize, bool, char)> {
+fn undrawn_on(doc: &Document, all: &[pdfwaraq_model::Page], pages: &[usize], which: Which) -> Option<(usize, bool, char)> {
     for &i in pages {
         let list = all.get(i)?.dict.get(b"Annots").map(|a| doc.resolve(a)).and_then(|a| a.as_array().cloned()).unwrap_or_default();
         let usable_properties = properties(doc, &all[i].dict).is_some();
@@ -341,8 +341,8 @@ fn undrawn_on(doc: &Document, all: &[pdfcraft_model::Page], pages: &[usize], whi
                 continue;
             }
             let widget = d.name(b"Subtype") == Some(b"Widget");
-            let drawn = pdfcraft_fonts::undrawn_mark(&d);
-            let would_draw = || (!widget && appearance(doc, &d).is_none()).then(|| pdfcraft_annot::appearance::undrawable_text(&d)).flatten();
+            let drawn = pdfwaraq_fonts::undrawn_mark(&d);
+            let would_draw = || (!widget && appearance(doc, &d).is_none()).then(|| pdfwaraq_annot::appearance::undrawable_text(&d)).flatten();
             if let Some(c) = drawn.or_else(|| would_draw().map(|(_, c)| c)) {
                 return Some((i, widget, c));
             }
@@ -371,7 +371,7 @@ fn prepare_appearances(doc: &mut Document, list: &[Object], which: Which, retain
         // A subtype this build cannot draw fails here and is kept below, so the comment is not
         // deleted with nothing drawn in its place. (Text the standard fonts can't draw was
         // refused before anything changed: `undrawn_on`.)
-        let _ = pdfcraft_annot::set_appearance(doc, r);
+        let _ = pdfwaraq_annot::set_appearance(doc, r);
     }
 }
 
@@ -430,14 +430,14 @@ fn flatten_which(doc: &mut Document, pages: &[usize], which: Which) -> Result<us
 /// `page` with what its own dictionary holds now, after an edit: re-reading this one page,
 /// where walking the whole page tree again for every flattened page would be quadratic.
 /// Inherited attributes stay as they were collected, under the page's own entries.
-fn refreshed(doc: &Document, page: &pdfcraft_model::Page) -> pdfcraft_model::Page {
+fn refreshed(doc: &Document, page: &pdfwaraq_model::Page) -> pdfwaraq_model::Page {
     let mut dict = page.dict.clone();
     if let Some(own) = doc.get(page.obj).as_dict() {
         for (k, v) in own.iter() {
             dict.set(k.clone(), v.clone());
         }
     }
-    pdfcraft_model::Page { obj: page.obj, dict }
+    pdfwaraq_model::Page { obj: page.obj, dict }
 }
 
 fn flatten_in(doc: &mut Document, pages: &[usize], which: Which) -> Result<usize, EditError> {

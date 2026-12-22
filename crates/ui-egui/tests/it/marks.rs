@@ -2,15 +2,15 @@
 
 use crate::support;
 use crate::support::AppHarness as _;
-use craft::host::ManualJobs;
-use craft::pages::ui::PageRangeOptions;
-use craft::pages::{PageRange, PageScope, Subset};
-use craft::ui::dialog::{DialogId, dialog_id};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::host::ManualJobs;
+use waraq::pages::ui::PageRangeOptions;
+use waraq::pages::{PageRange, PageScope, Subset};
+use waraq::ui::dialog::{DialogId, dialog_id};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_engine::MarkKind;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_engine::MarkKind;
+use pdfwaraq_ui_egui::PdfWaraqApp;
 use serde_json::json;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
@@ -53,13 +53,13 @@ impl egui_kittest::TestRenderer for Uploads {
 
 /// The app in a harness whose background jobs wait until the test releases them.
 struct Rig {
-    h: Harness<'static, PdfCraftApp>,
+    h: Harness<'static, PdfWaraqApp>,
     jobs: Arc<ManualJobs>,
     uploads: Uploads,
 }
 
 impl Deref for Rig {
-    type Target = Harness<'static, PdfCraftApp>;
+    type Target = Harness<'static, PdfWaraqApp>;
     fn deref(&self) -> &Self::Target {
         &self.h
     }
@@ -87,10 +87,10 @@ fn harness() -> Rig {
 }
 
 fn harness_with(pdf: Vec<u8>) -> Rig {
-    harness_with_files(pdf, Arc::new(craft::host::ScriptedFiles::new()))
+    harness_with_files(pdf, Arc::new(waraq::host::ScriptedFiles::new()))
 }
 
-fn harness_with_files(pdf: Vec<u8>, files: Arc<craft::host::ScriptedFiles>) -> Rig {
+fn harness_with_files(pdf: Vec<u8>, files: Arc<waraq::host::ScriptedFiles>) -> Rig {
     let jobs = Arc::new(ManualJobs::new());
     let uploads = Uploads::default();
     let on = jobs.clone();
@@ -186,14 +186,14 @@ fn header_and_footer_dialog_inserts_tokens_and_applies_to_a_subset() {
 }
 
 /// Adds the header and footer `settings` to `pages`, as an earlier session would have.
-fn add_header(h: &mut Rig, pages: Vec<usize>, settings: pdfcraft_engine::HeaderFooter) {
+fn add_header(h: &mut Rig, pages: Vec<usize>, settings: pdfwaraq_engine::HeaderFooter) {
     let ctx = h.ctx.clone();
-    assert!(h.state_mut().apply_edit(&ctx, pdfcraft_engine::Edit::AddHeaderFooter { pages, settings, replace: false }));
+    assert!(h.state_mut().apply_edit(&ctx, pdfwaraq_engine::Edit::AddHeaderFooter { pages, settings, replace: false }));
     h.steps(2);
 }
 
-fn centre_header(text: &str) -> pdfcraft_engine::HeaderFooter {
-    let mut settings = pdfcraft_engine::HeaderFooter::default();
+fn centre_header(text: &str) -> pdfwaraq_engine::HeaderFooter {
+    let mut settings = pdfwaraq_engine::HeaderFooter::default();
     settings.text[1] = text.into();
     settings
 }
@@ -242,7 +242,7 @@ fn update_can_change_an_earlier_header_and_footer() {
 #[test]
 fn update_keeps_a_size_and_start_number_the_controls_do_not_reach() {
     let mut h = harness();
-    add_header(&mut h, vec![0], pdfcraft_engine::HeaderFooter { font_size: 100.0, start_number: 1_000_000, ..centre_header("Big") });
+    add_header(&mut h, vec![0], pdfwaraq_engine::HeaderFooter { font_size: 100.0, start_number: 1_000_000, ..centre_header("Big") });
     assert!(h.execute("edit.header_footer.update"));
     h.steps(3);
     set_field(&mut h, MarkKind::HeaderFooter, "hf.text.1", json!("Bigger"));
@@ -265,7 +265,7 @@ fn update_previews_the_other_header_and_footer_on_the_page() {
     let blue = |c: egui::Color32| c.b() > 150 && c.r() < 100 && c.g() < 100;
     let mut header = centre_header("RED HEADER");
     (header.color, header.font_size) = ([1.0, 0.0, 0.0], 40.0);
-    let mut footer = pdfcraft_engine::HeaderFooter { color: [0.0, 0.0, 1.0], font_size: 40.0, ..Default::default() };
+    let mut footer = pdfwaraq_engine::HeaderFooter { color: [0.0, 0.0, 1.0], font_size: 40.0, ..Default::default() };
     footer.text[4] = "BLUE FOOTER".into();
     add_header(&mut h, vec![0], header);
     add_header(&mut h, vec![0], footer);
@@ -319,8 +319,8 @@ fn header_and_footer_dialog_draws_in_the_chosen_face() {
     h.steps(4);
     assert_eq!(marks(&h), [MarkKind::HeaderFooter]);
     let s = h.state();
-    let doc = pdfcraft_cos::Document::open(s.session.get(s.views[0].id).unwrap().bytes.clone()).unwrap();
-    let page = &pdfcraft_model::pages(&doc)[0];
+    let doc = pdfwaraq_cos::Document::open(s.session.get(s.views[0].id).unwrap().bytes.clone()).unwrap();
+    let page = &pdfwaraq_model::pages(&doc)[0];
     let res = doc.resolve(page.dict.get(b"Resources").unwrap());
     let fonts = doc.resolve(res.as_dict().unwrap().get(b"Font").unwrap()).as_dict().cloned().unwrap();
     let face = doc.resolve(fonts.get(b"PCTimes").expect("Times is added")).as_dict().cloned().unwrap();
@@ -385,7 +385,7 @@ fn multiline_watermark_keeps_dialog_controls_visible() {
 
 #[test]
 fn backgrounds_and_watermarks_from_a_file() {
-    let files = Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Contents(vec![("letterhead.pdf".into(), FIXTURE.to_vec())])]));
+    let files = Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Contents(vec![("letterhead.pdf".into(), FIXTURE.to_vec())])]));
     let mut h = harness_with_files(FIXTURE.to_vec(), files);
     h.execute("edit.background");
     h.steps(2);
@@ -435,7 +435,7 @@ fn the_background_dialog_offers_to_replace_a_white_backdrop_and_warns_about_scan
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().page_backdrop(page)
     };
-    assert_eq!(backdrop(&h, 0), Some(pdfcraft_engine::Backdrop::Fill));
+    assert_eq!(backdrop(&h, 0), Some(pdfwaraq_engine::Backdrop::Fill));
     h.execute("edit.background");
     h.steps(3);
     h.get_by_label("A picture covers page 2 (a scan?), so the background won't show there.");
@@ -446,7 +446,7 @@ fn the_background_dialog_offers_to_replace_a_white_backdrop_and_warns_about_scan
     assert_eq!(fields(&h, MarkKind::Background).bool("replace_backdrop"), Some(false));
     h.get_by_label("OK").click();
     h.steps(3);
-    assert_eq!(backdrop(&h, 0), Some(pdfcraft_engine::Backdrop::Fill));
+    assert_eq!(backdrop(&h, 0), Some(pdfwaraq_engine::Backdrop::Fill));
     assert!(h.execute("edit.undo"));
     h.steps(2);
     // Reopened, the choice starts on again; ticked, the backdrop is replaced and the scan is
@@ -458,7 +458,7 @@ fn the_background_dialog_offers_to_replace_a_white_backdrop_and_warns_about_scan
     h.get_by_label("OK").click();
     h.steps(3);
     assert_eq!(backdrop(&h, 0), None);
-    assert_eq!(backdrop(&h, 1), Some(pdfcraft_engine::Backdrop::Image));
+    assert_eq!(backdrop(&h, 1), Some(pdfwaraq_engine::Backdrop::Image));
     // Nothing left to replace: the offer is gone, and Update keeps the backdrop replaced.
     h.execute("edit.background.update");
     h.steps(3);
@@ -690,7 +690,7 @@ fn near(a: f32, b: f32, what: &str) {
     assert!((a - b).abs() < 1.0, "{what}: {a} against {b}");
 }
 
-#[ignore = "known gap of the egui-to-craft port: see docs/port-known-gaps.md"]
+#[ignore = "known gap of the egui-to-waraq port: see docs/port-known-gaps.md"]
 #[test]
 fn the_preview_shows_the_page_the_range_selects_under_the_marks() {
     let mut h = harness_with(content_fixture());
@@ -911,7 +911,7 @@ fn red_marks(h: &Rig) -> Vec<(egui::Rect, Arc<egui::Mesh>)> {
 
 /// Opens `command`'s dialog on `pdf` and picks `file` as its Source ▸ File.
 fn open_with_file(command: &str, file: Vec<u8>, pdf: Vec<u8>) -> Rig {
-    let files = Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Contents(vec![("stamp.pdf".into(), file)])]));
+    let files = Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Contents(vec![("stamp.pdf".into(), file)])]));
     let mut h = harness_with_files(pdf, files);
     assert!(h.execute(command));
     // The dialog grows once it has looked at the page's backdrop; click after it settles.

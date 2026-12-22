@@ -6,12 +6,12 @@
 use std::collections::HashMap;
 
 use chrono::NaiveDate;
-use craft::behavior::kurbo::{Point, Rect, Vec2};
-use craft::behavior::{CanvasView, Cursor, CursorIcon};
-use craft::pages::ui::PlacedPage;
-use craft::review::annotate::{marker_rect, pick_at};
-use craft::review::ui::AnnotateTool;
-use craft::review::{Annotation as Marked, AnnotationEdit, AnnotationId, AnnotationKind, HandleRule, Placement, ThreadId};
+use waraq::behavior::kurbo::{Point, Rect, Vec2};
+use waraq::behavior::{CanvasView, Cursor, CursorIcon};
+use waraq::pages::ui::PlacedPage;
+use waraq::review::annotate::{marker_rect, pick_at};
+use waraq::review::ui::AnnotateTool;
+use waraq::review::{Annotation as Marked, AnnotationEdit, AnnotationId, AnnotationKind, HandleRule, Placement, ThreadId};
 
 use super::geometry::{CARET_SIZE, frame, on_text, reshapable, resizable};
 use super::popups::has_popup;
@@ -327,7 +327,7 @@ fn reach(tool: QuickTool) -> Option<fn(&Annotation) -> bool> {
 pub(crate) fn annotations(info: &DocInfo, map: &PageMap<'_>, tool: QuickTool, allowed: bool) -> Vec<Marked> {
     let Some(pick) = reach(tool) else { return Vec::new() };
     let all = &info.annotations;
-    let primaries = pdfcraft_render::group_primaries(all);
+    let primaries = pdfwaraq_render::group_primaries(all);
     let mut members: HashMap<usize, Vec<&Annotation>> = HashMap::new();
     for (m, primary) in all.iter().zip(&primaries) {
         if let (true, Some(p)) = (m.is_group_member(), primary) {

@@ -4,17 +4,17 @@
 
 use std::collections::HashMap;
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource, Selection, SelectionChange};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, LeadSource, Props as _, SelectMode, Show as _, ShowCollection as _};
-use craft::ui::display::Text;
-use craft::ui::list::{List, ListRow, RowEvent, TrailingFace, TrailingPart};
-use craft::ui::primitives::IconSpec;
-use pdfcraft_render::{DocInfo, Field, FieldKind};
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, Selection, SelectionChange};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, LeadSource, Props as _, SelectMode, Show as _, ShowCollection as _};
+use waraq::ui::display::Text;
+use waraq::ui::list::{List, ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::primitives::IconSpec;
+use pdfwaraq_render::{DocInfo, Field, FieldKind};
 
 use super::right::PanelResult;
 use super::{Nav, empty_state};
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// The part that moves a field earlier in its page's tab order.
 const EARLIER: TrailingPart = TrailingPart::new(0);
@@ -48,7 +48,7 @@ struct Rows<'a> {
 }
 
 impl<'a> Rows<'a> {
-    fn new(fields: &'a [Field], form: &[pdfcraft_engine::FormField]) -> Self {
+    fn new(fields: &'a [Field], form: &[pdfwaraq_engine::FormField]) -> Self {
         let mut rows = Vec::new();
         for (page, page_rows) in field_rows(fields, form) {
             rows.push(Row { key: FieldRow::Page(page), field: None, select: None });
@@ -129,7 +129,7 @@ fn changed(current: Vec<FieldRow>, change: &SelectionChange<FieldRow>) -> Vec<Fi
 }
 
 /// Show the Fields panel for the active document.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
+pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) -> PanelResult {
     let mut result = PanelResult::default();
     let preparing = app.is_preparing();
     let Some((index, id)) = app.active_ids() else { return result };
@@ -235,7 +235,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
                 if let Some(Row { field: Some(f), .. }) = rows.get(key) {
                     let earlier = *part == EARLIER;
                     if earlier || *part == LATER {
-                        result.edit = Some(pdfcraft_engine::Edit::MoveInTabOrder { name: f.name.clone(), earlier });
+                        result.edit = Some(pdfwaraq_engine::Edit::MoveInTabOrder { name: f.name.clone(), earlier });
                     }
                 }
             }
@@ -301,8 +301,8 @@ type FieldRows<'a> = Vec<(&'a Field, Option<(String, usize)>)>;
 /// The Fields panel's rows: by page ("Unplaced" first), each page's in tab order. A row is paired
 /// with the first form field of its name, as the engine pairs them: one map, built once a frame.
 /// Searching the form for each row, and again inside the sort, was O(fields²) every frame.
-fn field_rows<'a>(fields: &'a [Field], form: &[pdfcraft_engine::FormField]) -> Vec<(Option<usize>, FieldRows<'a>)> {
-    let mut by_name: HashMap<&str, &pdfcraft_engine::FormField> = HashMap::with_capacity(form.len());
+fn field_rows<'a>(fields: &'a [Field], form: &[pdfwaraq_engine::FormField]) -> Vec<(Option<usize>, FieldRows<'a>)> {
+    let mut by_name: HashMap<&str, &pdfwaraq_engine::FormField> = HashMap::with_capacity(form.len());
     for field in form {
         by_name.entry(field.name.as_str()).or_insert(field);
     }
@@ -344,8 +344,8 @@ mod field_rows_tests {
     }
 
     /// The fields the engine reads from `bytes`: the inspector's list and the form.
-    fn open(bytes: Vec<u8>) -> (Vec<pdfcraft_render::Field>, Arc<Vec<pdfcraft_engine::FormField>>) {
-        let mut session = pdfcraft_engine::Session::new();
+    fn open(bytes: Vec<u8>) -> (Vec<pdfwaraq_render::Field>, Arc<Vec<pdfwaraq_engine::FormField>>) {
+        let mut session = pdfwaraq_engine::Session::new();
         let id = session.open("form.pdf", None, Arc::new(bytes), None).expect("opens");
         let doc = session.get(id).expect("open");
         (doc.info.fields.clone(), doc.form.clone())
@@ -396,13 +396,13 @@ mod value_preview_tests {
     use egui_kittest::kittest::Queryable;
 
     use super::{fit_width, value_preview};
-    use crate::{PdfCraftApp, RightPanel};
+    use crate::{PdfWaraqApp, RightPanel};
 
     #[test]
     fn a_long_or_multiline_value_shows_its_start() {
         assert_eq!(value_preview("Ada"), "Ada");
         assert_eq!(value_preview("eighteen chars ok!"), "eighteen chars ok!");
-        assert_eq!(value_preview("PdfCraft renders forms well"), "PdfCraft renders …");
+        assert_eq!(value_preview("PDFWaraq renders forms well"), "PDFWaraq renders …");
         assert_eq!(value_preview("First line\rSecond line"), "First line…");
         assert_eq!(value_preview("First line\r\nSecond"), "First line…");
         assert_eq!(value_preview("Only line\n"), "Only line");
@@ -416,7 +416,7 @@ mod value_preview_tests {
         // Ten units a character, "…" included.
         let width = |t: &str| t.chars().count() as f32 * 10.0;
         assert_eq!(fit_width("Ada", 100.0, &width), "Ada");
-        assert_eq!(fit_width("PdfCraft renders …", 100.0, &width), "PdfCraft…");
+        assert_eq!(fit_width("PDFWaraq renders …", 100.0, &width), "PDFWaraq…");
         assert_eq!(fit_width("WWWWWWWWWWWW", 60.0, &width), "WWWWW…");
         assert_eq!(fit_width("WWWWWW", 60.0, &width), "WWWWWW");
         assert_eq!(fit_width("Long", 5.0, &width), "…");
@@ -452,8 +452,8 @@ mod value_preview_tests {
     fn painted_row(value: &str, scale: &str, prepare: bool) -> Vec<String> {
         let (bytes, scale) = (form_pdf(value), scale.to_string());
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            PdfCraftApp::install_runtime(&cc.egui_ctx);
-            let mut app = PdfCraftApp::for_unit_tests();
+            PdfWaraqApp::install_runtime(&cc.egui_ctx);
+            let mut app = PdfWaraqApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.set_option(&cc.egui_ctx, "ui-scale", &scale).unwrap();
             app.open_bytes(&cc.egui_ctx, "form.pdf", None, bytes).unwrap();
@@ -478,8 +478,8 @@ mod value_preview_tests {
 
     #[test]
     fn the_fields_list_shows_a_multiline_values_start() {
-        let painted = painted_row("PdfCraft renders every page of the document\\rand keeps the form's fields as they were.", "100%", false);
-        assert!(painted.iter().any(|t| t == "PdfCraft renders …"), "the row shows the start of the field's value: {painted:?}");
+        let painted = painted_row("PDFWaraq renders every page of the document\\rand keeps the form's fields as they were.", "100%", false);
+        assert!(painted.iter().any(|t| t == "PDFWaraq renders …"), "the row shows the start of the field's value: {painted:?}");
     }
 
     /// Wide letters at a large interface size: the character cut alone is wider than the row leaves for a value.

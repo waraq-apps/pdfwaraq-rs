@@ -1,5 +1,5 @@
 use super::{
-    DocView, Mode, PdfCraftApp, PropsTab, QuickTool, RightPanel, canvas, combine_ui, comments, dialogs, export_ui, fill_sign, i18n, measure_ui,
+    DocView, Mode, PdfWaraqApp, PropsTab, QuickTool, RightPanel, canvas, combine_ui, comments, dialogs, export_ui, fill_sign, i18n, measure_ui,
     prepare, scroll_speed, ui_scale,
 };
 
@@ -10,7 +10,7 @@ pub(crate) struct AgentInput {
     idle_since: Option<u64>,
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The agent folders in force for this pass: those of an agent whose queued input is still to
     /// be handled, otherwise none (the person's own input).
     pub(crate) fn agent_scope(&self) -> Option<crate::agent_scope::Guard> {
@@ -36,7 +36,7 @@ impl PdfCraftApp {
     /// no longer in force.
     pub(crate) fn settle_agent_input(&mut self, ctx: &egui::Context) {
         let Some(input) = self.agent_input.as_mut() else { return };
-        if !craft::ui::runtime::windows::WindowHost::of(ctx).injected_idle() {
+        if !waraq::ui::runtime::windows::WindowHost::of(ctx).injected_idle() {
             input.idle_since = None;
             return;
         }
@@ -54,15 +54,15 @@ impl PdfCraftApp {
     /// Enable the UI control channel (opt-in; see [`control`]): `channel` receives the requests,
     /// and `listening` is the loopback server that feeds it (`None` when something else feeds it).
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn attach_control(&mut self, channel: craft::automation::ControlChannel, listening: Option<craft::automation::server::Listening>) {
+    pub fn attach_control(&mut self, channel: waraq::automation::ControlChannel, listening: Option<waraq::automation::server::Listening>) {
         self.control = Some(channel);
         self.control_server = listening;
     }
 
     /// Enable the UI control channel (see [`control`]): `channel` receives the page's requests
-    /// (`window.pdfcraft`); the web has no loopback server.
+    /// (`window.pdfwaraq`); the web has no loopback server.
     #[cfg(target_arch = "wasm32")]
-    pub fn attach_control(&mut self, channel: craft::automation::ControlChannel) {
+    pub fn attach_control(&mut self, channel: waraq::automation::ControlChannel) {
         self.control = Some(channel);
     }
 
@@ -82,9 +82,9 @@ impl PdfCraftApp {
             }
             ("theme", _) => {
                 let preference = match value {
-                    "system" => craft::theme::ModeChoice::System,
-                    "light" => craft::theme::ModeChoice::Light,
-                    "dark" => craft::theme::ModeChoice::Dark,
+                    "system" => waraq::theme::ModeChoice::System,
+                    "light" => waraq::theme::ModeChoice::Light,
+                    "dark" => waraq::theme::ModeChoice::Dark,
                     _ => return Err("theme must be light, dark, or system".into()),
                 };
                 self.set_theme_preference(preference);
@@ -161,7 +161,7 @@ impl PdfCraftApp {
                 self.sync_open_date_language();
             }
             ("tool", _) => {
-                let g = pdfcraft_engine::catalog::group(value).ok_or_else(|| format!("unknown tool {value}"))?;
+                let g = pdfwaraq_engine::catalog::group(value).ok_or_else(|| format!("unknown tool {value}"))?;
                 self.select_tool(ctx, g.id);
             }
             ("left", _) => self.set_left_open(value != "closed"),
@@ -285,7 +285,7 @@ impl PdfCraftApp {
             // Inspector thumbnail size, in percent, independent of document and grid zoom.
             ("thumbnail-zoom", Some(v)) => {
                 let percent = value.trim_end_matches('%').parse::<f64>().map_err(|e| e.to_string())?;
-                if !percent.is_finite() || !craft::pages::ui::THUMBNAIL_ZOOM.range().contains(&(percent / 100.0)) {
+                if !percent.is_finite() || !waraq::pages::ui::THUMBNAIL_ZOOM.range().contains(&(percent / 100.0)) {
                     return Err("thumbnail-zoom must be between 50 and 150".into());
                 }
                 v.set_thumbnail_zoom((percent / 100.0) as f32);
@@ -294,7 +294,7 @@ impl PdfCraftApp {
             // grid's size is one for every document, as it is remembered.
             ("grid-zoom", Some(_)) => {
                 let percent = value.trim_end_matches('%').parse::<f64>().map_err(|e| e.to_string())?;
-                if !percent.is_finite() || !craft::pages::ui::ORGANIZE_ZOOM.range().contains(&(percent / 100.0)) {
+                if !percent.is_finite() || !waraq::pages::ui::ORGANIZE_ZOOM.range().contains(&(percent / 100.0)) {
                     return Err("grid-zoom must be between 50 and 300".into());
                 }
                 // PLAN: assumed `organize_zoom: f64` (CV-C27, pdf-hub-w1).
@@ -330,7 +330,7 @@ impl PdfCraftApp {
             ("fields", Some(v)) => v.session.highlight_fields = value != "off",
             ("select", Some(v)) => {
                 // The same physical page ranges as the Organize Pages selection field.
-                let pages = craft::pages::parse_pages(value, v.page_count()).map_err(|e| e.to_string())?;
+                let pages = waraq::pages::parse_pages(value, v.page_count()).map_err(|e| e.to_string())?;
                 // PLAN: assumed `select_pages(&mut self, &[usize])` builds the view's `Selection` (pdf-chrome-w17, canvas-03 :68).
                 v.select_pages(&pages);
             }
@@ -417,7 +417,7 @@ impl PdfCraftApp {
                         QuickTool::CustomStamp(i)
                     }
                     stamp if stamp.starts_with("stamp-") => QuickTool::Stamp(
-                        pdfcraft_engine::StampKind::ALL
+                        pdfwaraq_engine::StampKind::ALL
                             .into_iter()
                             .find(|k| k.name().trim_start_matches("PC").eq_ignore_ascii_case(&stamp[6..]))
                             .ok_or_else(|| format!("unknown stamp {stamp}"))?,
@@ -495,8 +495,8 @@ impl PdfCraftApp {
             }
             ("system-title-bar", _) => {
                 self.title_bar_choice = match value {
-                    "true" => craft::window::policy::TitleBarPref::System,
-                    "false" => craft::window::policy::TitleBarPref::Integrated,
+                    "true" => waraq::window::policy::TitleBarPref::System,
+                    "false" => waraq::window::policy::TitleBarPref::Integrated,
                     _ => return Err("system-title-bar must be true or false".into()),
                 };
             }
@@ -522,7 +522,7 @@ impl PdfCraftApp {
             }
             // `--combine-zoom 150`: the size of the cards in the Combine grid, in percent.
             ("combine-zoom", _) => {
-                let range = craft::ui::tile_grid::TileZoom::Ladder.range();
+                let range = waraq::ui::tile_grid::TileZoom::Ladder.range();
                 let percent = value.trim_end_matches('%').parse::<f64>().map_err(|e| e.to_string())?;
                 if !percent.is_finite() || !range.contains(&(percent / 100.0)) {
                     return Err(format!("combine-zoom must be between {} and {}", range.start() * 100.0, range.end() * 100.0));
@@ -560,9 +560,9 @@ impl PdfCraftApp {
 
     /// `ui.set dialog <name>`: opens the dialog through the same opener its command uses. `none`
     /// cancels every host dialog and both inline windows; an unknown name opens About.
-    // PLAN: assumed `cancel_dialogs(&mut self)` (pdf-hub-w2) and `prepare::dialog::open(&mut PdfCraftApp, &str, usize, FieldTab)` (L-105).
+    // PLAN: assumed `cancel_dialogs(&mut self)` (pdf-hub-w2) and `prepare::dialog::open(&mut PdfWaraqApp, &str, usize, FieldTab)` (L-105).
     fn open_dialog_named(&mut self, ctx: &egui::Context, value: &str) -> Result<(), String> {
-        use pdfcraft_engine::MarkKind;
+        use pdfwaraq_engine::MarkKind;
         let (value, field) = match value.split_once(':') {
             Some((value, field)) => (value, Some(field)),
             None => (value, None),
@@ -647,8 +647,8 @@ impl PdfCraftApp {
                 self.sign_draft = None;
                 self.cert_viewer = None;
             }
-            "about" => self.open_about(craft::ui::patterns::form_dialogs::AboutTab::default()),
-            _ => self.open_about(craft::ui::patterns::form_dialogs::AboutTab::default()),
+            "about" => self.open_about(waraq::ui::patterns::form_dialogs::AboutTab::default()),
+            _ => self.open_about(waraq::ui::patterns::form_dialogs::AboutTab::default()),
         }
         Ok(())
     }

@@ -4,9 +4,9 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, PdfString, Stream};
-use pdfcraft_fonts::shaped_text::{self, Piece, ShapedFonts};
-use pdfcraft_fonts::{literal, win_ansi};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, PdfString, Stream};
+use pdfwaraq_fonts::shaped_text::{self, Piece, ShapedFonts};
+use pdfwaraq_fonts::{literal, win_ansi};
 
 use crate::XfaError;
 use crate::layout::{Action, BorderShape, Form, Item, Page, Rounded, Turned, Widget, WidgetKind};
@@ -33,7 +33,7 @@ pub const SOM_KEY: &[u8] = b"PCSom";
 /// laid out again.
 pub const LAYOUT_KEY: &[u8] = b"PCXfaLayout";
 /// Private key on generated push buttons whose template has a click script: the button has no
-/// PDF action (the script is XFA's, not Acrobat JavaScript); PdfCraft runs the script by the
+/// PDF action (the script is XFA's, not Acrobat JavaScript); PDFWaraq runs the script by the
 /// field's SOM path.
 pub const CLICK_KEY: &[u8] = b"PCXfaClick";
 /// Private key on generated date fields: text the date pattern doesn't read is kept, and shown,
@@ -61,7 +61,7 @@ pub struct Written {
 /// layer reads this key).
 pub const IMAGE_FIELD_KEY: &[u8] = b"PCXfaImage";
 
-/// On an optional content group PdfCraft made for what a form shows only on screen (`/Screen`)
+/// On an optional content group PDFWaraq made for what a form shows only on screen (`/Screen`)
 /// or only in print (`/Print`): a later layout of the form finds and reuses it.
 pub const RELEVANT_KEY: &[u8] = b"PCXfaRelevant";
 
@@ -721,7 +721,7 @@ impl Emitter<'_> {
     }
 
     /// The page's Thai text, drawn shaped as Type 3 glyphs from the Thai face beside the standard
-    /// font that draws the rest, as PdfCraft's own text is: each text step's pieces, the fonts
+    /// font that draws the rest, as PDFWaraq's own text is: each text step's pieces, the fonts
     /// that show them (one set for the page) and those fonts as page resources. A glyph that
     /// can't be read leaves the document as it was and the Thai to the standard font (`?`).
     fn thai_text(&mut self, steps: &[Step]) -> (BTreeMap<usize, Vec<Piece>>, ShapedFonts, Dict) {
@@ -740,7 +740,7 @@ impl Emitter<'_> {
         }
         let doc = &mut self.doc;
         let clusters = shaped_text::clusters(thai.values().map(Vec::as_slice));
-        match ShapedFonts::new(clusters, pdfcraft_fonts::shaped_glyph, &Dict::new(), &mut fonts, "PCTh", &mut |o| Object::Ref(doc.add(o))) {
+        match ShapedFonts::new(clusters, pdfwaraq_fonts::shaped_glyph, &Dict::new(), &mut fonts, "PCTh", &mut |o| Object::Ref(doc.add(o))) {
             Ok(shaped) => (thai, shaped, fonts),
             Err(_) => (BTreeMap::new(), ShapedFonts::default(), Dict::new()),
         }
@@ -848,7 +848,7 @@ impl Emitter<'_> {
                         const PREFIX: &str = "some of the form's text has characters the standard fonts can't draw";
                         if !self.warnings.iter().any(|w| w.starts_with(PREFIX)) {
                             self.warnings.push(format!(
-                                "{PREFIX} (the first is \"{}\" (U+{:04X})); they are shown as ? until PdfCraft can embed fonts for them",
+                                "{PREFIX} (the first is \"{}\" (U+{:04X})); they are shown as ? until PDFWaraq can embed fonts for them",
                                 c.escape_debug(),
                                 u32::from(c)
                             ));
@@ -925,7 +925,7 @@ impl Emitter<'_> {
     /// A link annotation over span `s` (on a page `page_height` tall), when its text links
     /// somewhere: over the text it draws, without the spaces around it, and opening its address.
     /// A span that goes on the link `last` ended in, on the same line, widens that annotation
-    /// instead (a link whose text changes style partway is one link). An address PdfCraft
+    /// instead (a link whose text changes style partway is one link). An address PDFWaraq
     /// wouldn't open from a document leaves the text as plain text, with one warning for the form.
     fn text_link(
         &mut self,
@@ -974,7 +974,7 @@ impl Emitter<'_> {
 
     /// Where span `s` links to and the rectangle (PDF user space, on a page `page_height` tall)
     /// over the text it draws, without the spaces around it. `None` for text that links nowhere,
-    /// draws nothing, or links to an address PdfCraft wouldn't open from a document, which is
+    /// draws nothing, or links to an address PDFWaraq wouldn't open from a document, which is
     /// warned about once for the form.
     fn link_piece(&mut self, s: &Span, page_height: f64) -> Option<(String, [f64; 4])> {
         let href = s.link.as_deref()?;
@@ -984,7 +984,7 @@ impl Emitter<'_> {
         }
         let Some(target) = link_target(href) else {
             if !self.warnings.iter().any(|w| w.starts_with(LINK_LEFT_OUT)) {
-                self.warnings.push(format!("{LINK_LEFT_OUT}: PdfCraft makes links only of web (http, https) and email (mailto) addresses"));
+                self.warnings.push(format!("{LINK_LEFT_OUT}: PDFWaraq makes links only of web (http, https) and email (mailto) addresses"));
             }
             return None;
         };
@@ -1001,7 +1001,7 @@ fn write_button_action(action: Option<&Action>, d: &mut Dict) {
     match action {
         Some(Action::Script(_)) => {
             // An XFA click script is no Acrobat JavaScript: no PDF action, which other
-            // viewers would run; PdfCraft finds the script by the field's SOM path.
+            // viewers would run; PDFWaraq finds the script by the field's SOM path.
             d.set(CLICK_KEY.to_vec(), Object::Bool(true));
         }
         Some(action) => {
@@ -1043,10 +1043,10 @@ fn bare(item: &Item) -> &Item {
 fn undrawable(s: &Span, pieces: Option<&Vec<Piece>>) -> Option<char> {
     match pieces {
         Some(pieces) => pieces.iter().find_map(|p| match p {
-            Piece::Latin(t) => pdfcraft_fonts::first_undrawable(t),
+            Piece::Latin(t) => pdfwaraq_fonts::first_undrawable(t),
             Piece::Shaped(_) => None,
         }),
-        None => pdfcraft_fonts::first_undrawable(&s.text),
+        None => pdfwaraq_fonts::first_undrawable(&s.text),
     }
 }
 
@@ -1138,10 +1138,10 @@ struct LinkPiece {
 /// How the layout warning about a link left out starts.
 const LINK_LEFT_OUT: &str = "a link in the form's text was left as plain text";
 
-/// The longest link address kept, in characters: as long as PdfCraft opens from a document.
+/// The longest link address kept, in characters: as long as PDFWaraq opens from a document.
 const MAX_LINK: usize = 2048;
 
-/// `href` as the address of a link PdfCraft makes from a form's text: a web (http, https) or
+/// `href` as the address of a link PDFWaraq makes from a form's text: a web (http, https) or
 /// email (mailto) address, trimmed, of at most [`MAX_LINK`] characters and without control
 /// characters. `None` for anything else (scripts, files, data, relative paths). Opening it still
 /// goes through the app's own checks and prompt.

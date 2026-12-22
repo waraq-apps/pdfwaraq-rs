@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object, PdfString};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object, PdfString};
 
 use super::{Placement, Plan, ScaleRequest, Scaling, annotation_placement, num, number, pairs, plans, real, refuse};
 use crate::OrganizeError;
@@ -74,7 +74,7 @@ fn listed(pages: &BTreeSet<usize>) -> Vec<usize> {
 pub const MATCH_SPAN: f64 = 1000.0;
 
 /// The relative difference between a scale's x and y factors up to which a measurement reader
-/// still reads a radius or diameter through it: the one in `pdfcraft-measure`'s `circle::reading`.
+/// still reads a radius or diameter through it: the one in `pdfwaraq-measure`'s `circle::reading`.
 const CIRCLE_AXIS_TOLERANCE: f64 = 1e-9;
 
 /// What became of a `/Measure` dictionary.

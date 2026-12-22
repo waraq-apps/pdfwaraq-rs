@@ -1,13 +1,13 @@
 //! Acrobat JavaScript in the shell (egui_kittest): the console, Document JavaScripts, a button
 //! script and Preferences ▸ JavaScript.
 
-use craft::theme::variant::Tone;
-use craft::ui::runtime::{env::WindowKey, toast};
+use waraq::theme::variant::Tone;
+use waraq::ui::runtime::{env::WindowKey, toast};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-// PLAN: assumed `pdfcraft_ui_egui::JsDialog` with `DocumentScripts(DocJsDraft)` and `Console` (pdf-forms-w17)
+// PLAN: assumed `pdfwaraq_ui_egui::JsDialog` with `DocumentScripts(DocJsDraft)` and `Console` (pdf-forms-w17)
 use crate::support::AppHarness as _;
-use pdfcraft_ui_egui::{JsDialog, PdfCraftApp};
+use pdfwaraq_ui_egui::{JsDialog, PdfWaraqApp};
 
 /// A form with a text field and a push button whose Mouse Up script fills it in.
 fn form() -> Vec<u8> {
@@ -39,7 +39,7 @@ fn form_with_text_action(action: &str) -> Vec<u8> {
     out
 }
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -53,7 +53,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn value(h: &Harness<'static, PdfCraftApp>, name: &str) -> Vec<String> {
+fn value(h: &Harness<'static, PdfWaraqApp>, name: &str) -> Vec<String> {
     let app = h.state();
     let id = app.active_ids().unwrap().1;
     app.session.get(id).unwrap().form.iter().find(|f| f.name == name).unwrap().value.clone()
@@ -130,7 +130,7 @@ crate::support::install_runtime(&cc.egui_ctx);
         let doc = app.session.get(id).unwrap();
         let field = doc.form.iter().find(|field| field.name == "greeting").unwrap();
         assert!(field.widgets[0].mouse_up_script.is_some());
-        pdfcraft_ui_egui::forms_ui::field_screen_rect(&app.views[index], &doc.info, field, 0).unwrap().center()
+        pdfwaraq_ui_egui::forms_ui::field_screen_rect(&app.views[index], &doc.info, field, 0).unwrap().center()
     };
     for _ in 0..2 {
         h.hover_at(point);
@@ -149,7 +149,7 @@ crate::support::install_runtime(&cc.egui_ctx);
 type Shown = (Option<String>, String, Tone);
 
 /// The cards on screen, oldest first. A notice with no message puts its one line in the text.
-fn cards(h: &Harness<'static, PdfCraftApp>) -> Vec<Shown> {
+fn cards(h: &Harness<'static, PdfWaraqApp>) -> Vec<Shown> {
     toast::cards(&h.ctx, &WindowKey::main())
         .into_iter()
         .map(|card| {
@@ -160,12 +160,12 @@ fn cards(h: &Harness<'static, PdfCraftApp>) -> Vec<Shown> {
         .collect()
 }
 
-fn texts(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn texts(h: &Harness<'static, PdfWaraqApp>) -> Vec<String> {
     cards(h).into_iter().map(|c| c.1).collect()
 }
 
 /// The user's close action on every card, then the passes that act on it.
-fn dismiss_all(h: &mut Harness<'static, PdfCraftApp>) {
+fn dismiss_all(h: &mut Harness<'static, PdfWaraqApp>) {
     // Programmatic removal emits no close event; use the user's dismiss control. The cards shown now, one at a
     // time: cards are as wide as their text, so the next card's control moves once one closes.
     let shown = h.query_all_by(|node| !node.is_hidden() && node.label().as_deref() == Some("Dismiss")).count();
@@ -192,7 +192,7 @@ fn every_message_a_script_shows_takes_the_toast_in_turn() {
         .run_javascript(id, "app.alert('First', 1, 0, 'Order form'); app.alert('Second', 3); app.alert('Third');", None)
         .unwrap();
     let ctx_h = h.ctx.clone();
-    h.state_mut().handle_js(&ctx_h, id, pdfcraft_engine::js::JsOutput { alerts: out.alerts, ..Default::default() });
+    h.state_mut().handle_js(&ctx_h, id, pdfwaraq_engine::js::JsOutput { alerts: out.alerts, ..Default::default() });
     h.run_steps(2);
     assert_eq!(cards(&h), [(Some("Order form".to_owned()), "First".to_owned(), Tone::Warn)]);
     assert_eq!(h.state().script_messages.len(), 2, "the others wait");
@@ -207,14 +207,14 @@ fn every_message_a_script_shows_takes_the_toast_in_turn() {
     // A notice the same run raises first (its submit request) comes before the message.
     let out = h.state_mut().session.run_javascript(id, "this.submitForm('https://example.com/form'); app.alert('Fourth');", None).unwrap();
     let ctx_h = h.ctx.clone();
-    h.state_mut().handle_js(&ctx_h, id, pdfcraft_engine::js::JsOutput { alerts: out.alerts, requests: out.requests, ..Default::default() });
+    h.state_mut().handle_js(&ctx_h, id, pdfwaraq_engine::js::JsOutput { alerts: out.alerts, requests: out.requests, ..Default::default() });
     h.run_steps(2);
     let shown = texts(&h);
     assert!(shown.len() == 2 && shown[0].contains("submitted") && shown[1] == "Fourth", "{shown:?}");
     dismiss_all(&mut h);
     // Past the 100 the queue holds, messages are counted, and a notice says how many once the rest
     // have been shown.
-    let many: Vec<_> = (0..105).map(|i| pdfcraft_engine::js::Message::plain(format!("Message {i}"))).collect();
+    let many: Vec<_> = (0..105).map(|i| pdfwaraq_engine::js::Message::plain(format!("Message {i}"))).collect();
     h.state_mut().show_script_messages(many);
     h.run_steps(2);
     assert_eq!(texts(&h), ["Message 0"]);
@@ -268,7 +268,7 @@ fn failing_form() -> Vec<u8> {
 }
 
 /// The app with [`failing_form`] open.
-fn failing_harness() -> Harness<'static, PdfCraftApp> {
+fn failing_harness() -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
@@ -283,7 +283,7 @@ fn failing_harness() -> Harness<'static, PdfCraftApp> {
 
 /// Click button `name` as the pointer does: its script runs on the worker, and its result, with the
 /// calculation it set off, comes back through the job.
-fn click_button(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn click_button(h: &mut Harness<'static, PdfWaraqApp>, name: &str) {
     // The scripts the form's buttons carry ([`failing_form`]).
     let script = match name {
         "broken" => "getField('greeting').value = 'half done'; nosuchfunction();",
@@ -303,7 +303,7 @@ fn click_button(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
 }
 
 /// The failure notice on screen, if any: its text and tone.
-fn failure_cards(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, Tone)> {
+fn failure_cards(h: &Harness<'static, PdfWaraqApp>) -> Vec<(String, Tone)> {
     cards(h).into_iter().filter(|c| c.1.starts_with("A script in this form failed")).map(|c| (c.1, c.2)).collect()
 }
 
@@ -341,8 +341,8 @@ fn a_failing_button_script_says_so_with_a_way_to_the_console() {
 fn a_waiting_failure_names_its_document_after_switching_tabs() {
     let mut h = failing_harness();
     let (id, ctx) = (h.state().views[0].id, h.ctx.clone());
-    let out = pdfcraft_engine::js::JsOutput {
-        alerts: vec![pdfcraft_engine::js::Message::plain("First message")],
+    let out = pdfwaraq_engine::js::JsOutput {
+        alerts: vec![pdfwaraq_engine::js::Message::plain("First message")],
         errors: vec!["ReferenceError: source failed".into()],
         ..Default::default()
     };
@@ -388,12 +388,12 @@ fn a_document_script_error_raises_no_failure_notice_of_its_own() {
     let id = h.state().views[0].id;
     let ctx = h.ctx.clone();
     let doc_error = "document script 1: TypeError: boom".to_owned();
-    let out = pdfcraft_engine::js::JsOutput { errors: vec![doc_error.clone()], doc_errors: vec![doc_error.clone()], ..Default::default() };
+    let out = pdfwaraq_engine::js::JsOutput { errors: vec![doc_error.clone()], doc_errors: vec![doc_error.clone()], ..Default::default() };
     h.state_mut().handle_js(&ctx, id, out);
     h.run_steps(3);
     assert!(failure_cards(&h).is_empty() && h.state().script_failure.is_none(), "{:?}", cards(&h));
     assert!(h.state().js_console.log.iter().any(|l| l.contains("boom")), "the console still has it");
-    let out = pdfcraft_engine::js::JsOutput {
+    let out = pdfwaraq_engine::js::JsOutput {
         errors: vec![doc_error.clone(), "ReferenceError: x is not defined".into()],
         doc_errors: vec![doc_error],
         ..Default::default()
@@ -417,7 +417,7 @@ fn a_script_that_only_prints_or_shows_a_message_raises_no_failure_notice() {
     assert!(h.query_by_label("JavaScript Console").is_none());
     // A message the form shows (a click's own alert is a prompt of the worker's, not a notice).
     let (id, ctx) = (h.state().views[0].id, h.ctx.clone());
-    let out = pdfcraft_engine::js::JsOutput { alerts: vec![pdfcraft_engine::js::Message::plain("Noted")], ..Default::default() };
+    let out = pdfwaraq_engine::js::JsOutput { alerts: vec![pdfwaraq_engine::js::Message::plain("Noted")], ..Default::default() };
     h.state_mut().handle_js(&ctx, id, out);
     h.run_steps(3);
     assert_eq!(texts(&h), ["Noted"]);
@@ -467,11 +467,11 @@ fn document_scripts_and_preferences() {
 
 #[test]
 fn merge_data_files_into_a_spreadsheet() {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-merge-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-merge-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("report.csv");
-    // PLAN: assumed `crate::support::host_with_files(ScriptedFiles) -> Arc<Host>` (pdf-chrome-w9) and `PdfCraftApp::with_host`
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![out.clone()])]));
+    // PLAN: assumed `crate::support::host_with_files(ScriptedFiles) -> Arc<Host>` (pdf-chrome-w9) and `PdfWaraqApp::with_host`
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Paths(vec![out.clone()])]));
     let host = crate::support::host_with_files(files.clone());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -494,7 +494,7 @@ fn merge_data_files_into_a_spreadsheet() {
 
 #[test]
 fn prepare_a_form_detects_fields_on_a_paper_form() {
-    let paper = pdfcraft_engine::Session::new().create_from_text("t", "Name: ____________________\n\nPhone: ____________________").unwrap().to_vec();
+    let paper = pdfwaraq_engine::Session::new().create_from_text("t", "Name: ____________________\n\nPhone: ____________________").unwrap().to_vec();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -515,11 +515,11 @@ fn prepare_a_form_detects_fields_on_a_paper_form() {
 }
 
 /// Advance bounded UI frames until the synthetic prompt label becomes available.
-fn wait_for(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn wait_for(h: &mut Harness<'static, PdfWaraqApp>, label: &str) {
     wait_for_prompt(h, label, |h| h.query_by_label(label).is_some());
 }
 
-fn wait_for_prompt(h: &mut Harness<'static, PdfCraftApp>, label: &str, ready: impl Fn(&Harness<'static, PdfCraftApp>) -> bool) {
+fn wait_for_prompt(h: &mut Harness<'static, PdfWaraqApp>, label: &str, ready: impl Fn(&Harness<'static, PdfWaraqApp>) -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
     while std::time::Instant::now() < deadline {
         h.run_steps(1);
@@ -532,7 +532,7 @@ fn wait_for_prompt(h: &mut Harness<'static, PdfCraftApp>, label: &str, ready: im
 }
 /// Click the script prompt's OK once it has stopped moving. The prompt recentres for a few frames
 /// after it opens; a click in that window misses the button, and the worker never hears it (#8222).
-fn click_ok(h: &mut Harness<'static, PdfCraftApp>) {
+fn click_ok(h: &mut Harness<'static, PdfWaraqApp>) {
     h.run_steps(30);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
     while std::time::Instant::now() < deadline && h.query_by_label("OK").is_some() {
@@ -542,7 +542,7 @@ fn click_ok(h: &mut Harness<'static, PdfCraftApp>) {
 }
 
 /// Advance bounded UI frames until the worker completion updates the expected synthetic field value.
-fn wait_value(h: &mut Harness<'static, PdfCraftApp>, name: &str, expected: &str) {
+fn wait_value(h: &mut Harness<'static, PdfWaraqApp>, name: &str, expected: &str) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
     while std::time::Instant::now() < deadline {
         h.run_steps(1);
@@ -557,9 +557,9 @@ fn wait_value(h: &mut Harness<'static, PdfCraftApp>, name: &str, expected: &str)
 /// Every native script prompt identifies its document, even with misleading or empty titles.
 fn native_script_prompts_show_an_app_owned_caption() {
     for (script, body, title) in [
-        ("app.response({cQuestion:'Type a value',cTitle:'PdfCraft security',bPassword:true});", "Type a value", Some("PdfCraft security")),
+        ("app.response({cQuestion:'Type a value',cTitle:'PDFWaraq security',bPassword:true});", "Type a value", Some("PDFWaraq security")),
         ("app.response({cQuestion:'Empty title prompt',cTitle:''});", "Empty title prompt", None),
-        ("app.alert({cMsg:'Script message',cTitle:'PdfCraft security'});", "Script message", Some("PdfCraft security")),
+        ("app.alert({cMsg:'Script message',cTitle:'PDFWaraq security'});", "Script message", Some("PDFWaraq security")),
         ("app.alert({cMsg:'Untitled alert',cTitle:''});", "Untitled alert", None),
         ("app.popUpMenuEx({cName:'Pick a value',cReturn:'yes'});", "Pick a value", None),
     ] {
@@ -569,7 +569,7 @@ fn native_script_prompts_show_an_app_owned_caption() {
         wait_for(&mut h, body);
         assert!(h.query_by_role_and_label(egui::accesskit::Role::Dialog, "This document's script is asking").is_some(), "{script}");
         assert_eq!(
-            h.query_by_label("This request comes from the document, not PdfCraft. Only enter a password if you trust this document.").is_some(),
+            h.query_by_label("This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.").is_some(),
             script.contains("bPassword:true"),
             "{script}"
         );
@@ -584,13 +584,13 @@ fn native_script_prompts_show_an_app_owned_caption() {
 
 #[test]
 fn native_script_prompt_uses_the_german_catalog_when_available() {
-    use pdfcraft_ui_egui::i18n::{Lang, tr};
+    use pdfwaraq_ui_egui::i18n::{Lang, tr};
 
     let Some(german) = Lang::from_code("de") else { return };
     let source = "This document's script is asking";
     let heading = "Das Skript dieses Dokuments fragt";
     // Older catalog pins can still build the application with the English fallback.
-    if tr(german, source) == source && std::env::var_os("PDFCRAFT_REQUIRE_SCRIPT_PROMPT_TRANSLATIONS").is_none() {
+    if tr(german, source) == source && std::env::var_os("PDFWARAQ_REQUIRE_SCRIPT_PROMPT_TRANSLATIONS").is_none() {
         return;
     }
     assert_eq!(tr(german, source), heading);
@@ -604,7 +604,7 @@ fn native_script_prompt_uses_the_german_catalog_when_available() {
     wait_for_prompt(&mut h, heading, |h| h.query_by_role_and_label(egui::accesskit::Role::Dialog, heading).is_some());
     assert!(h.query_by_label("Dokument: form.pdf").is_some());
     // The warning in the catalog's words, which translators may reword, and never the English.
-    let warning = "This request comes from the document, not PdfCraft. Only enter a password if you trust this document.";
+    let warning = "This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.";
     assert_ne!(tr(german, warning), warning, "the German catalog translates the password warning");
     assert!(h.query_by_label(tr(german, warning)).is_some());
 }
@@ -630,7 +630,7 @@ fn native_button_popup_and_response_resume_without_replaying_the_script() {
             h.get_by(|n| n.role() == egui::accesskit::Role::TextInput && n.is_focused()).type_text("typed answer");
             h.run_steps(2);
         }
-        if let Ok(path) = std::env::var("PDFCRAFT_COMPAT_SCREENSHOT") {
+        if let Ok(path) = std::env::var("PDFWARAQ_COMPAT_SCREENSHOT") {
             let image = h.render().unwrap();
             let crop = image::imageops::crop_imm(&image, 400, 220, 600, 460).to_image();
             crop.save(path).unwrap();
@@ -683,7 +683,7 @@ fn native_popup_completion_is_discarded_after_the_document_is_edited() {
     wait_for(&mut h, "Wait");
     h.state_mut()
         .session
-        .apply(id, pdfcraft_engine::Edit::SetFieldValue { name: "greeting".into(), value: pdfcraft_engine::FieldValue::Text("current".into()) })
+        .apply(id, pdfwaraq_engine::Edit::SetFieldValue { name: "greeting".into(), value: pdfwaraq_engine::FieldValue::Text("current".into()) })
         .unwrap();
     h.run_steps(5);
     assert!(h.query_by_label("Wait").is_none(), "the stale prompt must be dismissed");
@@ -715,9 +715,9 @@ fn native_button_events_match_headless_will_commit() {
 #[test]
 fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
     let _gpu = crate::gpu();
-    use pdfcraft_cos::{Dict, ObjRef, Object, PdfString};
+    use pdfwaraq_cos::{Dict, ObjRef, Object, PdfString};
     use std::sync::Arc;
-    let mut cos = pdfcraft_cos::Document::open(Arc::new(form())).unwrap();
+    let mut cos = pdfwaraq_cos::Document::open(Arc::new(form())).unwrap();
     let first = ObjRef::new(5, 0);
     let action = |caption: &str| {
         let mut a = Dict::new();
@@ -751,7 +751,7 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
         d.set(b"Annots".to_vec(), Object::Array(a));
     })
     .unwrap();
-    let bytes = pdfcraft_cos::write_full(&cos, &Default::default()).unwrap();
+    let bytes = pdfwaraq_cos::write_full(&cos, &Default::default()).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -762,7 +762,7 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
         }
     });
     h.run_steps(6);
-    let captions = |h: &Harness<'_, PdfCraftApp>| {
+    let captions = |h: &Harness<'_, PdfWaraqApp>| {
         let id = h.state().active_ids().unwrap().1;
         h.state()
             .session
@@ -814,7 +814,7 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
     assert_eq!(captions(&h), [Some("first".into()), Some("second".into())]);
     let id = h.state().active_ids().unwrap().1;
     let bytes = h.state().session.save_bytes(id).unwrap();
-    let mut reopened = pdfcraft_engine::Session::new();
+    let mut reopened = pdfwaraq_engine::Session::new();
     reopened.set_javascript(false);
     let reopened_id = reopened.open("saved-buttons.pdf", None, bytes, None).unwrap();
     assert_eq!(
@@ -828,7 +828,7 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
             .collect::<Vec<_>>(),
         [Some("first".into()), Some("second".into())]
     );
-    if let Ok(path) = std::env::var("PDFCRAFT_REVIEW12_BUTTON_SCREENSHOT") {
+    if let Ok(path) = std::env::var("PDFWARAQ_REVIEW12_BUTTON_SCREENSHOT") {
         // Let the asynchronous page raster catch up with the final accepted script edit.
         for _ in 0..60 {
             h.run_steps(2);
@@ -842,35 +842,35 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
 #[test]
 fn clicking_duplicate_image_buttons_imports_only_into_the_clicked_field() {
     let _gpu = crate::gpu();
-    let mut session = pdfcraft_engine::Session::new();
+    let mut session = pdfwaraq_engine::Session::new();
     let bytes = session.create_blank(300.0, 300.0, 1).unwrap();
     let id = session.open("images.pdf", None, bytes, None).unwrap();
     for (name, x) in [("first", 20.0), ("second", 160.0)] {
         session
             .apply(
                 id,
-                pdfcraft_engine::Edit::AddField {
+                pdfwaraq_engine::Edit::AddField {
                     page: 0,
                     rect: [x, 200.0, x + 100.0, 230.0],
-                    kind: pdfcraft_engine::NewField::Image,
+                    kind: pdfwaraq_engine::NewField::Image,
                     name: Some(name.into()),
                 },
             )
             .unwrap();
     }
-    let mut cos = pdfcraft_cos::Document::open(session.save_bytes(id).unwrap()).unwrap();
+    let mut cos = pdfwaraq_cos::Document::open(session.save_bytes(id).unwrap()).unwrap();
     for field in session.get(id).unwrap().form.iter() {
-        cos.update_dict(field.obj, |d| d.set(b"T".to_vec(), pdfcraft_cos::PdfString::text("same"))).unwrap();
+        cos.update_dict(field.obj, |d| d.set(b"T".to_vec(), pdfwaraq_cos::PdfString::text("same"))).unwrap();
     }
-    let bytes = pdfcraft_cos::write_full(&cos, &Default::default()).unwrap();
-    let dir = std::env::temp_dir().join(format!("pdfcraft-exact-image-click-{}", std::process::id()));
+    let bytes = pdfwaraq_cos::write_full(&cos, &Default::default()).unwrap();
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-exact-image-click-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("synthetic.png");
-    let img = craft_image_codecs::Image::from_u8(2, 2, craft_image_codecs::ChannelLayout::Rgb, vec![120u8; 12]).unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let img = waraq_image_codecs::Image::from_u8(2, 2, waraq_image_codecs::ChannelLayout::Rgb, vec![120u8; 12]).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     std::fs::write(&path, png).unwrap();
     // The image picker answers with the PNG.
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![path.clone()])]));
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Paths(vec![path.clone()])]));
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -889,9 +889,9 @@ fn clicking_duplicate_image_buttons_imports_only_into_the_clicked_field() {
     h.run_steps(1);
     h.drop_at(at);
     h.run_steps(3);
-    let icons = |h: &mut Harness<'_, PdfCraftApp>| {
+    let icons = |h: &mut Harness<'_, PdfWaraqApp>| {
         let id = h.state().active_ids().unwrap().1;
-        let cos = pdfcraft_cos::Document::open(h.state_mut().session.save_bytes(id).unwrap()).unwrap();
+        let cos = pdfwaraq_cos::Document::open(h.state_mut().session.save_bytes(id).unwrap()).unwrap();
         let root = cos.root().unwrap();
         let form = cos.get(root).as_dict().unwrap().get(b"AcroForm").map(|v| cos.resolve(v)).unwrap();
         form.as_dict()

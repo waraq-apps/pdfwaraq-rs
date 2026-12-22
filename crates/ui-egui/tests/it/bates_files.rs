@@ -4,14 +4,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::support::AppHarness as _;
-use craft::host::{Picked, ScriptedFiles};
+use waraq::host::{Picked, ScriptedFiles};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_render::{PageRenderer, RenderRequest, RequestKind};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_render::{PageRenderer, RenderRequest, RequestKind};
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
-fn harness(files: Arc<ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
+fn harness(files: Arc<ScriptedFiles>) -> Harness<'static, PdfWaraqApp> {
     let host = crate::support::host_with_files(files);
     Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -35,7 +35,7 @@ fn numbers(pdf: Vec<u8>) -> Vec<u64> {
 }
 
 /// Opens the dialog, fills its list with `sources` through Browse, types the prefix and presses Number.
-fn number(h: &mut Harness<'static, PdfCraftApp>) {
+fn number(h: &mut Harness<'static, PdfWaraqApp>) {
     assert!(h.execute("edit.bates_files"));
     h.run_steps(3);
     let dialog = h.get_by_role_and_label(Role::Dialog, "Add Bates Numbering to Files");

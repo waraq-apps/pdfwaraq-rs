@@ -1,13 +1,13 @@
 //! The UI control channel: lets an agent see and drive the running app.
 //!
 //! **Opt-in only.** Nothing here runs unless the app is started with `--control <file>`, the
-//! ArtCraft Launcher's AI agents switch lets agents into the window ([`crate::agents`], whose
+//! Waraq Hub's AI agents switch lets agents into the window ([`crate::agents`], whose
 //! requests run held to the agent folders), or a test attaches a [`ControlChannel`]. The transport
 //! is the framework's `server::listen`: loopback only, and every connection must first prove it
 //! holds the token.
 //!
 //! The channel, the injected-input queue, the screenshot queue and the access tree belong to the
-//! framework (`craft::automation`). This module is the app's method table over it: the framework's
+//! framework (`waraq::automation`). This module is the app's method table over it: the framework's
 //! methods first, then the app's own (`requests`).
 //!
 //! Methods (JSON in, JSON out):
@@ -50,18 +50,18 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use craft::automation::dialogs::dialog_method;
-use craft::automation::screenshot::{DocumentId, ScreenshotParams, settle_ms};
-use craft::automation::synthetic::input_method;
-use craft::automation::{ControlRequest, Reply, access};
-use craft::ui::dialog::{FieldRefusal, dialog_id};
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
-use craft::ui::runtime::motion;
-use craft::ui::runtime::windows::WindowHost;
+use waraq::automation::dialogs::dialog_method;
+use waraq::automation::screenshot::{DocumentId, ScreenshotParams, settle_ms};
+use waraq::automation::synthetic::input_method;
+use waraq::automation::{ControlRequest, Reply, access};
+use waraq::ui::dialog::{FieldRefusal, dialog_id};
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::ui::runtime::motion;
+use waraq::ui::runtime::windows::WindowHost;
 use egui::ViewportId;
 use serde_json::Value;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::marks_ui::{WATERMARK_DIALOG_KEY, WATERMARK_TEXT_KEY};
 
 mod host;
@@ -70,7 +70,7 @@ mod requests;
 /// The token the next `ui.screenshot` is admitted under; each differs from every pending one.
 static NEXT_CAPTURE: AtomicU64 = AtomicU64::new(1);
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The document and dialog identity a screenshot is attributed to.
     fn capture_document(&self) -> DocumentId {
         DocumentId::new(self.capture_epoch(), 0)
@@ -158,7 +158,7 @@ impl PdfCraftApp {
             && params.get("field").and_then(Value::as_str) == Some(WATERMARK_TEXT_KEY)
             && !params.get("value").is_some_and(Value::is_string)
             && params.as_object().is_some_and(|fields| fields.keys().all(|key| matches!(key.as_str(), "dialog" | "field" | "value")))
-            && craft::automation::dialogs::dialog_id(&self.dialogs, params).ok() == Some(watermark_dialog)
+            && waraq::automation::dialogs::dialog_id(&self.dialogs, params).ok() == Some(watermark_dialog)
             && self.dialogs.get_by_id::<HostedParamDialog>(watermark_dialog).is_some_and(|dialog| dialog.fields().text("source") == Some("text"))
         {
             let value = params.get("value").unwrap_or(&Value::Null);

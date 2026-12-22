@@ -1,4 +1,4 @@
-//! Agents in the open window: the ArtCraft Launcher's switch starts and stops the window's control
+//! Agents in the open window: the Waraq Hub's switch starts and stops the window's control
 //! server for agents, and an agent's requests reach only the agent folders.
 
 use std::path::{Path, PathBuf};
@@ -7,18 +7,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use craft::automation::agents::{AgentSettings, AgentSwitch, TOKEN_FILE, probe, read_connection};
-use craft::automation::client::ControlClient;
-use craft::host::{Host, ScriptedFiles};
+use waraq::automation::agents::{AgentSettings, AgentSwitch, TOKEN_FILE, probe, read_connection};
+use waraq::automation::client::ControlClient;
+use waraq::host::{Host, ScriptedFiles};
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
-use pdfcraft_ui_egui::agent_scope::Guard;
-use pdfcraft_ui_egui::agents::{Agents, GuardFn};
-use pdfcraft_ui_egui::confined_files::ConfinedFiles;
+use pdfwaraq_ui_egui::PdfWaraqApp;
+use pdfwaraq_ui_egui::agent_scope::Guard;
+use pdfwaraq_ui_egui::agents::{Agents, GuardFn};
+use pdfwaraq_ui_egui::confined_files::ConfinedFiles;
 use serde_json::{Value, json};
 
 fn temp(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-agents-it-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-agents-it-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -31,8 +31,8 @@ fn prefix_guards() -> GuardFn {
         let (read, write) = (folders.read.clone(), folders.write.clone());
         let guard: Guard = Arc::new(move |path: &Path, use_| {
             let folder = match use_ {
-                pdfcraft_ui_egui::agent_scope::FileUse::Read => read.as_ref(),
-                pdfcraft_ui_egui::agent_scope::FileUse::Write => write.as_ref(),
+                pdfwaraq_ui_egui::agent_scope::FileUse::Read => read.as_ref(),
+                pdfwaraq_ui_egui::agent_scope::FileUse::Write => write.as_ref(),
             };
             match folder {
                 Some(folder) if path.starts_with(folder) => Ok(()),
@@ -45,13 +45,13 @@ fn prefix_guards() -> GuardFn {
 
 /// A window whose agents link follows `switch`, with its settings in `dir` and `folder` as the
 /// agent folder.
-fn window(dir: &Path, folder: &Path, switch: Arc<AtomicBool>) -> Harness<'static, PdfCraftApp> {
+fn window(dir: &Path, folder: &Path, switch: Arc<AtomicBool>) -> Harness<'static, PdfWaraqApp> {
     let (dir, folder) = (dir.to_path_buf(), folder.to_path_buf());
     Harness::builder().with_size(egui::vec2(1000.0, 700.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let files = Arc::new(ConfinedFiles::new(Arc::new(ScriptedFiles::default())));
         let host = Host::builder(crate::control::info()).files(files).build();
-        let mut app = PdfCraftApp::with_host(Arc::new(host), crate::control::services());
+        let mut app = PdfWaraqApp::with_host(Arc::new(host), crate::control::services());
         let watched = switch.clone();
         let switch = AgentSwitch::watch_with(
             true,
@@ -65,20 +65,20 @@ fn window(dir: &Path, folder: &Path, switch: Arc<AtomicBool>) -> Harness<'static
         let mut settings = AgentSettings::default();
         settings.read_root = folder.to_string_lossy().into_owned();
         settings.write_root = folder.to_string_lossy().into_owned();
-        let save = Box::new(|_: &pdfcraft_ui_egui::agents::AgentPrefs| Ok(()));
-        app.with_agents(Agents::new(dir, "PdfCraft test".into(), switch, settings, save, prefix_guards()));
+        let save = Box::new(|_: &pdfwaraq_ui_egui::agents::AgentPrefs| Ok(()));
+        app.with_agents(Agents::new(dir, "PDFWaraq test".into(), switch, settings, save, prefix_guards()));
         app
     })
 }
 
 /// Runs frames until `ready` holds (at most 30 s).
-fn frames_until(h: &mut Harness<'static, PdfCraftApp>, mut ready: impl FnMut() -> bool) -> bool {
+fn frames_until(h: &mut Harness<'static, PdfWaraqApp>, mut ready: impl FnMut() -> bool) -> bool {
     crate::support::step_until(h, |_| ready())
 }
 
 /// One request from an agent's client on another thread, answered while the window runs frames.
 fn agent_call(
-    h: &mut Harness<'static, PdfCraftApp>,
+    h: &mut Harness<'static, PdfWaraqApp>,
     client: &Arc<std::sync::Mutex<ControlClient>>,
     method: &str,
     params: Value,
@@ -105,7 +105,7 @@ fn connect(dir: &Path) -> Arc<std::sync::Mutex<ControlClient>> {
 }
 
 // The launcher's switch on: the window listens and publishes where; off: it stops and the
-// connection file goes, so `pdfcraft-cli mcp` finds no window.
+// connection file goes, so `pdfwaraq-cli mcp` finds no window.
 #[test]
 fn the_switch_starts_and_stops_the_window_for_agents() {
     let base = temp("switch");

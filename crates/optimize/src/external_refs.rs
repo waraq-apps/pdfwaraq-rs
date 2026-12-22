@@ -18,7 +18,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 use crate::OptimizeError;
 
@@ -457,7 +457,7 @@ pub(crate) fn discard(doc: &mut Document, pages: &[ObjRef]) -> Result<(usize, us
 
 #[cfg(test)]
 mod tests {
-    use pdfcraft_cos::{Dict, Document, Object};
+    use pdfwaraq_cos::{Dict, Document, Object};
 
     use super::discard;
 

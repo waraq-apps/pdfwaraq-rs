@@ -1,8 +1,8 @@
-// PLAN: `craft::text::find::FindMatches` needs the facade's `text` feature and craft-text's `find` feature in the app's Cargo.toml (pdf-hub-w1 owns the manifest); every other error here is a `DocView` field (`view`, `placed`, `revisions`, `reports`, `text_queue`, `text`) that pdf-canvas-w8's `DocView` hunk adds
-use craft::host::queue::{Priority, QueueCounts};
-use craft::text::find::FindMatches;
-use craft::ui::primitives::textures::TextureState;
-use pdfcraft_render::{PageRenderer, RenderConfig, RenderedPage};
+// PLAN: `waraq::text::find::FindMatches` needs the facade's `text` feature and waraq-text's `find` feature in the app's Cargo.toml (pdf-hub-w1 owns the manifest); every other error here is a `DocView` field (`view`, `placed`, `revisions`, `reports`, `text_queue`, `text`) that pdf-canvas-w8's `DocView` hunk adds
+use waraq::host::queue::{Priority, QueueCounts};
+use waraq::text::find::FindMatches;
+use waraq::ui::primitives::textures::TextureState;
+use pdfwaraq_render::{PageRenderer, RenderConfig, RenderedPage};
 use std::sync::{Mutex, PoisonError};
 
 use super::{Arc, Color32, DocView, HashSet, PT, PageText, RenderRequest, RequestKind, TextLink};
@@ -129,7 +129,7 @@ impl DocView {
             return;
         }
         if let Some(text) = self.session.texts.get(&page).cloned() {
-            let found: Arc<[TextLink]> = pdfcraft_engine::text_links::find_text_links(&text).into();
+            let found: Arc<[TextLink]> = pdfwaraq_engine::text_links::find_text_links(&text).into();
             self.session.text_links.insert(page, (text, found));
         }
     }
@@ -176,7 +176,7 @@ impl DocView {
     /// demand; reads it on the calling thread with the view's [`InlineTextRenderer`]; and installs it before returning,
     /// so an edit later in the pass drops it like any held layer. The read's wake asks for the next pass while demand
     /// is left. Without it the pages go to the queue's lanes, as many as the pass asks for.
-    pub(super) fn want_text(&mut self, session: &pdfcraft_engine::Session, visible: &[usize], rest: &[usize], run_inline: bool) {
+    pub(super) fn want_text(&mut self, session: &pdfwaraq_engine::Session, visible: &[usize], rest: &[usize], run_inline: bool) {
         self.drain_text_results();
         self.retain_text_layers(visible);
         let Some(doc) = session.get(self.id) else { return };
@@ -198,9 +198,9 @@ impl DocView {
                 let request = RenderRequest { page, kind: RequestKind::Text, scale: 1.0, ..Default::default() };
                 let out = match shared {
                     Some(shared) => shared.render(bytes, config, request),
-                    None => pdfcraft_render::PageRenderer::new(bytes, config).render(request),
+                    None => pdfwaraq_render::PageRenderer::new(bytes, config).render(request),
                 };
-                TextOutcome { cut: out.warnings.contains(&pdfcraft_render::RenderWarning::ContentTruncated), text: out.text, error: out.error }
+                TextOutcome { cut: out.warnings.contains(&pdfwaraq_render::RenderWarning::ContentTruncated), text: out.text, error: out.error }
             });
             // No lane will pick up a second web request. Let fresh visible demand lead next pass.
             if run_inline {
@@ -250,7 +250,7 @@ impl DocView {
 
 /// A rendered raster as texture data. Its words are premultiplied RGBA bytes, exactly
 /// `Color32`s, so the renderer's buffer becomes the image without a copy on the UI thread.
-pub(crate) fn texture_image(size: [usize; 2], pixels: pdfcraft_render::Pixels) -> egui::ColorImage {
+pub(crate) fn texture_image(size: [usize; 2], pixels: pdfwaraq_render::Pixels) -> egui::ColorImage {
     match bytemuck::allocation::try_cast_vec::<u32, Color32>(pixels.into_words()) {
         Ok(px) if px.len() == size[0].saturating_mul(size[1]) => egui::ColorImage::new(size, px),
         Ok(px) => egui::ColorImage::from_rgba_premultiplied(size, bytemuck::cast_slice(&px)),

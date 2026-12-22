@@ -2,7 +2,7 @@
 //! built-in catalogue has no icon for. Names the catalogue serves are drawn by the catalogue, so none of them is
 //! listed here (`register_app_icons` refuses a clashing name and only logs it).
 
-use craft::ui::primitives::{AppIcons, register_app_icons};
+use waraq::ui::primitives::{AppIcons, register_app_icons};
 
 // PLAN: the writer round's file deletion removed every assets/icons/*.svg; the 83 files listed in `ICONS` and
 // circle-check, triangle-alert and circle-x (the source of crates/sign/src/status_layers.rs's path data, entries kept
@@ -108,19 +108,19 @@ const ICONS: &[(&str, &[u8])] = &[
 
 /// The app's set, registered beside the catalogue by [`register`]. Its documents are drawn as drawn: they carry
 /// Lucide's own stroke width.
-pub(crate) static PDFCRAFT: AppIcons = AppIcons::new("pdfcraft", None, ICONS);
+pub(crate) static PDFWARAQ: AppIcons = AppIcons::new("pdfwaraq", None, ICONS);
 
 /// Makes the app's icons known to every icon lookup; runs before the first pass.
 pub(crate) fn register() {
-    register_app_icons(&PDFCRAFT);
+    register_app_icons(&PDFWARAQ);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::behavior::IconId;
-    use craft::ui::primitives::{has_icon, icon_names};
-    use pdfcraft_engine::{catalog, commands, links};
+    use waraq::behavior::IconId;
+    use waraq::ui::primitives::{has_icon, icon_names};
+    use pdfwaraq_engine::{catalog, commands, links};
     use std::borrow::Cow;
 
     /// Every icon string the engine carries: groups, items, commands and links.
@@ -204,7 +204,7 @@ mod tests {
     #[test]
     fn the_app_set_never_shadows_a_catalogue_icon() {
         let catalogue = icon_names();
-        let shadowing: Vec<&str> = PDFCRAFT.icons.iter().map(|(name, _)| *name).filter(|name| catalogue.contains(name)).collect();
+        let shadowing: Vec<&str> = PDFWARAQ.icons.iter().map(|(name, _)| *name).filter(|name| catalogue.contains(name)).collect();
         assert!(shadowing.is_empty(), "the catalogue already has {shadowing:?}");
     }
 }

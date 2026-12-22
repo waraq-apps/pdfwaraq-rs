@@ -3,20 +3,20 @@
 //! Acrobat and other tools often write Chinese, Japanese or Korean text with one of the Adobe
 //! collections (Adobe-Japan1, GB1, CNS1, Korea1) and a font name such as `KozGoPr6N-Medium` or
 //! `MSung-Light` without embedding the font. hayro maps those CIDs to Unicode itself, but it needs
-//! a face to draw them with; without one the text is blank. The craft-fonts Japanese faces come
+//! a face to draw them with; without one the text is blank. The waraq-fonts Japanese faces come
 //! first (see `japanese_fallback` in `raster.rs`); this module is the last resort: one face
 //! already installed on this machine, used for the viewer only (`RenderConfig::system_fonts`, off
 //! for exports, printing and OCR). It is read at runtime and never embedded or shipped
 //! (docs/development.md "Fonts and attribution"), Noto CJK and Source Han are left out on purpose (clean-room.md), and
-//! `PDFCRAFT_SYSTEM_FONTS=0` turns it off, as for the interface font.
+//! `PDFWARAQ_SYSTEM_FONTS=0` turns it off, as for the interface font.
 
 use std::collections::HashMap;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use craft_pdf::interpret::font::{FallbackFontQuery, FontData};
-use craft_pdf::interpret::hayro_cmap::CidFamily;
+use waraq_pdf::interpret::font::{FallbackFontQuery, FontData};
+use waraq_pdf::interpret::hayro_cmap::CidFamily;
 use skrifa::MetadataProvider as _;
 use skrifa::string::StringId;
 
@@ -114,7 +114,7 @@ impl ChineseFamily {
 /// The installed face to draw a CID font of `query`'s collection with, as `(data, face index)`.
 /// `None` when it is turned off, the collection isn't one of the four, or nothing fits.
 pub(crate) fn fallback(query: &FallbackFontQuery) -> Option<(FontData, u32)> {
-    if cfg!(target_arch = "wasm32") || std::env::var_os("PDFCRAFT_SYSTEM_FONTS").is_some_and(|v| v == "0") {
+    if cfg!(target_arch = "wasm32") || std::env::var_os("PDFWARAQ_SYSTEM_FONTS").is_some_and(|v| v == "0") {
         return None;
     }
     let script = Script::of(&query.character_collection.as_ref()?.family)?;
@@ -433,7 +433,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_preserves_installed_chinese_document_families() {
-        use craft_pdf::interpret::hayro_cmap::CharacterCollection;
+        use waraq_pdf::interpret::hayro_cmap::CharacterCollection;
         for (name, expected, file) in [
             ("SimSun", "SimSun", "simsun.ttc"),
             ("SimHei", "SimHei", "simhei.ttf"),

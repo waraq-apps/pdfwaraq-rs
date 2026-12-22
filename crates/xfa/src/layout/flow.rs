@@ -166,7 +166,7 @@ impl Layouter<'_> {
             // Each pass rescans every item still to be placed. A block split across very many
             // content areas, and so across very many pages, would do this once per page, costing
             // time quadratic in its items; the still-unplaced count spends the work budget so a
-            // crafted template stops rather than run for seconds before the page limit catches it.
+            // built template stops rather than run for seconds before the page limit catches it.
             self.measures.set(self.measures.get().saturating_add(rest.len()));
             if self.measures.get() > MAX_MEASURES {
                 return Err(XfaError::TooLarge("a subform is split across too many content areas to lay out".into()));

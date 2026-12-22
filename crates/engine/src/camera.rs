@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use pdfcraft_geom::perspective::{Homography, Point, order_quad};
-use pdfcraft_render::{RenderConfig, RenderRequest};
+use pdfwaraq_geom::perspective::{Homography, Point, order_quad};
+use pdfwaraq_render::{RenderConfig, RenderRequest};
 
 use crate::{DocId, Edit, EditError, ImageResolution, Session};
 
@@ -99,7 +99,7 @@ impl Session {
         let info = doc.info.pages.get(page)?;
         let scale = (DETECT_SIDE / info.width.max(info.height).max(1.0)).clamp(0.05, MAX_SCALE);
         let config = RenderConfig { password: doc.password.as_deref().map(Arc::from), ..Default::default() };
-        let shot = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), config).render(RenderRequest { page, scale, ..Default::default() });
+        let shot = pdfwaraq_render::PageRenderer::new(doc.bytes.clone(), config).render(RenderRequest { page, scale, ..Default::default() });
         if shot.error.is_some() {
             return None;
         }
@@ -150,7 +150,7 @@ impl Session {
         let scale = native.unwrap_or(DEFAULT_SCALE).clamp(1.0, MAX_SCALE).min(cap).max(0.01);
 
         let config = RenderConfig { password: doc.password.as_deref().map(Arc::from), ..Default::default() };
-        let mut r = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), config);
+        let mut r = pdfwaraq_render::PageRenderer::new(doc.bytes.clone(), config);
         let shot = r.render(RenderRequest { page, scale, ..Default::default() });
         if let Some(e) = shot.error {
             return Err(EditError::Invalid(format!("page {} could not be rendered: {e}", page + 1)));
@@ -167,23 +167,23 @@ impl Session {
         let (name, format, img) = match pixels {
             crate::camera_clean::Pixels::Rgb(rgb) => (
                 "camera.jpg",
-                craft_image_codecs::Format::Jpeg,
-                craft_image_codecs::Image::from_u8(out.width, out.height, craft_image_codecs::ChannelLayout::Rgb, rgb),
+                waraq_image_codecs::Format::Jpeg,
+                waraq_image_codecs::Image::from_u8(out.width, out.height, waraq_image_codecs::ChannelLayout::Rgb, rgb),
             ),
             crate::camera_clean::Pixels::Grey(grey) if look == crate::camera_clean::Look::BlackWhite => (
                 "camera.png",
-                craft_image_codecs::Format::Png,
-                craft_image_codecs::Image::from_u8(out.width, out.height, craft_image_codecs::ChannelLayout::Gray, grey),
+                waraq_image_codecs::Format::Png,
+                waraq_image_codecs::Image::from_u8(out.width, out.height, waraq_image_codecs::ChannelLayout::Gray, grey),
             ),
             crate::camera_clean::Pixels::Grey(grey) => (
                 "camera.jpg",
-                craft_image_codecs::Format::Jpeg,
-                craft_image_codecs::Image::from_u8(out.width, out.height, craft_image_codecs::ChannelLayout::Gray, grey),
+                waraq_image_codecs::Format::Jpeg,
+                waraq_image_codecs::Image::from_u8(out.width, out.height, waraq_image_codecs::ChannelLayout::Gray, grey),
             ),
         };
         let img = img.map_err(|e| EditError::Invalid(format!("the straightened page could not be encoded: {e}")))?;
-        let opts = craft_image_codecs::EncodeOptions { jpeg_quality: QUALITY, ..Default::default() };
-        let encoded = craft_image_codecs::encode(&img, format, &opts)
+        let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: QUALITY, ..Default::default() };
+        let encoded = waraq_image_codecs::encode(&img, format, &opts)
             .map_err(|e| EditError::Invalid(format!("the straightened page could not be encoded: {e}")))?;
         // One device pixel per `k` points keeps the page's physical size.
         let dpi = (k * 72.0).clamp(1.0, 1200.0);

@@ -1,5 +1,5 @@
 [package]
-name = "pdfcraft-xfa"
+name = "pdfwaraq-xfa"
 description = "XFA forms: reads a dynamic form's XDP packets and lays its template out as PDF pages and AcroForm fields"
 version.workspace = true
 edition.workspace = true
@@ -11,12 +11,12 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-craft-xfa = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "3d597d241e1480be136940bfa5b5ec39f19d73ee" }
-pdfcraft-cos = { workspace = true }
-pdfcraft-model = { workspace = true }
-pdfcraft-fonts = { workspace = true }
-craft-xml = { workspace = true }
+waraq-xfa = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.21-pdfwaraq" }
+pdfwaraq-cos = { workspace = true }
+pdfwaraq-model = { workspace = true }
+pdfwaraq-fonts = { workspace = true }
+waraq-xml = { workspace = true }
 base64 = "0.23"
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 sha2 = "0.11"
 thiserror = { workspace = true }

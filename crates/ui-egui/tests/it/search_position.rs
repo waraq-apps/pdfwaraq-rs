@@ -5,8 +5,8 @@
 
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
-use pdfcraft_ui_egui::canvas::{Fit, PageDisplay};
+use pdfwaraq_ui_egui::PdfWaraqApp;
+use pdfwaraq_ui_egui::canvas::{Fit, PageDisplay};
 
 /// The word searched for, placed (x, y in PDF user space) on each page.
 const NEEDLE: &str = "needle";
@@ -71,12 +71,12 @@ fn needles() -> usize {
 }
 
 /// The app with the fixture open and a search for the needle that has found every match.
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PdfWaraqApp> {
     harness_dt(1.0 / 4.0)
 }
 
 /// [`harness`] with frames `dt` seconds apart.
-fn harness_dt(dt: f32) -> Harness<'static, PdfCraftApp> {
+fn harness_dt(dt: f32) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_step_dt(dt).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -104,14 +104,14 @@ fn harness_dt(dt: f32) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Zoom the first view to `zoom`, off any fit.
-fn set_zoom(h: &mut Harness<'static, PdfCraftApp>, zoom: f64) {
+fn set_zoom(h: &mut Harness<'static, PdfWaraqApp>, zoom: f64) {
     let v = &mut h.state_mut().views[0].view;
     v.zoom = zoom;
     v.fit = Fit::None;
 }
 
 /// Run frames until rendering has finished and the layout holds still.
-fn settle(h: &mut Harness<'static, PdfCraftApp>) {
+fn settle(h: &mut Harness<'static, PdfWaraqApp>) {
     for _ in 0..200 {
         h.run_steps(2);
         if !h.state().render_pending() {
@@ -123,7 +123,7 @@ fn settle(h: &mut Harness<'static, PdfCraftApp>) {
 
 /// Fail unless the current match is drawn inside the window, and, where the page lets the view
 /// scroll that far, near its middle (#3530 asks for the middle, as Acrobat does).
-fn assert_match_shown(h: &Harness<'static, PdfCraftApp>, what: &str) {
+fn assert_match_shown(h: &Harness<'static, PdfWaraqApp>, what: &str) {
     let v = &h.state().views[0];
     let f = v.find.as_ref().unwrap();
     let i = f.matches.current().unwrap_or_else(|| panic!("{what}: no current match"));
@@ -209,8 +209,8 @@ fn zooming_and_stepping_in_any_order_shows_the_match() {
     for round in 0..80 {
         let same_frame = next(3) == 0;
         match next(4) {
-            0 => h.state_mut().views[0].view.zoom_step(true, &craft::behavior::canvas::ZoomScheme::PHOTOSHOP),
-            1 => h.state_mut().views[0].view.zoom_step(false, &craft::behavior::canvas::ZoomScheme::PHOTOSHOP),
+            0 => h.state_mut().views[0].view.zoom_step(true, &waraq::behavior::canvas::ZoomScheme::PHOTOSHOP),
+            1 => h.state_mut().views[0].view.zoom_step(false, &waraq::behavior::canvas::ZoomScheme::PHOTOSHOP),
             2 => {
                 let z = [0.2, 0.75, 1.5, 6.0, 10.0][next(5) as usize];
                 set_zoom(&mut h, z);
@@ -381,8 +381,8 @@ fn a_scroll_by_hand_after_a_step_lets_the_match_go() {
 fn the_find_bars_arrows_step_through_the_matches() {
     use egui_kittest::kittest::Queryable as _;
     let mut h = harness();
-    let current = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].find.as_ref().unwrap().matches.current();
-    let click = |h: &mut Harness<'static, PdfCraftApp>, label: &str| {
+    let current = |h: &Harness<'static, PdfWaraqApp>| h.state().views[0].find.as_ref().unwrap().matches.current();
+    let click = |h: &mut Harness<'static, PdfWaraqApp>, label: &str| {
         let p = h.query_all_by_label(label).next().unwrap_or_else(|| panic!("the {label} arrow")).rect().center();
         h.hover_at(p);
         h.run_steps(1);
@@ -427,7 +427,7 @@ fn a_find_arrow_steps_its_own_pane() {
     settle(&mut h);
     h.state_mut().active = Some(0);
     h.run_steps(2);
-    let current = |h: &Harness<'static, PdfCraftApp>, i: usize| h.state().views[i].find.as_ref().unwrap().matches.current();
+    let current = |h: &Harness<'static, PdfWaraqApp>, i: usize| h.state().views[i].find.as_ref().unwrap().matches.current();
     let (first, second) = (current(&h, 0), current(&h, 1));
     // The second pane is the right-hand one: its arrow is the rightmost "Find Next".
     let p = h.query_all_by_label("Find Next").map(|n| n.rect().center()).max_by(|a, b| a.x.total_cmp(&b.x)).expect("two find bars");
@@ -466,7 +466,7 @@ fn a_find_arrow_steps_the_shown_tab_not_a_hidden_one() {
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     settle(&mut h);
-    let current = |h: &Harness<'static, PdfCraftApp>, i: usize| h.state().views[i].find.as_ref().unwrap().matches.current();
+    let current = |h: &Harness<'static, PdfWaraqApp>, i: usize| h.state().views[i].find.as_ref().unwrap().matches.current();
     let (before_hidden, before_shown) = (current(&h, hidden), current(&h, shown));
     let p = h.get_by_label("Find Next").rect().center();
     h.hover_at(p);

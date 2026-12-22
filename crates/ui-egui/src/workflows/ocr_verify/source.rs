@@ -4,29 +4,29 @@
 //! corrected words outlined. The context menu re-reads a region or the page, and accepts or
 //! rejects the page.
 
-use craft::behavior::kurbo::{Point, Size};
-use craft::behavior::{CancelReason, CanvasView, PixelSize};
-use craft::theme::variant::{Emphasis, Tone};
-use craft::theme::{TypeRole, Variant};
-use craft::ui::canvas::{
+use waraq::behavior::kurbo::{Point, Size};
+use waraq::behavior::{CancelReason, CanvasView, PixelSize};
+use waraq::theme::variant::{Emphasis, Tone};
+use waraq::theme::{TypeRole, Variant};
+use waraq::ui::canvas::{
     AppPaint, Canvas, CanvasTool, RasterDisplay, ToolAction, ToolContext, ToolHost, ToolPath, ToolPointer, ViewTarget, tool_pass,
 };
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Badge, Divider, Shade, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::textures::{
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Badge, Divider, Shade, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::textures::{
     Priority, StateLook, TextureState, TextureStoreOptions, ThumbPaint, ThumbRequest, ThumbnailOptions, Thumbnails, texture_side,
 };
-use craft::ui::primitives::{Draw, PaintShape, StrokeWidth};
-use craft::ui::runtime::memory::Remember as _;
+use waraq::ui::primitives::{Draw, PaintShape, StrokeWidth};
+use waraq::ui::runtime::memory::Remember as _;
 use egui::{Pos2, Rect, Ui};
-use pdfcraft_engine::DocId;
-use pdfcraft_engine::ocr::{ConfidenceBand, band_for};
+use pdfwaraq_engine::DocId;
+use pdfwaraq_engine::ocr::{ConfidenceBand, band_for};
 
 use super::Phase;
 use super::screen::Intents;
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::canvas::pictures::DocPages;
 
 /// Where the pane publishes, each pass, the longer side of the page as it is drawn. The zoom crop
@@ -49,7 +49,7 @@ fn thumbnails(ctx: &egui::Context) -> Thumbnails<usize> {
 
 /// The picture of `page` of `doc` as the store holds it, asked at `side` points on its longer
 /// side: ready, loading or failed.
-pub(super) fn page_state(app: &PdfCraftApp, ctx: &egui::Context, doc: DocId, page: usize, side: f32) -> TextureState {
+pub(super) fn page_state(app: &PdfWaraqApp, ctx: &egui::Context, doc: DocId, page: usize, side: f32) -> TextureState {
     let source = DocPages::new(&app.session, doc);
     let request = ThumbRequest::for_cell(side, ctx.pixels_per_point());
     thumbnails(ctx).state(ctx, &source, &page, &request, Priority::VISIBLE)
@@ -68,7 +68,7 @@ struct WordShape {
 }
 
 /// The words of `page` as shapes, through the page's rotation into view space.
-fn word_shapes(app: &PdfCraftApp, info: &pdfcraft_render::PageInfo, page: usize) -> Vec<WordShape> {
+fn word_shapes(app: &PdfWaraqApp, info: &pdfwaraq_render::PageInfo, page: usize) -> Vec<WordShape> {
     let v = &app.ocr_verify;
     let Some(pg) = v.page(page) else { return Vec::new() };
     let to_view = |p: [f64; 2]| {
@@ -253,7 +253,7 @@ impl CanvasTool for RegionTool {
 }
 
 /// The source pane: the page picture, the word boxes and the region over it, and the context menu.
-pub(super) fn show(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
+pub(super) fn show(app: &mut PdfWaraqApp, ui: &mut Ui, n: &mut Intents) {
     let (page, review, rereading, has_region) = {
         let v = &app.ocr_verify;
         (v.current, v.phase == Phase::ReviewReady, v.reread.is_some(), v.region.is_some())

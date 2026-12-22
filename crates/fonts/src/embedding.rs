@@ -1,16 +1,16 @@
 //! Unicode embedding of an explicitly supplied, embeddable TrueType face. Font files are
-//! document inputs or the optional craft-fonts build input, never system-interface fallbacks.
+//! document inputs or the optional waraq-fonts build input, never system-interface fallbacks.
 
 use std::collections::HashMap;
 
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 use skrifa::{
     FontRef, MetadataProvider,
     instance::{LocationRef, Size},
     raw::TableProvider,
 };
 
-use craft_pdf::fonts::wire::{
+use waraq_pdf::fonts::wire::{
     CidMapping, FontDescriptorSpec, build_cid_encoding_cmap, build_cid_font_dict, build_font_descriptor, build_to_unicode_cmap,
     build_type0_font_dict, font_program_stream,
 };
@@ -23,7 +23,7 @@ pub fn face_key(name: &str) -> String {
 /// Full, approved faces of the source family. This never silently selects another family.
 pub fn matching_faces(name: &str) -> Vec<&'static crate::EmbeddedFace> {
     let key = face_key(name);
-    crate::CRAFT_FONTS.iter().filter(|f| face_key(f.family) == key || face_key(&f.name()) == key).collect()
+    crate::WARAQ_FONTS.iter().filter(|f| face_key(f.family) == key || face_key(&f.name()) == key).collect()
 }
 
 /// Whether a complete font program can show every non-newline character.
@@ -328,7 +328,7 @@ fn same_resource(doc: &Document, fonts: &Dict, name: &str, programs: &mut Progra
 mod tests {
     use super::*;
     use crate::pdf::Metrics;
-    use pdfcraft_cos::Stream;
+    use pdfwaraq_cos::Stream;
 
     /// Offset of a table in an sfnt, from its table directory.
     fn table(bytes: &[u8], tag: &[u8; 4]) -> usize {

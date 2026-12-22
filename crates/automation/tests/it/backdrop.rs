@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use pdfcraft_automation::{Automation, Content};
+use pdfwaraq_automation::{Automation, Content};
 use serde_json::{Value, json};
 
 /// Two 200 × 100 pt pages saying "Hi": page 1 on a white fill of its own (as browsers write),
@@ -45,7 +45,7 @@ fn workdir() -> PathBuf {
 
 /// A folder of its own per test: the tests of this binary run at the same time.
 fn named_workdir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-automation-backdrop-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-automation-backdrop-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("a.pdf"), fixture()).unwrap();
@@ -66,7 +66,7 @@ fn ok(a: &mut Automation, tool: &str, args: Value) -> Value {
 fn blank_spot(a: &mut Automation, doc: u64, page: u64) -> [u8; 3] {
     let rendered = a.call("page_render", &json!({ "doc": doc, "page": page, "dpi": 72 })).unwrap();
     let Content::Png { data, width, .. } = &rendered[0] else { panic!("expected a PNG") };
-    let rgba = craft_image_codecs::decode(data).unwrap().to_rgba8();
+    let rgba = waraq_image_codecs::decode(data).unwrap().to_rgba8();
     let at = (10 * *width as usize + 180) * 4;
     [rgba[at], rgba[at + 1], rgba[at + 2]]
 }
@@ -154,10 +154,10 @@ fn secret_pdf(tag: Option<&str>) -> Vec<u8> {
 
 /// Every stream of a saved file, decoded, joined: what anyone reading the file can recover.
 fn every_stream(path: &std::path::Path) -> String {
-    let doc = pdfcraft_cos::Document::open(std::sync::Arc::new(std::fs::read(path).unwrap())).unwrap();
+    let doc = pdfwaraq_cos::Document::open(std::sync::Arc::new(std::fs::read(path).unwrap())).unwrap();
     doc.scan_objects()
         .filter_map(|(_, o)| match &*o {
-            pdfcraft_cos::Object::Stream(s) => Some(String::from_utf8_lossy(&s.decoded().unwrap_or_default()).into_owned()),
+            pdfwaraq_cos::Object::Stream(s) => Some(String::from_utf8_lossy(&s.decoded().unwrap_or_default()).into_owned()),
             _ => None,
         })
         .collect::<Vec<_>>()

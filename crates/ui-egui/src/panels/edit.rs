@@ -1,19 +1,19 @@
-use craft::behavior::{IconId, Selection};
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{
+use waraq::behavior::{IconId, Selection};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, Gap, Outcome as _, Pad, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
     Trigger, clicked,
 };
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{ListRow, RowInk, ThumbAspect};
-use craft::ui::menu::Menu;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{HeaderAction, HeaderStrength, Panel, Section};
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid, TileGroup};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{ListRow, RowInk, ThumbAspect};
+use waraq::ui::menu::Menu;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{HeaderAction, HeaderStrength, Panel, Section};
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid, TileGroup};
 
-use super::{Availability, PdfCraftApp, ToolGroup, ToolItem, catalog};
+use super::{Availability, PdfWaraqApp, ToolGroup, ToolItem, catalog};
 
 /// The page operations Edit shows as a row of icon buttons, as Acrobat's Edit panel does.
 const EDIT_PAGE_BUTTONS: [&str; 4] = ["page.rotate", "page.insert", "page.delete", "page.extract"];
@@ -29,7 +29,7 @@ const EDIT_OTHER_TOOLS: [&str; 3] = ["combine", "redact", "form"];
 /// Add content with the rarer items under More; and Other options, the neighbouring tools.
 /// Edit text & images itself is on the floating toolbar, and on from the moment Edit opens.
 /// Every item comes from the catalogue, so its label, icon and availability have one source.
-pub(super) fn edit_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) {
+pub(super) fn edit_panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui, g: &'static ToolGroup) {
     let items = || g.sections.iter().flat_map(|s| s.items.iter());
     let item = |command: &str| items().find(|i| i.command == command);
     let mut run = None;
@@ -88,7 +88,7 @@ pub(super) fn edit_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static T
             }
             if content.len() > EDIT_CONTENT_SHOWN {
                 let label = if app.edit_more { tl!("Less") } else { tl!("More") };
-                if clicked(craft::ui::buttons::Link::new(label.to_string()).show(ui).response()) {
+                if clicked(waraq::ui::buttons::Link::new(label.to_string()).show(ui).response()) {
                     app.edit_more = !app.edit_more;
                 }
             }
@@ -112,20 +112,20 @@ pub(super) fn edit_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static T
 
 /// A tool entry with further commands (Add / Update / Remove): pressing the row `opener` opens a
 /// menu (a click or the activation key), and each command is enabled by its own needs. Returns the command chosen.
-pub(super) fn actions_menu(app: &PdfCraftApp, ui: &mut egui::Ui, opener: &egui::Response, item: &ToolItem) -> Option<&'static str> {
+pub(super) fn actions_menu(app: &PdfWaraqApp, ui: &mut egui::Ui, opener: &egui::Response, item: &ToolItem) -> Option<&'static str> {
     let entries: Vec<Entry<usize>> = item
         .actions
         .iter()
         .enumerate()
         .filter_map(|(n, id)| {
-            let spec = pdfcraft_engine::commands::command(id)?;
+            let spec = pdfwaraq_engine::commands::command(id)?;
             // Add stays usable with no document open: it asks for a file first.
             let enabled = (n == 0 && app.active.is_none()) || app.command_enabled(spec);
             Some(Entry::new(n, Label::from(crate::i18n::menu_label(spec.id, spec.label))).enabled(enabled))
         })
         .collect();
     let picked = Menu::new(tl!(item.label).to_string()).opened_by(opener, Trigger::Click).pick(ui, &entries).picked?;
-    item.actions.get(picked).and_then(|id| pdfcraft_engine::commands::command(id)).map(|spec| spec.id)
+    item.actions.get(picked).and_then(|id| pdfwaraq_engine::commands::command(id)).map(|spec| spec.id)
 }
 
 /// One row of the Edit panel: a monochrome icon and the label, as Acrobat draws them. A planned
@@ -148,7 +148,7 @@ fn tool_row(ui: &mut egui::Ui, icon: &'static str, label: &str, availability: Av
 /// The stamps a [`TileGrid`] lists: one tile per kind, in the order of their groups.
 struct Stamps(usize);
 
-impl craft::behavior::DisplayOrder<usize> for Stamps {
+impl waraq::behavior::DisplayOrder<usize> for Stamps {
     fn len(&self) -> usize {
         self.0
     }
@@ -162,17 +162,17 @@ impl craft::behavior::DisplayOrder<usize> for Stamps {
     }
 }
 
-impl craft::behavior::ItemSource<usize> for Stamps {
+impl waraq::behavior::ItemSource<usize> for Stamps {
     /// Every stamp is a wide strip, as production draws them: six parts wide to one high.
-    fn size_hint(&self, _at: usize) -> craft::behavior::SizeHint {
-        craft::behavior::SizeHint::Aspect(6.0)
+    fn size_hint(&self, _at: usize) -> waraq::behavior::SizeHint {
+        waraq::behavior::SizeHint::Aspect(6.0)
     }
 }
 
 /// Add a stamp: Dynamic, Sign Here and Standard Business stamps; click one, then click on the
 /// page to place it.
-pub(super) fn stamp_palette(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
-    use pdfcraft_engine::{StampGroup, StampKind};
+pub(super) fn stamp_palette(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
+    use pdfwaraq_engine::{StampGroup, StampKind};
     // The dock's group header already names the tool and closes it; a second title here showed "Add a stamp" twice.
     let shown = Panel::new(tl!("Add a stamp").to_string()).show(ui, |ui, _| {
         Stack::new().scroll(Scroll::vertical()).show(ui, |ui, _| {
@@ -199,7 +199,7 @@ pub(super) fn stamp_palette(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 .natural_height(true)
                 .justified()
                 // Pictures this high keep every strip, the last of a group included, at one size across the panel.
-                .zoom(craft::ui::tile_grid::GridZoom::Fixed(0.22))
+                .zoom(waraq::ui::tile_grid::GridZoom::Fixed(0.22))
                 .caption(CaptionPlace::None)
                 .select(SelectMode::Single)
                 .selection(Bind::bound(&mut selection))
@@ -231,17 +231,17 @@ pub(super) fn stamp_palette(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 /// A stamp's chip: its colour as a tinted frame (Sign Here as a pentagon pointing left, with the label
 /// in white), the label, and the Dynamic stamps' second line.
 fn paint_chip(
-    cx: &craft::ui::primitives::ContentPainterCx<'_>,
+    cx: &waraq::ui::primitives::ContentPainterCx<'_>,
     chip: egui::Rect,
-    group: pdfcraft_engine::StampGroup,
+    group: pdfwaraq_engine::StampGroup,
     label: &str,
     by: &str,
     col: egui::Color32,
 ) {
-    use craft::ui::primitives::{PaintShape, StrokeWidth};
-    use craft::ui::style::DataColor;
+    use waraq::ui::primitives::{PaintShape, StrokeWidth};
+    use waraq::ui::style::DataColor;
     use egui::vec2;
-    use pdfcraft_engine::StampGroup;
+    use pdfwaraq_engine::StampGroup;
     // Sizes follow the chip's height, so the chip scales with its tile.
     let height = chip.height();
     let line = cx.stroke_width(StrokeWidth::Thin);
@@ -267,10 +267,10 @@ fn paint_chip(
 }
 
 /// `text` in the proportional face, centred on `at`, in a colour from the stamp's data.
-fn centred_text(cx: &craft::ui::primitives::ContentPainterCx<'_>, at: egui::Pos2, text: &str, size: f32, color: egui::Color32) {
-    use craft::ui::fonts::FontRef;
-    use craft::ui::primitives::{DocRun, DocText};
-    use craft::ui::style::DataColor;
+fn centred_text(cx: &waraq::ui::primitives::ContentPainterCx<'_>, at: egui::Pos2, text: &str, size: f32, color: egui::Color32) {
+    use waraq::ui::fonts::FontRef;
+    use waraq::ui::primitives::{DocRun, DocText};
+    use waraq::ui::style::DataColor;
     let runs = [DocRun::new(text, FontRef::proportional(), size, DataColor::new(color))];
     let layout = cx.layout(&DocText::new(&runs));
     let pos = at - layout.galley.size() / 2.0;
@@ -279,9 +279,9 @@ fn centred_text(cx: &craft::ui::primitives::ContentPainterCx<'_>, at: egui::Pos2
 
 /// Edit a PDF ▸ Format text: for the selected added text (one undoable change), or the style
 /// new text gets.
-fn format_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+fn format_section(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     use crate::format_text_ui::{Target, panel};
-    let page_fonts = |app: &PdfCraftApp, view: usize, page: usize, include_choice_only: bool| -> Vec<(String, String)> {
+    let page_fonts = |app: &PdfWaraqApp, view: usize, page: usize, include_choice_only: bool| -> Vec<(String, String)> {
         app.views
             .get(view)
             .and_then(|v| app.session.get(v.id))
@@ -318,14 +318,14 @@ fn format_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         let (page, index) = app.views.get(i)?.session.content.selected?;
         let doc = app.session.get(id)?;
         match &doc.added().iter().filter(|a| a.page == page).nth(index)?.content {
-            pdfcraft_engine::AddedContent::Image(img) => Some((page, index, img.clone())),
+            pdfwaraq_engine::AddedContent::Image(img) => Some((page, index, img.clone())),
             _ => None,
         }
     });
     if let Some((page, index, img)) = image {
         match crate::content_ui::image_panel(ui, &img) {
             Some(crate::content_ui::ImageAction::Update(content)) => {
-                app.apply_edit(ui.ctx(), pdfcraft_engine::Edit::UpdateContent { page, index, content });
+                app.apply_edit(ui.ctx(), pdfwaraq_engine::Edit::UpdateContent { page, index, content });
             }
             Some(crate::content_ui::ImageAction::Replace) => app.replace_image_dialog(page, index),
             None => {}
@@ -337,7 +337,7 @@ fn format_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         let doc = app.session.get(id)?;
         let a = doc.added().iter().filter(|a| a.page == page).nth(index)?;
         match &a.content {
-            pdfcraft_engine::AddedContent::Text(text) => Some((i, page, index, text.clone())),
+            pdfwaraq_engine::AddedContent::Text(text) => Some((i, page, index, text.clone())),
             _ => None,
         }
     });
@@ -363,12 +363,12 @@ fn format_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Format text changed while added text is being typed in view `index`: the box takes the new
     /// style at once and stays open. Text already on the page is updated with what has been typed,
     /// as one undoable change; new text waits until it is finished. Text typed after this styling
     /// starts from it too.
-    pub(crate) fn restyle_draft(&mut self, ctx: &egui::Context, index: usize, mut style: pdfcraft_engine::AddedText) {
+    pub(crate) fn restyle_draft(&mut self, ctx: &egui::Context, index: usize, mut style: pdfwaraq_engine::AddedText) {
         // A gray or CMYK ink the colour no longer shows goes now (#6440): kept, the draft would
         // differ from the item the page reads back without it, and a later pick of the ink's
         // look would bring it back.
@@ -377,29 +377,29 @@ impl PdfCraftApp {
         let Some(d) = view.session.content.draft.as_mut() else { return };
         let committed = d.style.clone();
         // `text` and `rect` stay what the page has; the rest is the new style.
-        d.style = pdfcraft_engine::AddedText { text: committed.text.clone(), rect: committed.rect, ..style };
+        d.style = pdfwaraq_engine::AddedText { text: committed.text.clone(), rect: committed.rect, ..style };
         d.focus = true;
         self.text_font_page = d.style.font_resource.as_ref().map(|_| (view.id, d.page));
-        self.text_style = pdfcraft_engine::AddedText { text: String::new(), rect: [0.0; 4], aligns: Vec::new(), ..d.style.clone() };
+        self.text_style = pdfwaraq_engine::AddedText { text: String::new(), rect: [0.0; 4], aligns: Vec::new(), ..d.style.clone() };
         let (page, item, raw_text, rect, next_style) = (d.page, d.index, d.text.clone(), d.rect, d.style.clone());
         // Text the selected font can't draw stays in the box, unwritten, until it is corrected (#125).
         let blocked = view.session.content.blocked().is_some();
         let text = raw_text.trim_end().to_string();
         let Some(item) = item.filter(|_| !text.trim().is_empty() && !blocked) else { return };
-        let aligns = pdfcraft_engine::paragraph_align::remap(&raw_text, &text, &next_style.aligns);
+        let aligns = pdfwaraq_engine::paragraph_align::remap(&raw_text, &text, &next_style.aligns);
         // Typing the page doesn't have yet goes in first, in the style the item has, as its own step, so Undo takes
         // back the restyle alone (#9549). Its rows keep the alignments from before the restyle, carried over to the
         // typed text. A font the restyle brings may be what the typed characters need: then both go in as one step.
-        let typing = (text != committed.text && next_style.font_resource == committed.font_resource).then(|| pdfcraft_engine::AddedText {
+        let typing = (text != committed.text && next_style.font_resource == committed.font_resource).then(|| pdfwaraq_engine::AddedText {
             text: text.clone(),
             rect,
-            aligns: pdfcraft_engine::paragraph_align::remap(&raw_text, &text, &committed.aligns),
+            aligns: pdfwaraq_engine::paragraph_align::remap(&raw_text, &text, &committed.aligns),
             ..committed.clone()
         });
         let typed = typing.is_some();
         let before = match typing {
             Some(typing) => {
-                let edit = pdfcraft_engine::Edit::UpdateContent { page, index: item, content: pdfcraft_engine::AddedContent::Text(typing.clone()) };
+                let edit = pdfwaraq_engine::Edit::UpdateContent { page, index: item, content: pdfwaraq_engine::AddedContent::Text(typing.clone()) };
                 if !self.apply_edit(ctx, edit) {
                     return;
                 }
@@ -407,19 +407,19 @@ impl PdfCraftApp {
             }
             None => committed,
         };
-        let updated = pdfcraft_engine::AddedText { text, rect, aligns, ..next_style };
+        let updated = pdfwaraq_engine::AddedText { text, rect, aligns, ..next_style };
         // A restyle that changes nothing (the colour the text had) adds no step, after the typing either.
         let written = if updated == before {
             typed.then_some(before)
         } else {
-            let edit = pdfcraft_engine::Edit::UpdateContent { page, index: item, content: pdfcraft_engine::AddedContent::Text(updated.clone()) };
+            let edit = pdfwaraq_engine::Edit::UpdateContent { page, index: item, content: pdfwaraq_engine::AddedContent::Text(updated.clone()) };
             self.apply_edit(ctx, edit).then_some(updated)
         };
         if let Some(now) = written
             && let Some(d) = self.views.get_mut(index).and_then(|v| v.session.content.draft.as_mut())
         {
             // What the page has now. The aligns stay those of the text in the box.
-            d.style = pdfcraft_engine::AddedText { aligns: std::mem::take(&mut d.style.aligns), ..now };
+            d.style = pdfwaraq_engine::AddedText { aligns: std::mem::take(&mut d.style.aligns), ..now };
             // The page has the box's text: its typing history restarts from it, even when the
             // restyle left the text as it was, so a Redo can't put undone typing back.
             let now = crate::edit_text_ui::Typed::of(d.text.clone(), d.selection, d.style.aligns.clone());
@@ -432,7 +432,7 @@ impl PdfCraftApp {
         // Typing the page doesn't have yet goes in first, as its own step, so Undo takes back the format alone (#9549).
         let typed = match ed.typing_style() {
             Some(style) => {
-                let typing = pdfcraft_engine::Edit::EditTextBlock { page: ed.page, block: ed.block, text: ed.text.clone(), style };
+                let typing = pdfwaraq_engine::Edit::EditTextBlock { page: ed.page, block: ed.block, text: ed.text.clone(), style };
                 if !self.apply_edit(ctx, typing) {
                     self.views[index].session.line_editor = Some(ed);
                     return;
@@ -459,8 +459,8 @@ impl PdfCraftApp {
         };
         let style = ed.style();
         // A format that changed nothing (the colour the text had) adds no step after the typing.
-        let unchanged = typed && style == pdfcraft_engine::BlockStyle::default();
-        let edit = pdfcraft_engine::Edit::EditTextBlock { page: ed.page, block: ed.block, text: ed.text.clone(), style };
+        let unchanged = typed && style == pdfwaraq_engine::BlockStyle::default();
+        let edit = pdfwaraq_engine::Edit::EditTextBlock { page: ed.page, block: ed.block, text: ed.text.clone(), style };
         if unchanged || self.apply_edit(ctx, edit) {
             ed.applied();
             if let Some(doc) = self.session.get(self.views[index].id)

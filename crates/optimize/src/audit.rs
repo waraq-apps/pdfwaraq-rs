@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, MAX_DECODED, ObjRef, Object, XrefEntry};
+use pdfwaraq_cos::{Dict, Document, MAX_DECODED, ObjRef, Object, XrefEntry};
 
 /// The categories, in Acrobat's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -84,7 +84,7 @@ pub struct SpaceUse {
 }
 
 /// How deep form XObjects nested in each other's resources are sorted by kind. Deeper forms
-/// (and what they use) are still counted, as X Object Forms; the limit keeps a crafted chain
+/// (and what they use) are still counted, as X Object Forms; the limit keeps a built chain
 /// of nested forms from overflowing the stack.
 const MAX_FORM_DEPTH: usize = 64;
 
@@ -206,7 +206,7 @@ fn annotation_category(doc: &Document, annot: &Object) -> SpaceCategory {
 fn serialized_len(doc: &Document, num: u32) -> Option<u64> {
     let obj = doc.try_get(num).ok()?;
     let mut out = Vec::new();
-    pdfcraft_cos::serialize(&obj, &mut out);
+    pdfwaraq_cos::serialize(&obj, &mut out);
     Some(out.len() as u64)
 }
 
@@ -231,9 +231,9 @@ fn object_stream(doc: &Document, num: u32) -> Option<u32> {
 pub fn audit_space(doc: &Document, file_len: u64) -> Vec<SpaceUse> {
     let mut a = Audit { doc, owner: HashMap::new(), walked: HashSet::new() };
     let cat = doc.root().and_then(|r| doc.get(r).as_dict().cloned()).unwrap_or_default();
-    let pages = pdfcraft_model::pages(doc);
+    let pages = pdfwaraq_model::pages(doc);
     // Order matters: the most specific owners first. Resources by kind before anything that
-    // uses them: a content stream's dictionary may point at what it draws (PdfCraft's /PCAdded
+    // uses them: a content stream's dictionary may point at what it draws (PDFWaraq's /PCAdded
     // records an added image), and form fields and comments draw with fonts and images too.
     for p in &pages {
         a.resources_of(p.dict.get(b"Resources"), 0);
@@ -349,7 +349,7 @@ pub fn audit_space(doc: &Document, file_len: u64) -> Vec<SpaceUse> {
 mod tests {
     use std::sync::Arc;
 
-    use pdfcraft_cos::{Dict, Document, ObjRef, Object, PdfString, SaveOptions, Stream, write_full};
+    use pdfwaraq_cos::{Dict, Document, ObjRef, Object, PdfString, SaveOptions, Stream, write_full};
 
     use super::*;
 

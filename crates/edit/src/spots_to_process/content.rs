@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::Arc;
 
-use pdfcraft_content::{Op, Parsed, Pieces, parse, serialize_ops};
-use pdfcraft_cos::{Dict, ObjRef, Object, Stream};
+use pdfwaraq_content::{Op, Parsed, Pieces, parse, serialize_ops};
+use pdfwaraq_cos::{Dict, ObjRef, Object, Stream};
 
 use super::reach::{Reach, gs_font, is_type3, smask_group};
 use super::units::{Unit, settle};
@@ -62,7 +62,7 @@ struct Overprint {
 }
 
 impl Overprint {
-    fn read(doc: &pdfcraft_cos::Document, d: &Dict) -> Self {
+    fn read(doc: &pdfwaraq_cos::Document, d: &Dict) -> Self {
         let flag = |k: &[u8]| match d.get(k).map(|o| doc.resolve(o)).as_deref() {
             Some(Object::Bool(b)) => Some(*b),
             _ => None,
@@ -165,12 +165,12 @@ pub(super) fn rewrite_pages(spaces: &mut Spaces<'_>, work: &mut Work<'_>, report
     r.marks
 }
 
-pub(super) fn dict_at(doc: &pdfcraft_cos::Document, o: Option<&Object>) -> Dict {
+pub(super) fn dict_at(doc: &pdfwaraq_cos::Document, o: Option<&Object>) -> Dict {
     o.map(|o| doc.resolve(o)).and_then(|o| o.as_dict().cloned()).unwrap_or_default()
 }
 
 /// Every appearance stream of a page's annotations: `/N`, `/R` and `/D`, and their states.
-fn appearances(doc: &pdfcraft_cos::Document, page: &Dict) -> Vec<ObjRef> {
+fn appearances(doc: &pdfwaraq_cos::Document, page: &Dict) -> Vec<ObjRef> {
     let annots = page.get(b"Annots").map(|a| doc.resolve(a)).and_then(|a| a.as_array().cloned()).unwrap_or_default();
     let mut out = Vec::new();
     for a in annots {
@@ -188,7 +188,7 @@ fn appearances(doc: &pdfcraft_cos::Document, page: &Dict) -> Vec<ObjRef> {
 }
 
 /// The entry `name` of resource category `kind`.
-fn resource(doc: &pdfcraft_cos::Document, resources: &Dict, kind: &[u8], name: &[u8]) -> Option<Object> {
+fn resource(doc: &pdfwaraq_cos::Document, resources: &Dict, kind: &[u8], name: &[u8]) -> Option<Object> {
     match resources.get(kind)? {
         Object::Dict(d) => d.get(name).cloned(),
         o => doc.resolve(o).as_dict().and_then(|d| d.get(name).cloned()),
@@ -196,7 +196,7 @@ fn resource(doc: &pdfcraft_cos::Document, resources: &Dict, kind: &[u8], name: &
 }
 
 /// A stream's content, decoded; `None` when it is not a stream or can't be read.
-fn decoded(doc: &pdfcraft_cos::Document, at: ObjRef) -> Option<(Dict, Vec<u8>)> {
+fn decoded(doc: &pdfwaraq_cos::Document, at: ObjRef) -> Option<(Dict, Vec<u8>)> {
     match &*doc.get(at) {
         Object::Stream(s) => s.decoded().ok().map(|d| (s.dict.clone(), d)),
         _ => None,
@@ -657,7 +657,7 @@ impl Rewriter<'_, '_> {
 }
 
 /// Whether `key` of an image dictionary is `true`: the image is a stencil mask.
-fn stencil(doc: &pdfcraft_cos::Document, d: &Dict, key: &[u8]) -> bool {
+fn stencil(doc: &pdfwaraq_cos::Document, d: &Dict, key: &[u8]) -> bool {
     matches!(d.get(key).map(|o| doc.resolve(o)).as_deref(), Some(Object::Bool(true)))
 }
 

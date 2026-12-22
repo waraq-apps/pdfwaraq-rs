@@ -6,27 +6,27 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
-use craft::host::Wake;
-use craft::host::queue::{Cancel, JobQueue, Priority, QueueOptions};
-use craft::theme::variant::Tone;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Spinner, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::TypeRole;
+use waraq::host::Wake;
+use waraq::host::queue::{Cancel, JobQueue, Priority, QueueOptions};
+use waraq::theme::variant::Tone;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Spinner, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::TypeRole;
 use egui::Ui;
-use pdfcraft_engine::{
+use pdfwaraq_engine::{
     DocId,
     export::ExportSource,
     word_count::{self, Options, Report},
 };
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// What the dialog counted for: a change in any part starts a new count.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -174,7 +174,7 @@ impl StackDialog for WordCountDialog {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Word count on the options the last one left, with its own one-lane queue on the host's jobs.
     pub(crate) fn open_word_count(&mut self) {
         // PLAN: assumed `self.wake: Wake` (pdf-hub-w1, `AppServices::wake`)
@@ -211,32 +211,32 @@ impl PdfCraftApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::host::ManualJobs;
+    use waraq::host::ManualJobs;
     use egui_kittest::{Harness, kittest::Queryable};
 
     /// An app whose background jobs wait on `jobs` until the test runs them.
-    fn app_on(jobs: Arc<ManualJobs>) -> PdfCraftApp {
-        let info = craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
-        let host = craft::host::Host::builder(info).jobs(jobs).build();
-        let (intake, _) = craft::platform::open::FileIntake::new(Wake::none());
-        let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
-        let watch = craft::platform::watch::FileWatch::new(Wake::none());
+    fn app_on(jobs: Arc<ManualJobs>) -> PdfWaraqApp {
+        let info = waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
+        let host = waraq::host::Host::builder(info).jobs(jobs).build();
+        let (intake, _) = waraq::platform::open::FileIntake::new(Wake::none());
+        let clipboard = waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
+        let watch = waraq::platform::watch::FileWatch::new(Wake::none());
         let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, watch);
-        PdfCraftApp::with_host(Arc::new(host), services)
+        PdfWaraqApp::with_host(Arc::new(host), services)
     }
 
     /// The figure in the Words row of the open dialog: the value its readout field reports.
-    fn words_shown(h: &Harness<'_, PdfCraftApp>) -> String {
+    fn words_shown(h: &Harness<'_, PdfWaraqApp>) -> String {
         h.get_by_role_and_label(egui::accesskit::Role::Group, "Words").value().expect("the Words row reports a figure")
     }
 
     #[test]
     fn word_count_dialog_counts_changes_pages_and_closes() {
         let jobs = Arc::new(ManualJobs::new());
-        let bytes = pdfcraft_engine::Session::new().create_from_text("Words", "Hello world\u{c}Another three words").unwrap();
+        let bytes = pdfwaraq_engine::Session::new().create_from_text("Words", "Hello world\u{c}Another three words").unwrap();
         let build_jobs = jobs.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = app_on(build_jobs);
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
@@ -246,7 +246,7 @@ mod tests {
             }
         });
         // One frame submits the count, the job runs, the next frames take its result.
-        let settle = |h: &mut Harness<'_, PdfCraftApp>| {
+        let settle = |h: &mut Harness<'_, PdfWaraqApp>| {
             h.run_steps(1);
             jobs.run_all();
             h.run_steps(2);
@@ -266,7 +266,7 @@ mod tests {
         settle(&mut h);
         assert_eq!(words_shown(&h), "2");
         let ctx_h = h.ctx.clone();
-        h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::DeletePages { pages: vec![0] });
+        h.state_mut().apply_edit(&ctx_h, pdfwaraq_engine::Edit::DeletePages { pages: vec![0] });
         settle(&mut h);
         assert_eq!(words_shown(&h), "3");
         h.query_all_by_role_and_label(egui::accesskit::Role::Button, "Close").last().expect("the dialog's Close").click();

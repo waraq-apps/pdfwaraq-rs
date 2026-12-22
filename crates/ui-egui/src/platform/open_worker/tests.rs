@@ -9,17 +9,17 @@
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
-use craft::automation::{ControlChannel, ControlRequest};
-use craft::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles, Wake};
-use craft::platform::clipboard::{Clipboard, SystemClipboard};
-use craft::platform::open::{FileIntake, IntakeSender};
-use craft::platform::watch::FileWatch;
+use waraq::automation::{ControlChannel, ControlRequest};
+use waraq::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles, Wake};
+use waraq::platform::clipboard::{Clipboard, SystemClipboard};
+use waraq::platform::open::{FileIntake, IntakeSender};
+use waraq::platform::watch::FileWatch;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
 use crate::canvas::PageDisplay;
-use crate::{AppServices, PdfCraftApp};
+use crate::{AppServices, PdfWaraqApp};
 
 fn fixture(pages: usize) -> Vec<u8> {
     let mut objects = vec!["<< /Type /Catalog /Pages 2 0 R >>".to_string()];
@@ -47,10 +47,10 @@ fn fixture(pages: usize) -> Vec<u8> {
 }
 
 fn encrypted_fixture() -> Vec<u8> {
-    let mut session = pdfcraft_engine::Session::new();
+    let mut session = pdfwaraq_engine::Session::new();
     let id = session.open("secret.pdf", None, Arc::new(fixture(2)), None).expect("open the synthetic PDF");
     session
-        .apply(id, pdfcraft_engine::Edit::Protect(pdfcraft_engine::Protection { open_password: Some("tool-password".into()), ..Default::default() }))
+        .apply(id, pdfwaraq_engine::Edit::Protect(pdfwaraq_engine::Protection { open_password: Some("tool-password".into()), ..Default::default() }))
         .expect("encrypt the synthetic PDF");
     session.save_bytes(id).expect("write the encrypted synthetic PDF").as_ref().clone()
 }
@@ -60,7 +60,7 @@ struct TempFile(std::path::PathBuf);
 
 impl TempFile {
     fn new(case: &str, extension: &str, bytes: &[u8]) -> Self {
-        let path = std::env::temp_dir().join(format!("pdfcraft-open-tool-{}-{case}.{extension}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("pdfwaraq-open-tool-{}-{case}.{extension}", std::process::id()));
         std::fs::write(&path, bytes).expect("write the synthetic input");
         Self(path)
     }
@@ -82,7 +82,7 @@ impl Drop for TempFile {
 
 /// The app in a window, with its held jobs and picks, the OS intake and the control channel.
 struct Rig {
-    h: Harness<'static, PdfCraftApp>,
+    h: Harness<'static, PdfWaraqApp>,
     jobs: Arc<ManualJobs>,
     files: Arc<ScriptedFiles>,
     intake: IntakeSender,
@@ -99,16 +99,16 @@ impl Rig {
         let parts = Mutex::new(Some((rx, intake)));
         let (host_jobs, host_files) = (jobs.clone(), files.clone());
         let mut h = Harness::builder().with_size(egui::vec2(1000.0, 700.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
                 let (rx, intake) = parts.lock().expect("setup slot").take().expect("built once");
-                let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" })
+                let host = Host::builder(AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" })
                     .jobs(host_jobs.clone())
                     .files(host_files.clone())
                     .build();
                 let clipboard = Clipboard::new(SystemClipboard::new());
                 let services = AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
-                let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+                let mut app = PdfWaraqApp::with_host(Arc::new(host), services);
                 app.set_option(&cc.egui_ctx, "language", "en").expect("language preference");
                 app.attach_control(ControlChannel::new(rx), None);
                 app.open_bytes(&egui::Context::default(), "existing.pdf", None, fixture(3)).expect("existing document");
@@ -615,7 +615,7 @@ fn launch_layout_failed_or_cancelled_opens_do_not_target_existing_documents() {
     let restored = rig.layout_of("existing.pdf").expect("the restored tab");
     rig.h.state_mut().set_launch_layout("two-up").expect("a layout");
     // A read that fails.
-    let missing = std::env::temp_dir().join(format!("pdfcraft-missing-{}.pdf", std::process::id()));
+    let missing = std::env::temp_dir().join(format!("pdfwaraq-missing-{}.pdf", std::process::id()));
     rig.h.state_mut().open_path_with_display(&missing.to_string_lossy(), PageDisplay::Single, false);
     rig.release();
     assert_eq!(rig.layout_of("existing.pdf"), Some(restored));
@@ -704,7 +704,7 @@ fn file_open_converts_an_office_document_on_the_worker() {
     if let Some(view) = app.views.first() {
         let doc = app.session.get(view.id).expect("the converted document");
         // Named after the Word file: `<stem>.docx` opens as `<stem>.pdf`.
-        assert_eq!(doc.name, format!("pdfcraft-open-tool-{}-office.pdf", std::process::id()));
+        assert_eq!(doc.name, format!("pdfwaraq-open-tool-{}-office.pdf", std::process::id()));
         assert!(doc.path.is_none(), "the converted PDF is new and unsaved, not the .docx on disk");
     } else {
         assert!(rig.notice_says("LibreOffice, which isn't installed"), "the failure names the missing dependency");
@@ -712,7 +712,7 @@ fn file_open_converts_an_office_document_on_the_worker() {
 }
 
 fn synthetic_docx() -> Vec<u8> {
-    let mut writer = craft::zip::Writer::new();
+    let mut writer = waraq::zip::Writer::new();
     {
         // The package relationship tells the importer which part is the main document.
         for (name, body) in [
@@ -729,7 +729,7 @@ fn synthetic_docx() -> Vec<u8> {
                 "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>Synthetic</w:t></w:r></w:p></w:body></w:document>",
             ),
         ] {
-            writer.add(name, body.as_bytes(), craft::zip::Compression::Deflated).expect("add zip entry");
+            writer.add(name, body.as_bytes(), waraq::zip::Compression::Deflated).expect("add zip entry");
         }
     }
     writer.finish().expect("finish zip")
@@ -738,7 +738,7 @@ fn synthetic_docx() -> Vec<u8> {
 #[test]
 #[allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 fn a_relative_link_is_parked_for_consent_without_being_read() {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-open-relative-consent-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-open-relative-consent-{}", std::process::id()));
     let up_two = dir.parent().and_then(std::path::Path::parent).expect("the temp folder is at least two levels deep");
     // A rooted spec without a drive lands on the source's own root: `/` on Unix, its drive on Windows.
     let root = dir.ancestors().last().expect("an absolute temp folder has a root");
@@ -749,10 +749,10 @@ fn a_relative_link_is_parked_for_consent_without_being_read() {
     ];
     for (spec, resolved) in cases {
         let ctx = egui::Context::default();
-        let mut app = PdfCraftApp::new(&ctx);
+        let mut app = PdfWaraqApp::new(&ctx);
         app.open_bytes(&ctx, "source.pdf", Some(dir.join("source.pdf").to_string_lossy().into_owned()), fixture(1)).expect("source document");
         let source = app.views[0].id;
-        app.open_remote_link(source, spec.into(), pdfcraft_render::RemoteDestination::Default);
+        app.open_remote_link(source, spec.into(), pdfwaraq_render::RemoteDestination::Default);
         // `schedule_open` queues on this same call, so a read at click time would already show here.
         assert!(app.pending_opens.is_empty(), "{spec}: nothing is read before the user answers");
         assert!(app.posted_notices.is_empty(), "{spec}: the spec is not refused before the prompt");
@@ -766,13 +766,13 @@ fn a_relative_link_is_parked_for_consent_without_being_read() {
 #[test]
 #[allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 fn a_drive_relative_link_is_never_opened_without_consent() {
-    let dir = std::env::temp_dir().join(format!("pdfcraft-open-drive-relative-consent-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-open-drive-relative-consent-{}", std::process::id()));
     let ctx = egui::Context::default();
-    let mut app = PdfCraftApp::new(&ctx);
+    let mut app = PdfWaraqApp::new(&ctx);
     app.open_bytes(&ctx, "source.pdf", Some(dir.join("source.pdf").to_string_lossy().into_owned()), fixture(1)).expect("source document");
     let source = app.views[0].id;
     let drive = if cfg!(windows) { dir.to_string_lossy().chars().next().expect("a drive letter") } else { 'C' };
-    app.open_remote_link(source, format!("{drive}:x.pdf"), pdfcraft_render::RemoteDestination::Default);
+    app.open_remote_link(source, format!("{drive}:x.pdf"), pdfwaraq_render::RemoteDestination::Default);
     assert!(app.pending_opens.is_empty(), "nothing is read before the user answers");
     #[cfg(windows)]
     assert_eq!(app.pending_remote_link.as_ref().expect("a drive-relative target asks first").path, dir.join("x.pdf"));

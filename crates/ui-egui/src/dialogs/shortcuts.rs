@@ -1,10 +1,10 @@
 //! Help ▸ Keyboard shortcuts: the framework's shortcuts dialog, read-only, over the catalog the keys run on and the
 //! keys the document view handles itself.
 
-use craft::keymap::{CommandDef, Keymap, Platform, Scopes};
-use craft::menu::shortcuts::{DialogState, FixedRow, Options, ShortcutsDialog};
+use waraq::keymap::{CommandDef, Keymap, Platform, Scopes};
+use waraq::menu::shortcuts::{DialogState, FixedRow, Options, ShortcutsDialog};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::commands::{
     ACTUAL_SIZE, COPY, FIND_NEXT, FIND_PREV, FIRST_PAGE, FIT_WIDTH, LAST_PAGE, PAGE_LEVEL, PAGE_NEXT, PAGE_PREV, ROTATE_CCW, ROTATE_CW, SELECT_ALL,
     ZOOM_IN, ZOOM_OUT,
@@ -48,12 +48,12 @@ fn localized(def: &CommandDef) -> CommandDef {
 /// The keys the document view handles itself, which no catalog command binds.
 fn fixed_rows(ctx: &egui::Context) -> Vec<FixedRow> {
     let mac = crate::commands::mac_shortcuts(ctx);
-    let key = |s: pdfcraft_engine::commands::Shortcut| crate::commands::shortcut_text(s, mac);
+    let key = |s: pdfwaraq_engine::commands::Shortcut| crate::commands::shortcut_text(s, mac);
     let pair = |a, b| format!("{} / {}", key(a), key(b));
     // Key names, translated where a catalog has them (not scanned as UI literals).
     let named = |k: &str| tl!(k).to_string();
     let scroll =
-        crate::i18n::fmt(tl!("Zoom in / out (also pinch or {key}-scroll)"), &[("key", pdfcraft_engine::commands::Shortcut::command_name(mac))]);
+        crate::i18n::fmt(tl!("Zoom in / out (also pinch or {key}-scroll)"), &[("key", pdfwaraq_engine::commands::Shortcut::command_name(mac))]);
     let first_last = format!("{} / {}, {}", crate::i18n::key_name("Home"), crate::i18n::key_name("End"), pair(FIRST_PAGE, LAST_PAGE));
     let group = tl!("Document view");
     // PLAN: `.chord(Trigger)` where a catalog binding could clash needs the engine `Shortcut` to `Trigger` conversion (pdf-chrome-w9's catalog)
@@ -79,7 +79,7 @@ fn fixed_rows(ctx: &egui::Context) -> Vec<FixedRow> {
     .collect()
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens the shortcuts window (Help ▸ Keyboard shortcuts, `help.shortcuts`). `ctx` words the fixed rows' keys.
     // PLAN: the sheet gives `open_shortcuts()`; the fixed rows' key names need the context, so callers pass it (pdf-hub-w3, pdf-chrome-w10)
     pub(crate) fn open_shortcuts(&mut self, ctx: &egui::Context) {

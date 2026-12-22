@@ -4,7 +4,7 @@ use crate::support::AppHarness as _;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfwaraq_ui_egui::PdfWaraqApp;
 
 const FIXTURE: &[u8] = b"%PDF-1.7
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -16,7 +16,7 @@ trailer << /Root 1 0 R >>
 const WIDTH: f32 = 1400.0;
 const NO_BOOKMARKS: &str = "This document has no bookmarks.";
 
-fn harness_sized(size: egui::Vec2, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness_sized(size: egui::Vec2, setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, PdfWaraqApp> {
     let mut h = Harness::builder().with_size(size).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -31,26 +31,26 @@ fn harness_sized(size: egui::Vec2, setup: impl FnOnce(&mut PdfCraftApp) + 'stati
     h
 }
 
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, PdfWaraqApp> {
     harness_sized(egui::vec2(WIDTH, 900.0), setup)
 }
 
 /// The rail's Bookmarks button.
-fn rail(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
+fn rail(h: &Harness<'static, PdfWaraqApp>) -> egui::Rect {
     h.get_by_role_and_label(Role::Button, "Bookmarks").rect()
 }
 
-fn side(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
+fn side(h: &Harness<'static, PdfWaraqApp>) -> egui::Rect {
     h.get_by_label(NO_BOOKMARKS).rect()
 }
 
 /// The Tools panel's All tools header button.
-fn tools(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
+fn tools(h: &Harness<'static, PdfWaraqApp>) -> egui::Rect {
     h.get_by_label("Expand all tools").rect()
 }
 
 /// The x of the dock divider next to the side panel, on its page side.
-fn divider_x(h: &Harness<'static, PdfCraftApp>) -> f32 {
+fn divider_x(h: &Harness<'static, PdfWaraqApp>) -> f32 {
     let side_left = side(h).left();
     h.get_all_by_label("Resize panels")
         .map(|n| n.rect().center().x)
@@ -127,10 +127,10 @@ fn the_open_button_on_the_tab_strip_is_in_the_interface_language() {
     if crate::support::skip_without_catalogs("the_open_button_on_the_tab_strip_is_in_the_interface_language") {
         return;
     }
-    let de = pdfcraft_ui_egui::i18n::Lang::from_code("de").unwrap();
+    let de = pdfwaraq_ui_egui::i18n::Lang::from_code("de").unwrap();
     // The button follows the file.open command's translation, not the generic "Open" string: its own `@id` row when
     // German has one, else the translation of its English label "Open…", as the menu item does.
-    let label = pdfcraft_ui_egui::i18n::tr_id(de, "file.open", "Open…");
+    let label = pdfwaraq_ui_egui::i18n::tr_id(de, "file.open", "Open…");
     let expected = label.strip_suffix('…').map_or(label, str::trim_end).to_owned();
     if expected == "Open" {
         eprintln!("skipping: German has no translation for the file.open command");
@@ -144,7 +144,7 @@ fn the_open_button_on_the_tab_strip_is_in_the_interface_language() {
 }
 
 /// Clicks the mode bar's tab for a workspace.
-fn click_mode_tab(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn click_mode_tab(h: &mut Harness<'static, PdfWaraqApp>, label: &str) {
     h.get_all_by_role_and_label(Role::Tab, label).find(|n| n.rect().bottom() < 120.0).expect("a mode tab").click();
     h.run_steps(4);
 }
@@ -209,7 +209,7 @@ fn without_panel(value: &mut serde_json::Value, name: &str) {
 
 #[test]
 fn a_restored_dock_gains_the_properties_panel_and_keeps_its_arrangement() {
-    use pdfcraft_ui_egui::side_panels::PanelId;
+    use pdfwaraq_ui_egui::side_panels::PanelId;
     let mut app = crate::control::new_app();
     let mut saved = serde_json::to_value(&*app.dock).unwrap();
     without_panel(&mut saved, "properties");
@@ -223,7 +223,7 @@ fn a_restored_dock_gains_the_properties_panel_and_keeps_its_arrangement() {
 
 #[test]
 fn a_restored_dock_keeps_its_active_tab_when_it_gains_the_properties_panel() {
-    use pdfcraft_ui_egui::{RightPanel, side_panels::PanelId};
+    use pdfwaraq_ui_egui::{RightPanel, side_panels::PanelId};
     let mut app = crate::control::new_app();
     app.choose_right_panel(Some(RightPanel::Comments));
     assert_eq!(crate::support::right(&app), Some(RightPanel::Comments));
@@ -255,9 +255,9 @@ fn minimize_group_of(value: &mut serde_json::Value, name: &str) {
 
 #[test]
 fn a_restored_minimized_side_group_stays_minimized_when_it_gains_the_properties_panel() {
-    use pdfcraft_ui_egui::side_panels::PanelId;
+    use pdfwaraq_ui_egui::side_panels::PanelId;
     let mut app = crate::control::new_app();
-    app.choose_right_panel(Some(pdfcraft_ui_egui::RightPanel::Comments));
+    app.choose_right_panel(Some(pdfwaraq_ui_egui::RightPanel::Comments));
     let mut saved = serde_json::to_value(&*app.dock).unwrap();
     without_panel(&mut saved, "properties");
     minimize_group_of(&mut saved, "comments");

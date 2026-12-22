@@ -543,11 +543,11 @@ pub(super) fn ligature_letters(text: String) -> String {
     out
 }
 
-/// Whether `PDFCRAFT_TEXT_DEBUG` is set. `draw_glyph` runs once per glyph and `getenv` scans the
+/// Whether `PDFWARAQ_TEXT_DEBUG` is set. `draw_glyph` runs once per glyph and `getenv` scans the
 /// whole environment under a lock, so read it once.
 fn text_debug() -> bool {
     static DEBUG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *DEBUG.get_or_init(|| std::env::var_os("PDFCRAFT_TEXT_DEBUG").is_some())
+    *DEBUG.get_or_init(|| std::env::var_os("PDFWARAQ_TEXT_DEBUG").is_some())
 }
 
 impl<'a> Device<'a> for TextDevice {
@@ -579,8 +579,8 @@ impl<'a> Device<'a> for TextDevice {
         // Inside an `/ActualText` replacement only the glyph's box matters.
         let replaced = self.actual.is_some();
         let text = match glyph.as_unicode() {
-            Some(craft_pdf::interpret::hayro_cmap::BfString::Char(c)) => c.to_string(),
-            Some(craft_pdf::interpret::hayro_cmap::BfString::String(s)) => s,
+            Some(waraq_pdf::interpret::hayro_cmap::BfString::Char(c)) => c.to_string(),
+            Some(waraq_pdf::interpret::hayro_cmap::BfString::String(s)) => s,
             None if replaced => String::new(),
             None => {
                 if text_debug() {
@@ -694,7 +694,7 @@ impl<'a> Device<'a> for TextDevice {
         // A replacement nested in another is already covered by the outer one.
         if self.actual.is_none() && self.excluded_depth.is_none() && text.len() <= self.actual_budget {
             let raw = text.len();
-            let text = pdfcraft_cos::PdfString::literal(text).to_text();
+            let text = pdfwaraq_cos::PdfString::literal(text).to_text();
             // The raw bytes read, or the two copies kept, whichever is more (and never nothing).
             let charge = raw.max(text.len().saturating_mul(2)).max(1);
             if charge > self.actual_budget {

@@ -5,9 +5,9 @@ use super::EditError;
 
 /// Scale `pages`, saying in the repair log which geospatial measures and fill patterns were left
 /// as they were: they no longer match the scaled content.
-pub(super) fn scale_pages(doc: &mut pdfcraft_cos::Document, pages: &[usize], request: crate::ScaleRequest) -> Result<(), EditError> {
+pub(super) fn scale_pages(doc: &mut pdfwaraq_cos::Document, pages: &[usize], request: crate::ScaleRequest) -> Result<(), EditError> {
     let before = measures_read(doc, pages);
-    let report = pdfcraft_organize::scale_pages(doc, pages, request)?;
+    let report = pdfwaraq_organize::scale_pages(doc, pages, request)?;
     let unreadable = before.iter().zip(measures_read(doc, pages)).any(|(was, is)| *was && !is);
     if unreadable || report.measures_unscalable > 0 {
         return Err(unscalable_measure());
@@ -63,9 +63,9 @@ fn unscalable_measure() -> EditError {
 
 /// Refuses, without writing, what [`scale_pages`] refuses for measuring scales: a scale on the
 /// pages that reads now and would not read rescaled, or a factor that can't be rescaled.
-pub(crate) fn check_measures_rescale(doc: &pdfcraft_cos::Document, pages: &[usize], request: &crate::ScaleRequest) -> Result<(), EditError> {
-    let reads = |d: pdfcraft_cos::Dict| pdfcraft_measure::Scale::read(doc, &pdfcraft_cos::Object::Dict(d)).is_ok();
-    let pairs = pdfcraft_organize::rescaled_measures(doc, pages, request)?;
+pub(crate) fn check_measures_rescale(doc: &pdfwaraq_cos::Document, pages: &[usize], request: &crate::ScaleRequest) -> Result<(), EditError> {
+    let reads = |d: pdfwaraq_cos::Dict| pdfwaraq_measure::Scale::read(doc, &pdfwaraq_cos::Object::Dict(d)).is_ok();
+    let pairs = pdfwaraq_organize::rescaled_measures(doc, pages, request)?;
     if pairs.into_iter().any(|(was, is)| is.is_none_or(|is| reads(was) && !reads(is))) {
         return Err(unscalable_measure());
     }
@@ -73,15 +73,15 @@ pub(crate) fn check_measures_rescale(doc: &pdfcraft_cos::Document, pages: &[usiz
 }
 
 /// Whether each `/Measure` on the comments and viewports of `pages` reads as a scale, in order.
-fn measures_read(doc: &pdfcraft_cos::Document, pages: &[usize]) -> Vec<bool> {
-    let all = pdfcraft_model::pages(doc);
+fn measures_read(doc: &pdfwaraq_cos::Document, pages: &[usize]) -> Vec<bool> {
+    let all = pdfwaraq_model::pages(doc);
     let mut out = Vec::new();
     for page in pages.iter().filter_map(|i| all.get(*i)) {
         for key in [&b"Annots"[..], b"VP"] {
             let Some(list) = page.dict.get(key).map(|o| doc.resolve(o)) else { continue };
             for item in list.as_array().into_iter().flatten() {
                 if let Some(m) = doc.resolve(item).as_dict().and_then(|d| d.get(b"Measure")) {
-                    out.push(pdfcraft_measure::Scale::read(doc, m).is_ok());
+                    out.push(pdfwaraq_measure::Scale::read(doc, m).is_ok());
                 }
             }
         }
@@ -92,13 +92,13 @@ fn measures_read(doc: &pdfcraft_cos::Document, pages: &[usize]) -> Vec<bool> {
 /// Strip the added-item markers from the items on the `scaled` pages; how many items that was.
 /// An item stream an unscaled page also draws keeps its markers there: each scaled page drawing it
 /// gets a copy without them.
-fn unmark_scaled_items(doc: &mut pdfcraft_cos::Document, scaled: &std::collections::HashSet<usize>) -> Result<usize, EditError> {
-    let invalid = |e: pdfcraft_cos::CosError| EditError::Edit(pdfcraft_edit::EditError::Invalid(e.to_string()));
-    let list = pdfcraft_edit::list_added(doc);
+fn unmark_scaled_items(doc: &mut pdfwaraq_cos::Document, scaled: &std::collections::HashSet<usize>) -> Result<usize, EditError> {
+    let invalid = |e: pdfwaraq_cos::CosError| EditError::Edit(pdfwaraq_edit::EditError::Invalid(e.to_string()));
+    let list = pdfwaraq_edit::list_added(doc);
     let kept: std::collections::HashSet<_> = list.iter().filter(|a| !scaled.contains(&a.page)).map(|a| a.obj).collect();
     let mut done = std::collections::HashSet::new();
     // Per scaled page, each shared item stream and the unmarked copy it draws instead.
-    let mut repoint: std::collections::BTreeMap<usize, std::collections::HashMap<pdfcraft_cos::ObjRef, pdfcraft_cos::ObjRef>> =
+    let mut repoint: std::collections::BTreeMap<usize, std::collections::HashMap<pdfwaraq_cos::ObjRef, pdfwaraq_cos::ObjRef>> =
         std::collections::BTreeMap::new();
     let mut n = 0usize;
     for a in list.iter().filter(|a| scaled.contains(&a.page)) {
@@ -114,14 +114,14 @@ fn unmark_scaled_items(doc: &mut pdfcraft_cos::Document, scaled: &std::collectio
             .map_err(invalid)?;
             continue;
         }
-        let pdfcraft_cos::Object::Stream(mut copy) = (*doc.get(a.obj)).clone() else { continue };
+        let pdfwaraq_cos::Object::Stream(mut copy) = (*doc.get(a.obj)).clone() else { continue };
         copy.dict.remove(b"PCAdded");
         copy.dict.remove(b"PCMark");
-        let copy = doc.add(pdfcraft_cos::Object::Stream(copy));
+        let copy = doc.add(pdfwaraq_cos::Object::Stream(copy));
         repoint.entry(a.page).or_default().insert(a.obj, copy);
     }
     if !repoint.is_empty() {
-        let pages = pdfcraft_organize::pages(doc)?;
+        let pages = pdfwaraq_organize::pages(doc)?;
         for (page, map) in &repoint {
             let Some(page) = pages.get(*page).map(|p| p.obj) else { continue };
             repoint_contents(doc, page, map).map_err(invalid)?;
@@ -133,11 +133,11 @@ fn unmark_scaled_items(doc: &mut pdfcraft_cos::Document, scaled: &std::collectio
 /// Make `page` draw each stream's replacement in `map` wherever its `/Contents` draws the stream,
 /// leaving any array it shares with other pages as it is.
 fn repoint_contents(
-    doc: &mut pdfcraft_cos::Document,
-    page: pdfcraft_cos::ObjRef,
-    map: &std::collections::HashMap<pdfcraft_cos::ObjRef, pdfcraft_cos::ObjRef>,
-) -> Result<(), pdfcraft_cos::CosError> {
-    use pdfcraft_cos::Object;
+    doc: &mut pdfwaraq_cos::Document,
+    page: pdfwaraq_cos::ObjRef,
+    map: &std::collections::HashMap<pdfwaraq_cos::ObjRef, pdfwaraq_cos::ObjRef>,
+) -> Result<(), pdfwaraq_cos::CosError> {
+    use pdfwaraq_cos::Object;
     let contents = doc.get(page).as_dict().and_then(|d| d.get(b"Contents").cloned());
     let list = match contents {
         Some(Object::Array(items)) => items,

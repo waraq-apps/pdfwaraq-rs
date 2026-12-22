@@ -3,7 +3,7 @@ use super::common::{
     walk_xfdf,
 };
 use super::*;
-use craft_xfdf::grammar::{
+use waraq_xfdf::grammar::{
     AnnotFormat, BorderStyle, CaretSymbol, SUBTYPES, format_flags, format_pairs, pairs, parse_flags, parse_format_attrs, rich_plain,
     rich_text_element, standalone, with_comment_nodes, write_format_attrs,
 };
@@ -15,8 +15,8 @@ use craft_xfdf::grammar::{
 /// references: other tools write comments straight into the page's array, without an object of
 /// their own, and those copy too.
 fn annots_with_replies(doc: &Document, which: &[(usize, usize)]) -> HashSet<(usize, usize)> {
-    let pages = pdfcraft_model::pages(doc);
-    let annots = |p: &pdfcraft_model::Page| -> Vec<Object> {
+    let pages = pdfwaraq_model::pages(doc);
+    let annots = |p: &pdfwaraq_model::Page| -> Vec<Object> {
         p.dict.get(b"Annots").map(|a| doc.resolve(a)).and_then(|a| a.as_array().cloned()).unwrap_or_default()
     };
     /// An annotation's position, its reference (when it has one) and its parent's (`/IRT`).
@@ -54,9 +54,9 @@ fn annots_with_replies(doc: &Document, which: &[(usize, usize)]) -> HashSet<(usi
 
 /// Every comment as an XFDF element (one line per comment, replies included), or only those at
 /// the positions in `only`.
-/// The namespace of PdfCraft's own attributes in XFDF (`pdfcraft:keys`): other readers skip them.
-pub(crate) const PDFCRAFT_NS: &str = "https://github.com/storytold/pdfcraft#xfdf";
-/// At most this much text in a `pdfcraft:keys` attribute is read.
+/// The namespace of PDFWaraq's own attributes in XFDF (`pdfwaraq:keys`): other readers skip them.
+pub(crate) const PDFWARAQ_NS: &str = "https://github.com/waraq-apps/pdfwaraq-rs#xfdf";
+/// At most this much text in a `pdfwaraq:keys` attribute is read.
 const MAX_OWN_KEYS: usize = 64 * 1024;
 
 /// A value that means the same in another document: no reference or stream into this one.
@@ -69,7 +69,7 @@ fn portable(o: &Object, depth: usize) -> bool {
     }
 }
 
-/// The annotation's own PdfCraft keys (`/PC…`: a Fill & Sign item, a turned comment's box and
+/// The annotation's own PDFWaraq keys (`/PC…`: a Fill & Sign item, a turned comment's box and
 /// angle, …) as one PDF dictionary, for a copy that is what the original was. Values that point
 /// into this document stay behind.
 fn own_keys(d: &Dict) -> Option<String> {
@@ -77,7 +77,7 @@ fn own_keys(d: &Dict) -> Option<String> {
     // Each value must also write as text: XML can't hold raw bytes.
     let writes_as_text = |v: &Object| {
         let mut out = Vec::new();
-        pdfcraft_cos::serialize(v, &mut out);
+        pdfwaraq_cos::serialize(v, &mut out);
         std::str::from_utf8(&out).is_ok()
     };
     for (k, v) in d.iter().filter(|(k, v)| k.starts_with(b"PC") && portable(v, 0) && writes_as_text(v)) {
@@ -87,13 +87,13 @@ fn own_keys(d: &Dict) -> Option<String> {
         return None;
     }
     let mut out = Vec::new();
-    pdfcraft_cos::serialize(&Object::Dict(keys), &mut out);
+    pdfwaraq_cos::serialize(&Object::Dict(keys), &mut out);
     String::from_utf8(out).ok()
 }
 
-/// The `pdfcraft:keys` of an XFDF comment back as dictionary entries: PdfCraft's keys only, with
+/// The `pdfwaraq:keys` of an XFDF comment back as dictionary entries: PDFWaraq's keys only, with
 /// values that mean the same here. Anything malformed is skipped.
-fn read_own_keys(node: &craft_xml::El, ns: &[(String, String)], d: &mut Dict) {
+fn read_own_keys(node: &waraq_xml::El, ns: &[(String, String)], d: &mut Dict) {
     let mut keys_text = None;
     for (k, v) in &node.attrs {
         if let Some((prefix, "keys")) = k.split_once(':') {
@@ -102,14 +102,14 @@ fn read_own_keys(node: &craft_xml::El, ns: &[(String, String)], d: &mut Dict) {
                 .find(|(p, _)| *p == prefix)
                 .map(|(_, u)| u)
                 .or_else(|| ns.iter().rfind(|(p, _)| p == prefix).map(|(_, u)| u.as_str()));
-            if uri == Some(PDFCRAFT_NS) {
+            if uri == Some(PDFWARAQ_NS) {
                 keys_text = Some(v.as_str());
                 break;
             }
         }
     }
     let Some(text) = keys_text.filter(|t| t.len() <= MAX_OWN_KEYS) else { return };
-    let Ok(Object::Dict(keys)) = pdfcraft_cos::Lexer::new(text.as_bytes(), 0).object() else { return };
+    let Ok(Object::Dict(keys)) = pdfwaraq_cos::Lexer::new(text.as_bytes(), 0).object() else { return };
     for (k, v) in keys.iter().filter(|(k, v)| k.starts_with(b"PC") && portable(v, 0)) {
         if !d.contains(k) {
             d.set(k.clone(), v.clone());
@@ -182,7 +182,7 @@ fn format_attrs(doc: &Document, d: &Dict, sub: &[u8], attrs: &mut String) {
 
 /// The formatting attributes of an XFDF comment element back as dictionary entries (see
 /// [`format_attrs`]). Values that are not numbers, or out of range, are left out.
-fn read_format(node: &craft_xml::El, d: &mut Dict) {
+fn read_format(node: &waraq_xml::El, d: &mut Dict) {
     let fmt = parse_format_attrs(node);
     if fmt.width.is_some() || fmt.border_style.is_some() || fmt.dashes.is_some() {
         let mut bs = Dict::new();
@@ -243,7 +243,7 @@ fn read_format(node: &craft_xml::El, d: &mut Dict) {
 /// (`/IRT`, ISO 32000-2 §12.5.6.2; a Replace Text pair is such a group), a name new to the
 /// document for this export, so the link survives the round trip. Made-up names are never written
 /// into the PDF.
-fn annotation_names(doc: &Document, pages: &[pdfcraft_model::Page], only: Option<&HashSet<(usize, usize)>>) -> HashMap<ObjRef, String> {
+fn annotation_names(doc: &Document, pages: &[pdfwaraq_model::Page], only: Option<&HashSet<(usize, usize)>>) -> HashMap<ObjRef, String> {
     let mut names: HashMap<ObjRef, String> = HashMap::new();
     let mut unnamed: Vec<(usize, usize, ObjRef)> = Vec::new();
     let mut targets: HashSet<ObjRef> = HashSet::new();
@@ -272,7 +272,7 @@ fn annotation_names(doc: &Document, pages: &[pdfcraft_model::Page], only: Option
     }
     unnamed.retain(|(pi, ai, r)| only.is_some_and(|only| only.contains(&(*pi, *ai))) || targets.contains(r));
     for (pi, ai, r) in unnamed {
-        let mut name = format!("pdfcraft-{pi}-{ai}");
+        let mut name = format!("pdfwaraq-{pi}-{ai}");
         while taken.contains(&name) {
             name.push('x');
         }
@@ -351,9 +351,9 @@ fn xfdf_annot_children(doc: &Document, out: &mut String, d: &Dict, pi: usize, ap
     }
 }
 
-/// `own`: write each comment's PdfCraft keys too (see [`own_keys`]), for a copy and paste.
+/// `own`: write each comment's PDFWaraq keys too (see [`own_keys`]), for a copy and paste.
 fn xfdf_annots(doc: &Document, out: &mut String, only: Option<&HashSet<(usize, usize)>>, own: bool) {
-    let pages = pdfcraft_model::pages(doc);
+    let pages = pdfwaraq_model::pages(doc);
     // NM of every annotation, for inreplyto. A selected or replied-to annotation without one
     // (other tools leave /NM out) gets a name for this export, so its replies still find it.
     let names = annotation_names(doc, &pages, only);
@@ -440,12 +440,12 @@ fn xfdf_annots(doc: &Document, out: &mut String, only: Option<&HashSet<(usize, u
                 let _ = write!(attrs, " inreplyto=\"{}\"", esc(irt));
             }
             if own && let Some(keys) = own_keys(&d) {
-                let _ = write!(attrs, " pdfcraft:keys=\"{}\"", esc(&keys));
+                let _ = write!(attrs, " pdfwaraq:keys=\"{}\"", esc(&keys));
             }
             let _ = write!(out, "<{tag}{attrs}>");
             // XFDF 3.0 carries a stamp's appearance, and none for a rect with no area; a copy and
             // paste (`own`) carries every comment's, so the copy looks the same, except a
-            // redaction mark's, which import never reads (PdfCraft draws the mark) and which would
+            // redaction mark's, which import never reads (PDFWaraq draws the mark) and which would
             // only use up the budget the others share.
             let has_area = rect.len() == 4 && rect[0] != rect[2] && rect[1] != rect[3];
             let carried = has_area && sub != b"Redact" && (own || sub == b"Stamp");
@@ -465,7 +465,7 @@ fn xfdf_fields(doc: &Document, out: &mut String) {
         index: std::collections::HashMap<String, usize>,
     }
     let mut root = Node::default();
-    for f in pdfcraft_forms::fields(doc) {
+    for f in pdfwaraq_forms::fields(doc) {
         if matches!(f.kind, FieldKind::PushButton | FieldKind::Signature) {
             continue;
         }
@@ -512,7 +512,7 @@ fn xfdf_fields(doc: &Document, out: &mut String) {
 pub fn export_xfdf_comments(doc: &Document, which: &[(usize, usize)], file: &str) -> String {
     let only = annots_with_replies(doc, which);
     let mut out = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xfdf xmlns=\"http://ns.adobe.com/xfdf/\" xmlns:pdfcraft=\"{PDFCRAFT_NS}\" xml:space=\"preserve\">\n"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xfdf xmlns=\"http://ns.adobe.com/xfdf/\" xmlns:pdfwaraq=\"{PDFWARAQ_NS}\" xml:space=\"preserve\">\n"
     );
     out.push_str("<annots>\n");
     xfdf_annots(doc, &mut out, Some(&only), true);
@@ -574,15 +574,15 @@ pub fn comment_outlines(text: &str) -> Vec<Outline> {
                 }
             }
             "polygon" | "polyline" => {
-                let points = node.child(craft_xml::Local("vertices")).map(|v| pairs(&v.text())).unwrap_or_default();
+                let points = node.child(waraq_xml::Local("vertices")).map(|v| pairs(&v.text())).unwrap_or_default();
                 if points.len() >= 2 {
                     out.push(Outline::Poly { points, closed: tag == "polygon", color });
                 }
             }
             "ink" => {
                 let strokes: Vec<Vec<[f64; 2]>> = node
-                    .child(craft_xml::Local("inklist"))
-                    .map(|list| list.children(craft_xml::Local("gesture")).map(|g| pairs(&g.text())).filter(|s| !s.is_empty()).collect())
+                    .child(waraq_xml::Local("inklist"))
+                    .map(|list| list.children(waraq_xml::Local("gesture")).map(|g| pairs(&g.text())).filter(|s| !s.is_empty()).collect())
                     .unwrap_or_default();
                 if !strokes.is_empty() {
                     out.push(Outline::Ink { strokes, color });
@@ -602,9 +602,9 @@ pub fn comment_outlines(text: &str) -> Vec<Outline> {
             // A Fill & Sign mark: its tick, cross, dot or line, as its appearance draws it.
             "stamp"
                 if let Some(rect) = rect
-                    && let Some(mark) = node.attr("icon").and_then(|i| pdfcraft_annot::FillMark::from_name(i.as_bytes())) =>
+                    && let Some(mark) = node.attr("icon").and_then(|i| pdfwaraq_annot::FillMark::from_name(i.as_bytes())) =>
             {
-                if mark == pdfcraft_annot::FillMark::Dot {
+                if mark == pdfwaraq_annot::FillMark::Dot {
                     let r = (rect[2] - rect[0]).min(rect[3] - rect[1]) * 0.3;
                     let (cx, cy) = ((rect[0] + rect[2]) / 2.0, (rect[1] + rect[3]) / 2.0);
                     out.push(Outline::Rect { rect: [cx - r, cy - r, cx + r, cy + r], round: true, color });
@@ -628,16 +628,16 @@ pub fn comment_outlines(text: &str) -> Vec<Outline> {
                 // is its rect inset by the fringe).
                 if tag == "freetext"
                     && let Some(rect) = rect
-                    && let Some(text) = node.child(craft_xml::Local("contents")).map(|c| c.text().into_owned()).filter(|t| !t.trim().is_empty())
+                    && let Some(text) = node.child(waraq_xml::Local("contents")).map(|c| c.text().into_owned()).filter(|t| !t.trim().is_empty())
                 {
                     let mut da = Dict::new();
-                    if let Some(el) = node.child(craft_xml::Local("defaultappearance")) {
+                    if let Some(el) = node.child(waraq_xml::Local("defaultappearance")) {
                         let s = el.text();
                         if !s.is_empty() {
                             da.set(b"DA".to_vec(), PdfString::literal(s.as_bytes().to_vec()));
                         }
                     }
-                    let (text_color, size) = pdfcraft_annot::appearance::parse_da(&da);
+                    let (text_color, size) = pdfwaraq_annot::appearance::parse_da(&da);
                     let fringe = node.attr("fringe").map(csv).filter(|f| callout.is_some() && f.len() == 4 && f.iter().all(|v| v.is_finite()));
                     let rect = match fringe.as_deref() {
                         Some([l, b, r, t]) => [rect[0] + l, rect[1] + b, rect[2] - r, rect[3] - t],
@@ -826,7 +826,7 @@ pub(crate) fn split_choices(cell: &str, options: &[(String, String)]) -> Vec<Str
 
 /// Set the values of fields named in `values` (full names), counting what took.
 pub(crate) fn apply_values(doc: &mut Document, values: &[(String, Vec<String>)], report: &mut Report) {
-    let all = pdfcraft_forms::fields(doc);
+    let all = pdfwaraq_forms::fields(doc);
     // The first field of a name, as the scan it replaces found it.
     let mut by_name: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     for (i, f) in all.iter().enumerate() {
@@ -856,7 +856,7 @@ pub(crate) fn apply_values(doc: &mut Document, values: &[(String, Vec<String>)],
             // XML, CSV and text hold a multi-select list's values in one cell, joined by ", "
             // (as export_data writes them); split it into the field's options unless the whole
             // cell is one option.
-            FieldKind::List if f.has(pdfcraft_forms::flags::MULTI_SELECT) && vals.len() == 1 && !f.options.iter().any(|(e, _)| *e == first) => {
+            FieldKind::List if f.has(pdfwaraq_forms::flags::MULTI_SELECT) && vals.len() == 1 && !f.options.iter().any(|(e, _)| *e == first) => {
                 FieldValue::Choice(split_choices(&first, &f.options))
             }
             FieldKind::Combo | FieldKind::List => FieldValue::Choice(vals.iter().filter(|v| !v.is_empty()).cloned().collect()),
@@ -865,9 +865,9 @@ pub(crate) fn apply_values(doc: &mut Document, values: &[(String, Vec<String>)],
         // Read-only fields still take imported data, as in Acrobat.
         let ro = f.read_only();
         if ro {
-            let _ = doc.update_dict(f.obj, |d| d.set(b"Ff".to_vec(), Object::Int((f.flags & !pdfcraft_forms::flags::READ_ONLY) as i64)));
+            let _ = doc.update_dict(f.obj, |d| d.set(b"Ff".to_vec(), Object::Int((f.flags & !pdfwaraq_forms::flags::READ_ONLY) as i64)));
         }
-        match pdfcraft_forms::set_value(doc, name, &v) {
+        match pdfwaraq_forms::set_value(doc, name, &v) {
             Ok(()) => report.fields += 1,
             Err(_) => report.rejected.push(name.clone()),
         }
@@ -878,7 +878,7 @@ pub(crate) fn apply_values(doc: &mut Document, values: &[(String, Vec<String>)],
 }
 
 /// A new annotation dictionary from an XFDF element.
-fn annot_from_xml(node: &craft_xml::El, ns: &[(String, String)], subtype: &str, page_ref: ObjRef) -> Option<Dict> {
+fn annot_from_xml(node: &waraq_xml::El, ns: &[(String, String)], subtype: &str, page_ref: ObjRef) -> Option<Dict> {
     let mut d = Dict::new();
     d.set(b"Type".to_vec(), Object::name("Annot"));
     d.set(b"Subtype".to_vec(), Object::name(subtype));
@@ -963,7 +963,7 @@ fn annot_from_xml(node: &craft_xml::El, ns: &[(String, String)], subtype: &str, 
             }
             "inklist" => {
                 let list: Vec<Object> = child
-                    .children(craft_xml::Local("gesture"))
+                    .children(waraq_xml::Local("gesture"))
                     .map(|g| arr(&g.text().split(';').flat_map(|p| csv(p).into_iter()).collect::<Vec<_>>()))
                     .collect();
                 d.set(b"InkList".to_vec(), Object::Array(list));
@@ -979,12 +979,12 @@ fn annot_from_xml(node: &craft_xml::El, ns: &[(String, String)], subtype: &str, 
             _ => {}
         }
     }
-    if let Some(rich) = node.child(craft_xml::Local("contents-richtext")) {
+    if let Some(rich) = node.child(waraq_xml::Local("contents-richtext")) {
         let mut rich_ns: Vec<(String, String)> = ns.to_vec();
         for (p, u) in node.ns_decls().chain(rich.ns_decls()) {
             rich_ns.push((p.to_string(), u.to_string()));
         }
-        read_rich_text(rich, &rich_ns, node.child(craft_xml::Local("contents")).is_some(), &mut d);
+        read_rich_text(rich, &rich_ns, node.child(waraq_xml::Local("contents")).is_some(), &mut d);
     }
     read_own_keys(node, ns, &mut d);
     Some(d)
@@ -993,10 +993,10 @@ fn annot_from_xml(node: &craft_xml::El, ns: &[(String, String)], subtype: &str, 
 /// `<contents-richtext>` back as `/RC` (XFDF 3.0 "The contents and contents-richtext elements in
 /// annotations"): its markup, as written in the file, after an XML declaration. Plain text in it is the comment's text
 /// (`/Contents`) when the element comes alone; beside `<contents>` it is kept as `/RC` (rich text
-/// PdfCraft exported as text because it was not well-formed XML). Markup without `<contents>`
+/// PDFWaraq exported as text because it was not well-formed XML). Markup without `<contents>`
 /// gives `/Contents` its plain text too, so the comment's text shows where rich text is not read.
-fn read_rich_text(rich: &craft_xml::El, ns: &[(String, String)], has_contents: bool, d: &mut Dict) {
-    let elements: Vec<&craft_xml::El> = rich.elements().collect();
+fn read_rich_text(rich: &waraq_xml::El, ns: &[(String, String)], has_contents: bool, d: &mut Dict) {
+    let elements: Vec<&waraq_xml::El> = rich.elements().collect();
     if elements.is_empty() {
         let text = el_text(rich);
         if has_contents {
@@ -1066,7 +1066,7 @@ pub(crate) fn place(doc: &mut Document, page_ref: ObjRef, mut d: Dict) -> Result
         // without usable /QuadPoints removes its /Rect, which the outline is then drawn from.
         d.remove(b"CA");
         d.remove(b"ca");
-        // The outline is PdfCraft's own (an appearance the file carries could hide the mark), and
+        // The outline is PDFWaraq's own (an appearance the file carries could hide the mark), and
         // a redaction has no border effect (ISO 32000-2 Table 195 lists none; §12.5.4 gives
         // /BE to squares, circles, polygons and free text), which the outline could not draw.
         d.remove(b"AP");
@@ -1123,7 +1123,7 @@ pub(crate) fn place(doc: &mut Document, page_ref: ObjRef, mut d: Dict) -> Result
     }
     // An appearance the file carries is how the comment looked where it came from, and is kept
     // (XFDF 3.0 "stamp": it takes precedence over the icon). A redaction mark is always drawn by
-    // PdfCraft, so what it marks for removal is shown.
+    // PDFWaraq, so what it marks for removal is shown.
     let redact = d.name(b"Subtype") == Some(b"Redact".as_slice());
     // A redaction mark with an area removes something when applied.
     let marks = redact && d.contains(b"QuadPoints");
@@ -1176,7 +1176,7 @@ pub(crate) fn place(doc: &mut Document, page_ref: ObjRef, mut d: Dict) -> Result
     };
     // Otherwise our own appearance where we can draw one; others keep none (viewers draw a default).
     if !keep_appearance {
-        let drawn = pdfcraft_annot::set_appearance(doc, r);
+        let drawn = pdfwaraq_annot::set_appearance(doc, r);
         // A redaction mark that removes something but shows nothing is refused: applying it
         // would remove content the reviewer never saw marked.
         if let Err(why) = drawn
@@ -1256,7 +1256,7 @@ pub(crate) fn import_xfdf_with(
         return Err(DataError::UnknownFormat);
     }
     let mut report = Report::default();
-    let pages: Vec<ObjRef> = pdfcraft_model::pages(doc).iter().map(|p| p.obj).collect();
+    let pages: Vec<ObjRef> = pdfwaraq_model::pages(doc).iter().map(|p| p.obj).collect();
     if let Some(p) = target_page
         && p >= pages.len()
     {
@@ -1270,14 +1270,14 @@ pub(crate) fn import_xfdf_with(
     // write, still gives two copies).
     let mut renamed: HashMap<String, String> = HashMap::new();
     let root_ns: Vec<(String, String)> = root.ns_decls().map(|(p, u)| (p.to_string(), u.to_string())).collect();
-    if let (Some(prefix), Some(annots)) = (fresh, root.child(craft_xml::Local("annots"))) {
+    if let (Some(prefix), Some(annots)) = (fresh, root.child(waraq_xml::Local("annots"))) {
         for (n, node) in annots.elements().enumerate() {
             if let Some(nm) = node.attr("name") {
                 renamed.entry(nm.to_string()).or_insert_with(|| format!("{prefix}-{}", n + 1));
             }
         }
     }
-    if let Some(annots) = root.child(craft_xml::Local("annots")) {
+    if let Some(annots) = root.child(waraq_xml::Local("annots")) {
         let mut annot_ns = root_ns;
         annot_ns.extend(annots.ns_decls().map(|(p, u)| (p.to_string(), u.to_string())));
         for (n, node) in annots.elements().enumerate() {
@@ -1287,8 +1287,8 @@ pub(crate) fn import_xfdf_with(
             let Some(page) = target_page.or(own_page).and_then(|p| pages.get(p).copied()) else { continue };
             let Some(mut d) = annot_from_xml(node, &annot_ns, subtype, page) else { continue };
             // The appearance the file carries (XFDF 3.0 "appearance"), when it can be read.
-            // A redaction mark is always drawn by PdfCraft (see `place`): its appearance is not read.
-            if let Some(ap) = node.child(craft_xml::Local("appearance")).filter(|_| *subtype != "Redact") {
+            // A redaction mark is always drawn by PDFWaraq (see `place`): its appearance is not read.
+            if let Some(ap) = node.child(waraq_xml::Local("appearance")).filter(|_| *subtype != "Redact") {
                 let text = el_text(ap);
                 match super::appearance::decode(&text, &mut appearance_budget) {
                     Ok(tree) => {
@@ -1323,7 +1323,7 @@ pub(crate) fn import_xfdf_with(
                 };
             }
             // A pop-up window.
-            if let Some(pop) = node.child(craft_xml::Local("popup"))
+            if let Some(pop) = node.child(waraq_xml::Local("popup"))
                 && let Some(mut rect) = pop.attr("rect").map(csv).filter(|r| r.len() == 4)
             {
                 if let Some([dx, dy]) = offset {
@@ -1346,7 +1346,7 @@ pub(crate) fn import_xfdf_with(
         return Ok(report);
     }
     // Fields.
-    if let Some(fields) = root.child(craft_xml::Local("fields")) {
+    if let Some(fields) = root.child(waraq_xml::Local("fields")) {
         let mut values = Vec::new();
         walk_xfdf(fields, "", &mut values, 0, &mut 0)?;
         apply_values(doc, &values, &mut report);
@@ -1355,7 +1355,7 @@ pub(crate) fn import_xfdf_with(
 }
 
 pub(crate) fn find_by_name(doc: &Document, nm: &str) -> Option<ObjRef> {
-    for p in pdfcraft_model::pages(doc) {
+    for p in pdfwaraq_model::pages(doc) {
         for a in p.dict.get(b"Annots").map(|a| doc.resolve(a)).and_then(|a| a.as_array().cloned()).unwrap_or_default() {
             if let Some(r) = a.as_ref()
                 && doc.get(r).as_dict().and_then(|d| text_of(doc, d, b"NM")).as_deref() == Some(nm)

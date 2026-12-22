@@ -1,22 +1,22 @@
 //! The toolbar: a tool rail in the dock, with a searchable drawer that edits which commands sit on it.
-use craft::behavior::{DockSide, IconId};
-use craft::keymap::CommandRef;
-use craft::theme::Srgba;
-use craft::ui::buttons::IconButton;
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Entry, Props as _, Show, Tracked};
-use craft::ui::docking::{DockGrid, PanelSpec};
-use craft::ui::form::SliderField;
-use craft::ui::pickers::Select;
-use craft::ui::rails::{DrawerGroup, DrawerKind, LastUsed, RailTool, SlotId, ToolRail, ToolSlot, ToolbarDrawer, apply_toolbar_edit};
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::value_drag::SliderScale;
-use pdfcraft_engine::commands::{COMMANDS, command};
-use pdfcraft_engine::{Edit, Rgb};
+use waraq::behavior::{DockSide, IconId};
+use waraq::keymap::CommandRef;
+use waraq::theme::Srgba;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show, Tracked};
+use waraq::ui::docking::{DockGrid, PanelSpec};
+use waraq::ui::form::SliderField;
+use waraq::ui::pickers::Select;
+use waraq::ui::rails::{DrawerGroup, DrawerKind, LastUsed, RailTool, SlotId, ToolRail, ToolSlot, ToolbarDrawer, apply_toolbar_edit};
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::value_drag::SliderScale;
+use pdfwaraq_engine::commands::{COMMANDS, command};
+use pdfwaraq_engine::{Edit, Rgb};
 use serde::{Deserialize, Serialize};
 
 use crate::fill_sign::{FILL_TOOLS, FillTool};
-use crate::{Mode, PdfCraftApp, QuickTool, comments};
+use crate::{Mode, PdfWaraqApp, QuickTool, comments};
 
 /// The tool ids of the tools that are not registry commands; the rail's current tool and its slots are keyed by
 /// command id.
@@ -105,7 +105,7 @@ fn rail_tool(id: &str) -> RailTool<String> {
 }
 
 /// The id of the rail tool the app's current tool stands for; empty when the rail has none for it.
-fn current_tool(app: &PdfCraftApp) -> String {
+fn current_tool(app: &PdfWaraqApp) -> String {
     match app.quick_tool {
         QuickTool::Select => TOOL_SELECT.to_owned(),
         QuickTool::Hand => TOOL_HAND.to_owned(),
@@ -120,7 +120,7 @@ fn current_tool(app: &PdfCraftApp) -> String {
 /// The tool each slot shows while its tools aren't current. The comment groups and Fill & Sign show the app's own last
 /// tool of theirs, which every pick sets (a command, a menu, the control channel), with the toolbar shown or not; the
 /// other slots show the rail's own memory.
-fn last_used(app: &PdfCraftApp) -> LastUsed<String> {
+fn last_used(app: &PdfWaraqApp) -> LastUsed<String> {
     let mut last = app.hotbar.last_used.clone();
     for (g, tool) in app.comment_prefs.group_tool.iter().enumerate() {
         last.set(SLOT_COMMENT + g as SlotId, tool.command().to_owned());
@@ -130,7 +130,7 @@ fn last_used(app: &PdfCraftApp) -> LastUsed<String> {
 }
 
 /// The built-in slots, then one slot for each of `user` commands.
-fn slots_with(app: &PdfCraftApp, user: &[String]) -> Vec<ToolSlot<String>> {
+fn slots_with(app: &PdfWaraqApp, user: &[String]) -> Vec<ToolSlot<String>> {
     let mut slots = vec![
         ToolSlot::new(SLOT_SELECT, vec![rail_tool(TOOL_SELECT)]),
         ToolSlot::new(SLOT_HAND, vec![rail_tool(TOOL_HAND)]),
@@ -153,7 +153,7 @@ fn slots_with(app: &PdfCraftApp, user: &[String]) -> Vec<ToolSlot<String>> {
 }
 
 /// The toolbar's slots: the built-in tools and the user's commands.
-pub(crate) fn slots(app: &PdfCraftApp) -> Vec<ToolSlot<String>> {
+pub(crate) fn slots(app: &PdfWaraqApp) -> Vec<ToolSlot<String>> {
     slots_with(app, &app.hotbar.tools)
 }
 
@@ -188,13 +188,13 @@ pub(crate) fn panel_spec(title: &str, cells: usize) -> PanelSpec {
 }
 
 /// The number of cells the toolbar's rail shows.
-pub(crate) fn rail_cells(app: &PdfCraftApp) -> usize {
+pub(crate) fn rail_cells(app: &PdfWaraqApp) -> usize {
     slots(app).len()
 }
 
 /// The rail's slots and last-used tools as `app` stands, taken out of the app while the rail's footer borrows it
 /// ([`keep_rail_model`] puts them back). Each is written only when it changed, keeping its revision otherwise.
-fn take_rail_model(app: &mut PdfCraftApp) -> (Tracked<Vec<ToolSlot<String>>>, Tracked<LastUsed<String>>) {
+fn take_rail_model(app: &mut PdfWaraqApp) -> (Tracked<Vec<ToolSlot<String>>>, Tracked<LastUsed<String>>) {
     let (now_slots, now_last) = (slots(app), last_used(app));
     let mut kept = (std::mem::take(&mut app.hotbar.rail_slots), std::mem::take(&mut app.hotbar.rail_last_used));
     if *kept.0 != now_slots {
@@ -207,13 +207,13 @@ fn take_rail_model(app: &mut PdfCraftApp) -> (Tracked<Vec<ToolSlot<String>>>, Tr
 }
 
 /// Puts back what [`take_rail_model`] took.
-fn keep_rail_model(app: &mut PdfCraftApp, (slots, last_used): (Tracked<Vec<ToolSlot<String>>>, Tracked<LastUsed<String>>)) {
+fn keep_rail_model(app: &mut PdfWaraqApp, (slots, last_used): (Tracked<Vec<ToolSlot<String>>>, Tracked<LastUsed<String>>)) {
     app.hotbar.rail_slots = slots;
     app.hotbar.rail_last_used = last_used;
 }
 
 /// Measures the toolbar and active tool controls so the dock gives the rail its full height.
-pub(crate) fn measure_rail(app: &mut PdfCraftApp, ui: &egui::Ui, width: f32) -> f32 {
+pub(crate) fn measure_rail(app: &mut PdfWaraqApp, ui: &egui::Ui, width: f32) -> f32 {
     app.hotbar.normalize();
     let model = take_rail_model(app);
     let current = current_tool(app);
@@ -240,16 +240,16 @@ fn from_srgba(color: Srgba) -> Rgb {
 
 /// Opens the colour picker in the main window, the window the rail's footer lives in, and runs `then` with the answer.
 fn open_picker(
-    app: &mut PdfCraftApp,
-    request: craft::ui::runtime::requests::ColorRequest,
-    then: impl FnOnce(&mut PdfCraftApp, &egui::Context, Srgba) + 'static,
+    app: &mut PdfWaraqApp,
+    request: waraq::ui::runtime::requests::ColorRequest,
+    then: impl FnOnce(&mut PdfWaraqApp, &egui::Context, Srgba) + 'static,
 ) {
     app.open_colour_picker(crate::colour_picker::PickerHost::App, request, then);
 }
 
 /// Shows the toolbar's rail in the width `ui` has left, with the active tool's controls under it, and applies what
 /// the user did: a drawer pick runs its command, a drawer edit changes the tool list.
-pub(crate) fn show_rail(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show_rail(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     app.hotbar.normalize();
     let model = take_rail_model(app);
     show_rail_over(app, ui, &model.0, &model.1);
@@ -257,7 +257,7 @@ pub(crate) fn show_rail(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 }
 
 /// [`show_rail`] over the rail's slots `toolbar` and its last-used tools `last_used`.
-fn show_rail_over(app: &mut PdfCraftApp, ui: &mut egui::Ui, toolbar: &Tracked<Vec<ToolSlot<String>>>, last_used: &Tracked<LastUsed<String>>) {
+fn show_rail_over(app: &mut PdfWaraqApp, ui: &mut egui::Ui, toolbar: &Tracked<Vec<ToolSlot<String>>>, last_used: &Tracked<LastUsed<String>>) {
     let current = current_tool(app);
     let editing = app.hotbar.drawer_open;
     let mut rail = ToolRail::new(tl!("Toolbar").to_string(), toolbar, &current, last_used)
@@ -271,7 +271,7 @@ fn show_rail_over(app: &mut PdfCraftApp, ui: &mut egui::Ui, toolbar: &Tracked<Ve
         app.hotbar.last_used = next;
     }
     // A click by the pointer or by keyboard activation.
-    if output.edit_toolbar.as_ref().is_some_and(craft::ui::contract::clicked) {
+    if output.edit_toolbar.as_ref().is_some_and(waraq::ui::contract::clicked) {
         app.hotbar.drawer_open = true;
     }
     if !app.hotbar.drawer_open {
@@ -313,7 +313,7 @@ fn show_rail_over(app: &mut PdfCraftApp, ui: &mut egui::Ui, toolbar: &Tracked<Ve
     }
 }
 
-fn selected_fill_text(app: &PdfCraftApp) -> Option<(usize, usize)> {
+fn selected_fill_text(app: &PdfWaraqApp) -> Option<(usize, usize)> {
     let (index, id) = app.active_ids()?;
     let (page, annotation) = app.views.get(index)?.session.comments.primary()?;
     let doc = app.session.get(id).filter(|doc| doc.allows_annotation())?;
@@ -325,7 +325,7 @@ fn selected_fill_text(app: &PdfCraftApp) -> Option<(usize, usize)> {
 }
 
 /// The controls of the active tool under the rail's slots.
-fn footer_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp) {
+fn footer_controls(ui: &mut egui::Ui, app: &mut PdfWaraqApp) {
     match app.quick_tool {
         QuickTool::Fill(FillTool::Text | FillTool::Date) => fill_text_controls(ui, app),
         QuickTool::AddText => comments::pin_button(ui, &mut app.comment_prefs),
@@ -335,7 +335,7 @@ fn footer_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp) {
 }
 
 /// The colour of new Fill & Sign text, and of the selected text.
-fn set_fill_text_colour(app: &mut PdfCraftApp, ctx: &egui::Context, color: Rgb) {
+fn set_fill_text_colour(app: &mut PdfWaraqApp, ctx: &egui::Context, color: Rgb) {
     app.fill_text_color = color;
     if let Some((page, index)) = selected_fill_text(app) {
         app.apply_edit(ctx, Edit::StyleAnnotation { page, index, color: Some(color), opacity: None, width: None, endings: None });
@@ -344,7 +344,7 @@ fn set_fill_text_colour(app: &mut PdfCraftApp, ctx: &egui::Context, color: Rgb) 
 
 /// Fill & Sign's text controls: its colour, font size and border, for the selected text, or for new text when none
 /// is selected. Each opens a popover from the bar, as the comment tools' controls do.
-fn fill_text_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp) {
+fn fill_text_controls(ui: &mut egui::Ui, app: &mut PdfWaraqApp) {
     let picked = selected_fill_text(app);
     let mut colour = comments::colours::PalettePick::default();
     let current = app.fill_text_color;
@@ -364,7 +364,7 @@ fn fill_text_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp) {
         set_fill_text_colour(app, ui.ctx(), color);
     }
     if let Some(request) = colour.request {
-        open_picker(app, request, move |app: &mut PdfCraftApp, ctx: &egui::Context, picked_colour: Srgba| {
+        open_picker(app, request, move |app: &mut PdfWaraqApp, ctx: &egui::Context, picked_colour: Srgba| {
             set_fill_text_colour(app, ctx, from_srgba(picked_colour));
         });
     }
@@ -412,9 +412,9 @@ fn fill_text_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp) {
 
 /// Fill & Sign's Border controls for typed text: its width, colour and shape, for the selected text (`picked`), or
 /// for new text when none is selected.
-fn fill_text_border_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, picked: Option<(usize, usize)>) {
+fn fill_text_border_controls(ui: &mut egui::Ui, app: &mut PdfWaraqApp, picked: Option<(usize, usize)>) {
     // The selected text's own border (Comment Properties may have changed it since): the controls below show it and
-    // change only it. Without one they set what new text gets until PdfCraft quits; Make Current Properties Default
+    // change only it. Without one they set what new text gets until PDFWaraq quits; Make Current Properties Default
     // on typed text keeps it.
     let selected = picked.and_then(|(page, annotation)| {
         let p = app.active_ids().and_then(|(_, id)| app.session.get(id))?.comment_props(page, annotation)?;
@@ -444,7 +444,7 @@ fn fill_text_border_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, picked: O
         }
         if let Some(request) = pick.request {
             let target = selected.map(|(page, index, _)| (page, index));
-            open_picker(app, request, move |app: &mut PdfCraftApp, ctx: &egui::Context, picked_colour: Srgba| {
+            open_picker(app, request, move |app: &mut PdfWaraqApp, ctx: &egui::Context, picked_colour: Srgba| {
                 let color = from_srgba(picked_colour);
                 match target {
                     Some((page, index)) => {
@@ -456,17 +456,17 @@ fn fill_text_border_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, picked: O
         }
         // Its shape: an oval or a circle goes around the text, which keeps its place.
         let shapes: Vec<Entry<usize>> =
-            pdfcraft_engine::BorderShape::ALL.iter().enumerate().map(|(i, shape)| Entry::new(i, tl!(shape.name()).to_string())).collect();
-        let mut shape_at = pdfcraft_engine::BorderShape::ALL.iter().position(|shape| *shape == was.shape).unwrap_or(0);
+            pdfwaraq_engine::BorderShape::ALL.iter().enumerate().map(|(i, shape)| Entry::new(i, tl!(shape.name()).to_string())).collect();
+        let mut shape_at = pdfwaraq_engine::BorderShape::ALL.iter().position(|shape| *shape == was.shape).unwrap_or(0);
         Select::new(tl!("Border shape").to_string(), Bind::bound(&mut shape_at), &shapes).show(ui);
-        if let Some(shape) = pdfcraft_engine::BorderShape::ALL.get(shape_at) {
+        if let Some(shape) = pdfwaraq_engine::BorderShape::ALL.get(shape_at) {
             border.shape = *shape;
         }
     }
     // No border, no shape: an oval or a circle left without its line would keep its box grown around a shape that
     // isn't drawn.
     if border.width <= 0.0 {
-        border.shape = pdfcraft_engine::BorderShape::Rectangle;
+        border.shape = pdfwaraq_engine::BorderShape::Rectangle;
     }
     match selected {
         Some((page, index, _)) => {
@@ -522,7 +522,7 @@ fn border_colour_control(
 }
 
 /// The controls of the active comment tool: its border colour (text boxes and callouts), and the quick bar's.
-fn comment_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, tool: comments::CommentTool) {
+fn comment_controls(ui: &mut egui::Ui, app: &mut PdfWaraqApp, tool: comments::CommentTool) {
     // Text boxes and callouts: the border's own colour, for new ones and the selected one this tool made (not a
     // locked one). With one selected the well shows its colours (Comment Properties may have changed them), else the
     // tool's.
@@ -554,7 +554,7 @@ fn comment_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, tool: comments::Co
         }
         if let Some(request) = pick.request {
             let target = selected.map(|(page, annotation, _)| (page, annotation));
-            open_picker(app, request, move |app: &mut PdfCraftApp, ctx: &egui::Context, picked_colour: Srgba| {
+            open_picker(app, request, move |app: &mut PdfWaraqApp, ctx: &egui::Context, picked_colour: Srgba| {
                 let color = from_srgba(picked_colour);
                 app.comment_prefs.set_border_color(tool, Some(color));
                 if let Some((page, annotation)) = target {
@@ -566,7 +566,7 @@ fn comment_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, tool: comments::Co
     // The selected comments this tool made take the colour and the fill too (locked ones keep theirs). Only a pass
     // that picked one changes them.
     let pick = comments::quick_bar_controls(ui, tool, &mut app.comment_prefs, &app.recent_colours, selected_fill);
-    let may_comment = |app: &PdfCraftApp| app.active_ids().and_then(|(_, id)| app.session.get(id)).is_some_and(|doc| doc.allows_annotation());
+    let may_comment = |app: &PdfWaraqApp| app.active_ids().and_then(|(_, id)| app.session.get(id)).is_some_and(|doc| doc.allows_annotation());
     if let Some(color) = pick.colour
         && may_comment(app)
     {
@@ -579,7 +579,7 @@ fn comment_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, tool: comments::Co
     }
     // A colour from the picker does what a swatch's does: the colour of new comments and of the selected ones (#10500).
     if let Some(request) = pick.colour_request {
-        open_picker(app, request, move |app: &mut PdfCraftApp, ctx: &egui::Context, picked_colour: Srgba| {
+        open_picker(app, request, move |app: &mut PdfWaraqApp, ctx: &egui::Context, picked_colour: Srgba| {
             let color = from_srgba(picked_colour);
             app.comment_prefs.set_color(tool, color);
             if may_comment(app) {
@@ -589,7 +589,7 @@ fn comment_controls(ui: &mut egui::Ui, app: &mut PdfCraftApp, tool: comments::Co
     }
     // A fill from the picker does what a swatch's does: the fill of new comments and of the selected ones.
     if let Some(request) = pick.fill_request {
-        open_picker(app, request, move |app: &mut PdfCraftApp, ctx: &egui::Context, picked_colour: Srgba| {
+        open_picker(app, request, move |app: &mut PdfWaraqApp, ctx: &egui::Context, picked_colour: Srgba| {
             let fill = Some(from_srgba(picked_colour));
             app.comment_prefs.set_fill(tool, fill);
             if may_comment(app) {
@@ -627,13 +627,13 @@ mod tests {
 
         // The floating bar's options are gone from the control channel.
         let ctx = egui::Context::default();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         for key in ["hotbar-size", "hotbar-side", "hotbar-full-side"] {
             assert!(app.set_option(&ctx, key, "left").is_err(), "{key} is removed");
         }
         app.set_option(&ctx, "hotbar-tools", "comment.freehand_highlight,comment.ink").unwrap();
         let saved = app.settings_snapshot();
-        let mut fresh = PdfCraftApp::for_unit_tests();
+        let mut fresh = PdfWaraqApp::for_unit_tests();
         fresh.apply_settings(&saved);
         assert_eq!(fresh.hotbar.tools, app.hotbar.tools);
     }
@@ -645,7 +645,7 @@ mod tests {
         let (tools, _) = migrate_legacy(&serde_json::json!({ "tools": ["invalid", "comment.ink", "comment.ink"] }));
         assert_eq!(tools, ["comment.ink"]);
 
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.hotbar.set_tools("comment.ink").unwrap();
         assert!(app.set_option(&egui::Context::default(), "hotbar-tools", "does.not.exist").is_err());
         assert_eq!(app.hotbar.tools, ["comment.ink"]);

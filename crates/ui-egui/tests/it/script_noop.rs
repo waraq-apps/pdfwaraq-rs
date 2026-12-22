@@ -7,7 +7,7 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use pdfcraft_render::{PageRenderer, RenderRequest};
+use pdfwaraq_render::{PageRenderer, RenderRequest};
 use std::sync::Arc;
 
 fn hidden_text() -> Vec<u8> {
@@ -96,7 +96,7 @@ fn script_buttons_with_nothing_to_raise_leave_hidden_text_bytes_history_and_save
 }
 
 /// Opens a page drawing `body` with Edit a PDF's text tool on its first paragraph, clicked open.
-fn open_editor(body: &str) -> (Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, pdfcraft_engine::DocId) {
+fn open_editor(body: &str) -> (Harness<'static, pdfwaraq_ui_egui::PdfWaraqApp>, pdfwaraq_engine::DocId) {
     let bytes = page(body);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -125,7 +125,7 @@ fn open_editor(body: &str) -> (Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, 
 }
 
 /// The rise and size of the first run showing `word`.
-fn run_of(h: &Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, id: pdfcraft_engine::DocId, word: &str) -> (f64, f64) {
+fn run_of(h: &Harness<'static, pdfwaraq_ui_egui::PdfWaraqApp>, id: pdfwaraq_engine::DocId, word: &str) -> (f64, f64) {
     let lines = h.state().session.get(id).unwrap().text_lines(0);
     let line = lines.iter().find(|l| l.text.contains(word)).unwrap_or_else(|| panic!("no run shows {word:?}: {lines:?}"));
     (line.rise(), line.size)
@@ -167,7 +167,7 @@ fn a_superscript_another_program_wrote_shows_pressed_and_goes_back_on_the_baseli
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::ArrowLeft);
     h.run_steps(2);
-    let toggled = |h: &Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, label: &str| h.get_by_label(label).accesskit_node().toggled();
+    let toggled = |h: &Harness<'static, pdfwaraq_ui_egui::PdfWaraqApp>, label: &str| h.get_by_label(label).accesskit_node().toggled();
     assert_eq!(toggled(&h, "Superscript"), Some(Toggled::True), "the raised run shows as superscript");
     assert_ne!(toggled(&h, "Subscript"), Some(Toggled::True), "Subscript is not pressed");
     h.get_by_label("Superscript").click();

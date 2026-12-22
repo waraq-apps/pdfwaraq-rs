@@ -1,24 +1,24 @@
-use craft::behavior::{DisplayOrder, IconId, ItemSource, Selection};
-use craft::theme::{
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, Selection};
+use waraq::theme::{
     Variant,
     variant::{Emphasis, Tone},
 };
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Segmented};
-use craft::ui::contract::{
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Segmented};
+use waraq::ui::contract::{
     ActivateOn, Bind, CollectionEvent, Entry, Outcome as _, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
     Sizing, clicked,
 };
-use craft::ui::display::Badge;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{HueTarget, List, ListRow, RowEvent, RowInk, TrailingFace, TrailingPart};
-use craft::ui::notices::Notice;
-use craft::ui::primitives::IconSpec;
-use craft::ui::style::DataColor;
+use waraq::ui::display::Badge;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{HueTarget, List, ListRow, RowEvent, RowInk, TrailingFace, TrailingPart};
+use waraq::ui::notices::Notice;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::style::DataColor;
 use egui::Color32;
 
 use super::edit::{actions_menu, edit_panel, stamp_palette};
-use super::{Availability, LeftPanel, PdfCraftApp, TOOL_GROUPS, ToolGroup, ToolItem, catalog};
+use super::{Availability, LeftPanel, PdfWaraqApp, TOOL_GROUPS, ToolGroup, ToolItem, catalog};
 
 const COLLAPSED_TOOLS: usize = 14;
 
@@ -65,7 +65,7 @@ pub(super) fn caption_row(ui: &mut egui::Ui, text: &str, heading: bool) {
     });
 }
 
-pub fn left_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub fn left_panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     // Organize closed another way (the grid's Close, or a page opened from it) closes the tool too,
     // as its panel's Close does, back to the workspace's own panel.
     if app.left == LeftPanel::Tool("organize") && app.active.and_then(|i| app.views.get(i)).is_some_and(|v| !v.organize) {
@@ -108,14 +108,14 @@ fn visible_tools(expanded: bool) -> &'static [ToolGroup] {
 
 /// The natural sidebar width of all localized rows, including icons, badges, pins and the dock body's two insets.
 pub(super) fn all_tools_width(ui: &egui::Ui, expanded: bool) -> f32 {
-    let env = craft::ui::runtime::env::Env::of(ui);
+    let env = waraq::ui::runtime::env::Env::of(ui);
     let cache = egui::Id::unique(("all-tools-width", crate::i18n::current().code(), expanded));
     if let Some((tokens, width)) = ui.data(|data| data.get_temp::<(std::sync::Arc<_>, f32)>(cache))
         && std::sync::Arc::ptr_eq(&tokens, &env.tokens)
     {
         return width;
     }
-    let rows = visible_tools(expanded).iter().map(|group| tool_row(group, true).measure_in(ui, craft::behavior::Proposal::Ideal).x);
+    let rows = visible_tools(expanded).iter().map(|group| tool_row(group, true).measure_in(ui, waraq::behavior::Proposal::Ideal).x);
     let width = (rows.fold(0.0, f32::max) + 2.0 * env.tokens.space.pad.regular).ceil();
     ui.data_mut(|data| data.insert_temp(cache, (std::sync::Arc::clone(&env.tokens), width)));
     width
@@ -123,12 +123,12 @@ pub(super) fn all_tools_width(ui: &egui::Ui, expanded: bool) -> f32 {
 
 /// The All tools sidebar body: the tool list, the first few tools until View more shows them all. Its Expand and
 /// Close belong to the dock's group header.
-fn all_tools(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+fn all_tools(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     // The natural-height list reveals its focused row through the scroll owner around it.
     Stack::new().fill().scroll(Scroll::vertical()).show(ui, |ui, _| all_tools_body(app, ui));
 }
 
-fn all_tools_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+fn all_tools_body(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let shown = visible_tools(app.all_tools_expanded);
     let pins: Vec<bool> = shown.iter().map(|g| app.is_tool_pinned(g.id)).collect();
     let out = List::<usize>::new(tl!("All tools").to_owned())
@@ -156,7 +156,7 @@ fn all_tools_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         }
     }
     let more = if app.all_tools_expanded { "View less" } else { "View more" };
-    if clicked(craft::ui::buttons::Link::new(tl!(more).to_owned()).show(ui).response()) {
+    if clicked(waraq::ui::buttons::Link::new(tl!(more).to_owned()).show(ui).response()) {
         app.all_tools_expanded = !app.all_tools_expanded;
     }
 }
@@ -190,7 +190,7 @@ pub(super) fn availability_chip(a: Availability) -> Option<String> {
 
 /// The detail view for one tool group, dispatching its commands and tool-specific panels. Its Back and Close belong
 /// to the dock's group header.
-fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) {
+fn tool_detail(app: &mut PdfWaraqApp, ui: &mut egui::Ui, g: &'static ToolGroup) {
     if g.id == "edit" {
         edit_panel(app, ui, g);
         return;
@@ -288,13 +288,13 @@ fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) 
 }
 
 /// Whether the Tools panel shows a tool whose actions sit in a footer pinned under the body: Redact a PDF's.
-pub(crate) fn has_footer(app: &PdfCraftApp) -> bool {
+pub(crate) fn has_footer(app: &PdfWaraqApp) -> bool {
     app.left == LeftPanel::Tool("redact") && !(app.active.is_some() && crate::organize_panel::showing(app))
 }
 
 /// The Tools panel's pinned footer: Redact a PDF's mark count, Clear all and Redact all, in view while the body
 /// scrolls, as production pinned them.
-pub(crate) fn footer(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn footer(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     if !has_footer(app) {
         return;
     }

@@ -2,16 +2,16 @@
 //! marks, the line weight, whether to widen the page to make room, and the pages. The marks are
 //! a removable page mark (Remove printer marks takes them off; adding again replaces them).
 
-use craft::pages::PageRange;
-use craft::pages::ui::{PageRangeChoices, PageRangeOptions};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::dialog::dialog_id;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::Label;
-use pdfcraft_engine::{Edit, PrinterMarks};
+use waraq::pages::PageRange;
+use waraq::pages::ui::{PageRangeChoices, PageRangeOptions};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::Label;
+use pdfwaraq_engine::{Edit, PrinterMarks};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::pageboxes::unit_kind;
 use crate::units::Unit;
 
@@ -144,7 +144,7 @@ fn params(count: usize, current: usize, unit: Unit) -> Vec<Param> {
     rows
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Add Printer Marks over the active document.
     pub(crate) fn open_printer_marks(&mut self, ctx: &egui::Context) {
         let Some((i, id)) = self.active_ids() else { return };

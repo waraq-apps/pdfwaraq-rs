@@ -57,15 +57,15 @@ fn texts(s: &Session, id: DocId, page: usize) -> Vec<String> {
 }
 
 /// The find bar's matches of `q` on page 0, each where it is drawn.
-fn found(text: &pdfcraft_render::PageText, q: &Replace) -> Found {
+fn found(text: &pdfwaraq_render::PageText, q: &Replace) -> Found {
     BTreeMap::from([(0, text.find_opts(&q.find, q.case_sensitive, q.whole_words).iter().map(|m| match_ends(text, m)).collect())])
 }
 
 /// The page text as the find bar reads it (the text layer's glyphs).
-fn page_text(s: &Session, id: DocId, page: usize) -> pdfcraft_render::PageText {
+fn page_text(s: &Session, id: DocId, page: usize) -> pdfwaraq_render::PageText {
     let doc = s.get(id).unwrap();
-    let mut r = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), pdfcraft_render::RenderConfig::default());
-    let out = r.render(pdfcraft_render::RenderRequest { page, kind: pdfcraft_render::RequestKind::Text, scale: 1.0, ..Default::default() });
+    let mut r = pdfwaraq_render::PageRenderer::new(doc.bytes.clone(), pdfwaraq_render::RenderConfig::default());
+    let out = r.render(pdfwaraq_render::RenderRequest { page, kind: pdfwaraq_render::RequestKind::Text, scale: 1.0, ..Default::default() });
     out.text.map(|t| t.as_ref().clone()).unwrap_or_default()
 }
 

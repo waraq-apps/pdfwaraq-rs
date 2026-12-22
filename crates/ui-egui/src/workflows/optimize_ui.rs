@@ -8,27 +8,27 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource};
-use craft::host::queue::{JobQueue, Priority};
-use craft::ui::contract::{Bind, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
-use craft::ui::dialog::{DialogResult, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::ListRow;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamTab, SharedRows};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::table::Table;
-use pdfcraft_engine::optimize::{
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource};
+use waraq::host::queue::{JobQueue, Priority};
+use waraq::ui::contract::{Bind, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
+use waraq::ui::dialog::{DialogResult, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::ListRow;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamTab, SharedRows};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::table::Table;
+use pdfwaraq_engine::optimize::{
     Compatibility, Compression, ImageSettings, MonoCompression, MonoSettings, Preset, QUALITIES, Settings, SpaceCategory, SpaceUse,
 };
-use pdfcraft_engine::optimizer::{OptimizeStage, Optimized};
-use pdfcraft_engine::{CopyOf, DocId, EditError, Hidden, OptimizeReport};
+use pdfwaraq_engine::optimizer::{OptimizeStage, Optimized};
+use pdfwaraq_engine::{CopyOf, DocId, EditError, Hidden, OptimizeReport};
 
 // PLAN: assumed `crate::JobCount` (pdf-print-ocr-w6), `crate::notices::{ProgressKey, ProgressNotice, set_progress, end_progress}` (pdf-chrome-w19),
-// `crate::dialogs::host::{open, open_over}(app, dialog[, parent])` (pdf-hub-w2) and the facade paths above (`craft::ui::patterns::form_dialogs`, `craft::ui::table`,
-// `craft::ui::display::Text::show`, `Table::show_items(..).response`).
+// `crate::dialogs::host::{open, open_over}(app, dialog[, parent])` (pdf-hub-w2) and the facade paths above (`waraq::ui::patterns::form_dialogs`, `waraq::ui::table`,
+// `waraq::ui::display::Text::show`, `Table::show_items(..).response`).
 use super::job_count::JobCount;
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::notices::{self, ProgressKey, ProgressNotice};
 
 /// The dialog's key; its answer is read back by [`pass`].
@@ -443,7 +443,7 @@ fn build_optimizer(fields: &mut DialogFields) -> ParamDialog<'_> {
 }
 
 /// Opens PDF Optimizer over the defaults.
-pub(crate) fn open_optimizer(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn open_optimizer(app: &mut PdfWaraqApp, ctx: &egui::Context) {
     let dialog = HostedParamDialog::new(ctx, OPTIMIZE_KEY, OptimizeDraft::default().to_fields(), build_optimizer);
     crate::dialogs::host::open(app, dialog);
 }
@@ -540,12 +540,12 @@ fn audit_row(rows: Arc<RwLock<Vec<SpaceUse>>>, pending: Arc<AtomicBool>) -> Para
 /// The Space Audit row, for a dialog that shows the audit among other rows (Properties ▸ Space Audit): reads the app's shared
 /// result each pass. It starts no measure, so a dialog may build it every pass; `properties.rs` runs `measure_space_audit`
 /// when Properties ▸ Space Audit opens and again after an edit.
-pub(crate) fn space_audit_param(app: &PdfCraftApp) -> Param {
+pub(crate) fn space_audit_param(app: &PdfWaraqApp) -> Param {
     audit_row(app.space_audit.clone(), app.space_audit_pending.clone())
 }
 
 /// Opens the audit dialog: over the Optimizer when `from_optimizer`, so its values survive, else alone.
-pub(crate) fn open_space_audit(app: &mut PdfCraftApp, ctx: &egui::Context, from_optimizer: bool) {
+pub(crate) fn open_space_audit(app: &mut PdfWaraqApp, ctx: &egui::Context, from_optimizer: bool) {
     app.measure_space_audit();
     let key = if from_optimizer { OPTIMIZER_AUDIT_KEY } else { SPACE_AUDIT_KEY };
     let (rows, pending) = (app.space_audit.clone(), app.space_audit_pending.clone());
@@ -561,7 +561,7 @@ pub(crate) fn open_space_audit(app: &mut PdfCraftApp, ctx: &egui::Context, from_
 
 /// The dialogs' side of a frame: applies the Optimizer's rules to its edits, opens the audit it asks for, runs the optimization it
 /// answers with, and takes in the measure's result.
-pub(crate) fn pass(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn pass(app: &mut PdfWaraqApp, ctx: &egui::Context) {
     let optimizer = dialog_id(OPTIMIZE_KEY);
     let mut audit = false;
     if let Some(dialog) = app.dialogs.get_mut_by_id::<HostedParamDialog>(optimizer) {
@@ -643,7 +643,7 @@ pub struct OptimizeRun {
 pub(crate) type OptimizeJobs = JobQueue<DocId, Result<Optimized, EditError>>;
 
 /// The queue of space audits, keyed by document and edit generation (a newer edit supersedes an older audit).
-pub(crate) type SpaceAuditJobs = JobQueue<(DocId, u64), Vec<pdfcraft_engine::optimize::SpaceUse>>;
+pub(crate) type SpaceAuditJobs = JobQueue<(DocId, u64), Vec<pdfwaraq_engine::optimize::SpaceUse>>;
 
 /// The notice's text for a stage.
 fn stage_label(stage: OptimizeStage) -> String {
@@ -689,7 +689,7 @@ fn summary(r: &OptimizeReport) -> String {
     if parts.is_empty() { String::new() } else { format!("; {}", parts.join(", ")) }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Measure the active document's space use in the background. With no document the audit is empty.
     pub(crate) fn measure_space_audit(&mut self) {
         let Some((_, id)) = self.active_ids() else {
@@ -760,7 +760,7 @@ impl PdfCraftApp {
         let (count, shown) = (progress.clone(), stage.clone());
         self.optimize_jobs.submit(id, Priority::BACKGROUND, move |cancel| {
             #[cfg(not(target_arch = "wasm32"))]
-            pdfcraft_engine::optimize::give_way_to_other_programs();
+            pdfwaraq_engine::optimize::give_way_to_other_programs();
             let going = || !cancel.is_cancelled() && !count.cancelled();
             let (bytes, report) = job.run(|now| {
                 *shown.lock().unwrap_or_else(PoisonError::into_inner) = now;
@@ -849,9 +849,9 @@ mod tests {
     /// Cancelling while a queued optimization is waiting must reach its worker before it saves a copy.
     #[test]
     fn cancelling_a_queued_optimization_stops_the_worker() {
-        let jobs = Arc::new(craft::host::ManualJobs::new());
-        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let jobs = Arc::new(waraq::host::ManualJobs::new());
+        let host = waraq::host::Host::builder(waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).jobs(jobs.clone()).build();
+        let mut app = PdfWaraqApp::for_unit_tests_on(Arc::new(host));
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "notes.txt", None, b"hello".to_vec()).unwrap();
         let (_, id) = app.active_ids().unwrap();
@@ -865,8 +865,8 @@ mod tests {
     /// Runs an optimization of `pdf` to `dest` on `jobs`, pressing Cancel once the job has made and
     /// checked its copy when `cancel` is set, and returns what the app said.
     fn optimize_to(
-        app: &mut PdfCraftApp,
-        jobs: &craft::host::ManualJobs,
+        app: &mut PdfWaraqApp,
+        jobs: &waraq::host::ManualJobs,
         pdf: Vec<u8>,
         kind: OptimizeKind,
         cancel: bool,
@@ -889,7 +889,7 @@ mod tests {
     /// Encrypted with revision 4 and an AESV3 crypt filter (empty user password): it opens, but its
     /// rewrite does not. `pad` zeros on the page make the file larger than the rewrite.
     fn r4_aesv3(pad: usize) -> Vec<u8> {
-        pdfcraft_testkit::Pdf::new()
+        pdfwaraq_testkit::Pdf::new()
             .version("1.6")
             .obj("<< /Type /Catalog /Pages 2 0 R >>")
             .obj("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>")
@@ -911,10 +911,10 @@ mod tests {
     #[test]
     fn an_optimized_copy_is_written_only_when_it_reopens_and_was_not_cancelled() {
         let dir = tempfile::tempdir().unwrap();
-        let jobs = Arc::new(craft::host::ManualJobs::new());
-        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
-        let plain = pdfcraft_testkit::Pdf::new()
+        let jobs = Arc::new(waraq::host::ManualJobs::new());
+        let host = waraq::host::Host::builder(waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).jobs(jobs.clone()).build();
+        let mut app = PdfWaraqApp::for_unit_tests_on(Arc::new(host));
+        let plain = pdfwaraq_testkit::Pdf::new()
             .obj("<< /Type /Catalog /Pages 2 0 R >>")
             .obj("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>")
             .obj(format!("<< /Type /Page /Parent 2 0 R /Pad [{}] >>", "0 ".repeat(20_000)))
@@ -946,15 +946,15 @@ mod tests {
         progress.set(3, 10);
         let stage = Arc::new(Mutex::new(OptimizeStage::Images { done: 3, total: 10 }));
         let (p, s) = (progress.clone(), stage.clone());
-        let jobs = Arc::new(craft::host::ManualJobs::new());
+        let jobs = Arc::new(waraq::host::ManualJobs::new());
         let host_jobs = jobs.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
             {
-                let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" })
+                let host = waraq::host::Host::builder(waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" })
                     .jobs(host_jobs.clone())
                     .build();
-                let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+                let mut app = PdfWaraqApp::for_unit_tests_on(Arc::new(host));
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "notes.txt", None, b"hello".to_vec()).unwrap();
                 let (_, doc) = app.active_ids().unwrap();
@@ -965,7 +965,7 @@ mod tests {
         });
         // 1.5 s (kittest steps a quarter second): the bar has eased in.
         h.run_steps(6);
-        if let Ok(path) = std::env::var("PDFCRAFT_OPTIMIZE_PROGRESS_SHOT") {
+        if let Ok(path) = std::env::var("PDFWARAQ_OPTIMIZE_PROGRESS_SHOT") {
             h.render().unwrap().save(path).unwrap();
         }
         h.get_by_label_contains("Optimizing… image 4 of 10");

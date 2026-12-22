@@ -1,6 +1,6 @@
 [package]
-name = "pdfcraft-engine"
-description = "PdfCraft engine façade: session, documents, command/tool catalogue"
+name = "pdfwaraq-engine"
+description = "PDFWaraq engine façade: session, documents, command/tool catalogue"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,35 +9,35 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-craft-docpath = { workspace = true }
-craft-font-catalog = { workspace = true }
-craft-image-codecs = { workspace = true }
-pdfcraft-measure = { workspace = true }
+waraq-docpath = { workspace = true }
+waraq-font-catalog = { workspace = true }
+waraq-image-codecs = { workspace = true }
+pdfwaraq-measure = { workspace = true }
 image = { version = "0.25", default-features = false }
-pdfcraft-render = { workspace = true }
-pdfcraft-cos = { workspace = true }
-pdfcraft-organize = { workspace = true }
-pdfcraft-annot = { workspace = true }
-pdfcraft-forms = { workspace = true }
-pdfcraft-xfa = { workspace = true }
-pdfcraft-edit = { workspace = true }
-pdfcraft-content = { workspace = true }
-pdfcraft-audit = { workspace = true }
-pdfcraft-redact = { workspace = true }
-pdfcraft-print = { workspace = true }
-pdfcraft-xfdf = { workspace = true }
-pdfcraft-sign = { workspace = true }
-pdfcraft-optimize = { workspace = true }
-pdfcraft-a11y = { workspace = true }
-pdfcraft-ocr = { workspace = true }
-pdfcraft-js = { workspace = true }
-pdfcraft-compare = { workspace = true }
-pdfcraft-preflight = { workspace = true }
-pdfcraft-export = { workspace = true }
-pdfcraft-fonts = { workspace = true }
-pdfcraft-create = { workspace = true }
-pdfcraft-model = { workspace = true }
-pdfcraft-geom = { workspace = true }
+pdfwaraq-render = { workspace = true }
+pdfwaraq-cos = { workspace = true }
+pdfwaraq-organize = { workspace = true }
+pdfwaraq-annot = { workspace = true }
+pdfwaraq-forms = { workspace = true }
+pdfwaraq-xfa = { workspace = true }
+pdfwaraq-edit = { workspace = true }
+pdfwaraq-content = { workspace = true }
+pdfwaraq-audit = { workspace = true }
+pdfwaraq-redact = { workspace = true }
+pdfwaraq-print = { workspace = true }
+pdfwaraq-xfdf = { workspace = true }
+pdfwaraq-sign = { workspace = true }
+pdfwaraq-optimize = { workspace = true }
+pdfwaraq-a11y = { workspace = true }
+pdfwaraq-ocr = { workspace = true }
+pdfwaraq-js = { workspace = true }
+pdfwaraq-compare = { workspace = true }
+pdfwaraq-preflight = { workspace = true }
+pdfwaraq-export = { workspace = true }
+pdfwaraq-fonts = { workspace = true }
+pdfwaraq-create = { workspace = true }
+pdfwaraq-model = { workspace = true }
+pdfwaraq-geom = { workspace = true }
 thiserror = { workspace = true }
 # Already in the graph (url and idna through webbrowser, icu_properties through boa): they show
 # the host of a document's link the way the browser reads it (links::display_host).
@@ -62,8 +62,8 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]
 # Synthetic printer profiles for the app-managed print colour tests.
-craft-cms = { workspace = true }
-craft-tiff = { workspace = true }
-pdfcraft-testkit = { workspace = true }
+waraq-cms = { workspace = true }
+waraq-tiff = { workspace = true }
+pdfwaraq-testkit = { workspace = true }
 # JBIG2 fixtures (`encode_jbig2_generic`).
-pdfcraft-filters = { workspace = true }
+pdfwaraq-filters = { workspace = true }

@@ -1,7 +1,7 @@
 //! A measurement's geometry as the shared dimension-record layout stores it.
 use super::{MAX_LISTED_WORK, MAX_POINTS};
 use crate::{Kind, Point, angle, circle, claimed_kind};
-use pdfcraft_cos::{Dict, Document, ObjRef, Object};
+use pdfwaraq_cos::{Dict, Document, ObjRef, Object};
 
 /// Circle fits charged while one edit reads new measurements' geometry, against [`MAX_LISTED_WORK`].
 pub(super) struct Fitting {

@@ -1,11 +1,11 @@
 //! Document Properties keeps its values in the dialog's fields and commits one revision-bound draft.
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use edit_session::EditSession;
-use pdfcraft_engine::{DocId, Document, Edit, InitialLayout, InitialView, Magnification, Navigation};
+use pdfwaraq_engine::{DocId, Document, Edit, InitialLayout, InitialView, Magnification, Navigation};
 use serde_json::{Value, json};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::dialogs::properties::PropsTab;
 
 pub(crate) const INFO_KEYS: [&str; 4] = ["Title", "Author", "Subject", "Keywords"];
@@ -221,7 +221,7 @@ impl Context {
 
 pub(crate) type Draft = EditSession<Values, Context>;
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Discard the session, without issuing an engine command. The values are the dialog's.
     pub(crate) fn discard_properties(&mut self) {
         self.props_session = None;
@@ -319,11 +319,11 @@ impl PdfCraftApp {
 mod tests {
     use super::*;
     use crate::dialogs::properties::properties_id;
-    use craft::ui::patterns::form_dialogs::HostedParamDialog;
+    use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 
     /// Open a one-page document with its Properties dialog and a pending title edit.
-    fn app() -> (PdfCraftApp, egui::Context) {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app() -> (PdfWaraqApp, egui::Context) {
+        let mut app = PdfWaraqApp::for_unit_tests();
         let ctx = egui::Context::default();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(&egui::Context::default(), "properties.pdf", None, bytes.as_ref().clone()).unwrap();
@@ -334,11 +334,11 @@ mod tests {
     }
 
     /// Set one row of the open dialog as automation does.
-    fn set_field(app: &mut PdfCraftApp, ctx: &egui::Context, field: &str, value: Value) {
+    fn set_field(app: &mut PdfWaraqApp, ctx: &egui::Context, field: &str, value: Value) {
         app.dialogs.set_json_field(ctx, properties_id(), field, value).unwrap();
     }
 
-    fn dialog_open(app: &PdfCraftApp) -> bool {
+    fn dialog_open(app: &PdfWaraqApp) -> bool {
         app.dialogs.get_by_id::<HostedParamDialog>(properties_id()).is_some()
     }
 

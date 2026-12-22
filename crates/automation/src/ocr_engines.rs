@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 #[cfg(not(target_arch = "wasm32"))]
-use pdfcraft_engine::ocr::addons::default_roots;
-use pdfcraft_engine::ocr::{EngineChoice, OcrSettings, addon_manifest, engines, languages};
+use pdfwaraq_engine::ocr::addons::default_roots;
+use pdfwaraq_engine::ocr::{EngineChoice, OcrSettings, addon_manifest, engines, languages};
 
 use super::{Args, Automation, Path, Result, ToolError, Value, file_access, json};
 
@@ -134,13 +134,13 @@ mod tests {
     /// default root outside it is counted, not read.
     #[test]
     fn relative_default_roots_are_listed_inside_the_automation_root() {
-        let base = std::env::temp_dir().join(format!("pdfcraft-ocr-engines-roots-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("pdfwaraq-ocr-engines-roots-{}", std::process::id()));
         let (dir, outside) = (base.join("in"), base.join("out"));
         let addon = dir.join("rel-engines-root").join("one");
         std::fs::create_dir_all(&addon).unwrap();
         std::fs::create_dir_all(outside.join("two")).unwrap();
-        std::fs::write(addon.join("pdfcraft-ocr-model.txt"), "name = one\nengine = ocrs\n").unwrap();
-        std::fs::write(outside.join("two").join("pdfcraft-ocr-model.txt"), "name = two\nengine = ocrs\n").unwrap();
+        std::fs::write(addon.join("pdfwaraq-ocr-model.txt"), "name = one\nengine = ocrs\n").unwrap();
+        std::fs::write(outside.join("two").join("pdfwaraq-ocr-model.txt"), "name = two\nengine = ocrs\n").unwrap();
         let a = Automation::new().with_root(&dir).unwrap();
         let out = a.ocr_engines_with(vec![PathBuf::from("rel-engines-root"), outside.clone()]).unwrap();
         let names: Vec<&str> = out["engines"].as_array().unwrap().iter().filter_map(|e| e["name"].as_str()).collect();

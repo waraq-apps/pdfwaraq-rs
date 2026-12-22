@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use pdfcraft_cos::{Dict, ObjRef, Object, PdfString, Stream};
+use pdfwaraq_cos::{Dict, ObjRef, Object, PdfString, Stream};
 
 use super::tint::Func;
 use super::{Conversion, Spaces, SpotsConverted, device_cmyk, real};

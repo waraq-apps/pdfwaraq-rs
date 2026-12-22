@@ -3,21 +3,21 @@
 //! Choose a box (crop, trim, bleed, art, media), margins from the media box in points, inches,
 //! millimetres or centimetres, and the pages. A preview shows the current page's media box and the new box.
 
-use craft::pages::ui::{PageRangeChoices, PageRangeOptions};
-use craft::pages::{PageRange, PageScope};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Show as _, ShowContainer as _};
-use craft::ui::dialog::dialog_id;
-use craft::ui::display::{Picture, PictureSize};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, NumberUnit, Param, ParamDialog, ParamKind};
-use craft::ui::primitives::StrokeWidth;
-use craft::ui::runtime::env::{Env, UnitKind};
+use waraq::pages::ui::{PageRangeChoices, PageRangeOptions};
+use waraq::pages::{PageRange, PageScope};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Show as _, ShowContainer as _};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::display::{Picture, PictureSize};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, NumberUnit, Param, ParamDialog, ParamKind};
+use waraq::ui::primitives::StrokeWidth;
+use waraq::ui::runtime::env::{Env, UnitKind};
 use egui::{CornerRadius, Rect, Stroke, pos2, vec2};
-use pdfcraft_engine::{BoxSpec, DocId, Edit, PageBox};
+use pdfwaraq_engine::{BoxSpec, DocId, Edit, PageBox};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::units::Unit;
 
 /// The dialog's key.
@@ -162,7 +162,7 @@ fn margins_of(f: &DialogFields) -> [f64; 4] {
 
 /// Draws the media box and the new box inside it, to scale. The media box is in user space and the
 /// margins in physical points, so they are drawn divided by the page's `/UserUnit`, `page_unit`.
-fn paint_preview(cx: &craft::ui::primitives::ContentPainterCx<'_>, rect: Rect, media: [f64; 4], margins: [f64; 4], page_unit: f64) {
+fn paint_preview(cx: &waraq::ui::primitives::ContentPainterCx<'_>, rect: Rect, media: [f64; 4], margins: [f64; 4], page_unit: f64) {
     let (w, h) = ((media[2] - media[0]).max(1.0), (media[3] - media[1]).max(1.0));
     let s = (rect.width() / w as f32).min(rect.height() / h as f32);
     let page = Rect::from_center_size(rect.center(), vec2(w as f32 * s, h as f32 * s));
@@ -306,7 +306,7 @@ fn params(count: usize, current: usize, media: Option<[f64; 4]>, page_unit: f64)
     rows
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Set Page Boxes over the active document; `current_only` starts on the current page alone.
     pub(crate) fn open_page_boxes(&mut self, ctx: &egui::Context, current_only: bool) {
         let Some((i, id)) = self.active_ids() else { return };
@@ -472,12 +472,12 @@ mod tests {
     }
 
     /// Two pages of 432 x 360 points, the first with `/UserUnit` 1 and the second with 2, opened in a session.
-    fn session_with_user_units() -> (pdfcraft_engine::Session, pdfcraft_engine::DocId) {
-        use pdfcraft_cos::{Document as Cos, Object, SaveOptions, write_full};
-        let mut session = pdfcraft_engine::Session::new();
+    fn session_with_user_units() -> (pdfwaraq_engine::Session, pdfwaraq_engine::DocId) {
+        use pdfwaraq_cos::{Document as Cos, Object, SaveOptions, write_full};
+        let mut session = pdfwaraq_engine::Session::new();
         let blank = session.create_blank(432.0, 360.0, 2).unwrap();
         let mut cos = Cos::open(blank).unwrap();
-        let second = pdfcraft_model::pages(&cos)[1].obj;
+        let second = pdfwaraq_model::pages(&cos)[1].obj;
         cos.update_dict(second, |d| d.set(b"UserUnit".to_vec(), Object::Int(2))).unwrap();
         let bytes = write_full(&cos, &SaveOptions::default()).unwrap();
         let id = session.open_new("units.pdf", std::sync::Arc::new(bytes)).unwrap();

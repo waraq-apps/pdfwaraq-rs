@@ -2,8 +2,8 @@
 //! `/Predictor 15`: each row tagged with the PNG filter chosen for it). Smooth images (scans,
 //! gradients, rendered art) usually compress much smaller predicted; noise does not.
 
-use pdfcraft_cos::{Dict, Document, Object, Stream};
-use pdfcraft_filters::{Filter, Params};
+use pdfwaraq_cos::{Dict, Document, Object, Stream};
+use pdfwaraq_filters::{Filter, Params};
 
 /// Whether image samples stored with Flate are PNG-predicted first.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -90,7 +90,7 @@ fn predicted(dict: &Dict, samples: &[u8], l: Layout) -> Option<Stream> {
         columns: i64::from(l.columns),
         ..Params::default()
     };
-    let raw = pdfcraft_filters::encode(&Filter::Flate, &params, samples).ok()?;
+    let raw = pdfwaraq_filters::encode(&Filter::Flate, &params, samples).ok()?;
     let mut parms = Dict::new();
     for (k, v) in
         [(&b"Predictor"[..], 15), (b"Colors", params.colors), (b"BitsPerComponent", params.bits_per_component), (b"Columns", params.columns)]
@@ -186,7 +186,7 @@ mod tests {
 
     fn decoded(s: &Stream) -> Vec<u8> {
         let max = s.raw.len().saturating_mul(1000).saturating_add(1 << 16);
-        pdfcraft_filters::decode(&s.filters(), &s.raw, max).unwrap()
+        pdfwaraq_filters::decode(&s.filters(), &s.raw, max).unwrap()
     }
 
     /// A smooth ramp over `n` components of `bytes` bytes each, `w` × `h`.
@@ -248,7 +248,7 @@ mod tests {
     fn png_predicted_rows_are_the_filter_types_and_residuals_worked_by_hand() {
         let samples = [0x01, 0x02, 0x03, 0x04, 0x01, 0x02, 0x03, 0x04, 0x00, 0x10, 0x00, 0x10];
         let s = flate_image(Dict::new(), &samples, layout(1, 16, 2, 3), FlatePredictor::Png);
-        let inflated = pdfcraft_filters::decode(&[(Filter::Flate, Params::default())], &s.raw, 1 << 10).unwrap();
+        let inflated = pdfwaraq_filters::decode(&[(Filter::Flate, Params::default())], &s.raw, 1 << 10).unwrap();
         assert_eq!(inflated, [1, 0x01, 0x02, 0x02, 0x02, 2, 0, 0, 0, 0, 1, 0x00, 0x10, 0x00, 0x00]);
         let parms = s.dict.get(b"DecodeParms").and_then(Object::as_dict).unwrap();
         let ints = [&b"Predictor"[..], b"Colors", b"BitsPerComponent", b"Columns"].map(|k| parms.int(k));

@@ -3,7 +3,7 @@
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::QuickTool;
+use pdfwaraq_ui_egui::QuickTool;
 
 #[test]
 fn choosing_and_placing_stamps() {
@@ -23,7 +23,7 @@ fn choosing_and_placing_stamps() {
     h.get_by_label("Stamps");
     h.get_all_by_label("APPROVED").next().expect("dynamic approved").click();
     h.run_steps(2);
-    assert_eq!(h.state().quick_tool, QuickTool::Stamp(pdfcraft_engine::StampKind::DynApproved));
+    assert_eq!(h.state().quick_tool, QuickTool::Stamp(pdfwaraq_engine::StampKind::DynApproved));
     let p = {
         let r = h.state().views[0].page_screen_rect(0).unwrap();
         r.min + egui::vec2(r.width() * 0.5, r.height() * 0.85)
@@ -51,7 +51,7 @@ fn natural_image_stamps_keep_displayed_bounds_on_rotated_pages() {
                 app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
                 let id = app.views[0].id;
-                app.session.apply(id, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees }).unwrap();
+                app.session.apply(id, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees }).unwrap();
                 app.set_option(&egui::Context::default(), "zoom", "100").unwrap();
                 app
             }
@@ -156,7 +156,7 @@ fn first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category() 
     if crate::support::skip_without_catalogs("first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category") {
         return;
     }
-    use pdfcraft_ui_egui::i18n::{Lang, tr};
+    use pdfwaraq_ui_egui::i18n::{Lang, tr};
     let Some(romanian) = Lang::from_code("ro") else {
         eprintln!(
             "skipping first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category: Romanian interface language is not available"
@@ -173,7 +173,7 @@ fn first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category() 
     h.run_steps(4);
     let mut png = Vec::new();
     image::RgbImage::from_pixel(8, 8, image::Rgb([20, 120, 220])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let create = |h: &mut Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, category: Option<&str>| {
+    let create = |h: &mut Harness<'static, pdfwaraq_ui_egui::PdfWaraqApp>, category: Option<&str>| {
         let ctx = h.ctx.clone();
         h.state_mut().start_custom_stamp(&ctx, "sample.png".into(), png.clone());
         h.run_steps(2);
@@ -242,11 +242,11 @@ fn a_dynamic_custom_stamp_keeps_its_line_and_fills_it_in_when_placed() {
     h.run_steps(4);
     let s = h.state();
     let saved = s.session.save_bytes(s.views[0].id).unwrap();
-    let pdf = pdfcraft_cos::Document::open(saved).unwrap();
+    let pdf = pdfwaraq_cos::Document::open(saved).unwrap();
     let line = pdf
         .scan_objects()
         .find_map(|(_, object)| match object.as_ref() {
-            pdfcraft_cos::Object::Dict(dict) => dict.get(b"PCByLine").and_then(pdfcraft_cos::Object::as_string).map(pdfcraft_cos::PdfString::to_text),
+            pdfwaraq_cos::Object::Dict(dict) => dict.get(b"PCByLine").and_then(pdfwaraq_cos::Object::as_string).map(pdfwaraq_cos::PdfString::to_text),
             _ => None,
         })
         .expect("placed custom stamp stores PCByLine in the PDF");
@@ -305,21 +305,21 @@ fn enter_places_focused_stamp(custom: bool) {
     } else {
         h.get_all_by_label("APPROVED").next().expect("built-in dynamic stamp").click();
         h.run_steps(2);
-        ("APPROVED", QuickTool::Stamp(pdfcraft_engine::StampKind::DynApproved))
+        ("APPROVED", QuickTool::Stamp(pdfwaraq_engine::StampKind::DynApproved))
     };
     assert_eq!(h.state().quick_tool, tool);
 
     let page = h.state().views[0].page_screen_rect(0).unwrap();
     let first = page.min + egui::vec2(page.width() * 0.35, page.height() * 0.85);
     let second = page.min + egui::vec2(page.width() * 0.68, page.height() * 0.85);
-    let click = |h: &mut Harness<'_, pdfcraft_ui_egui::PdfCraftApp>, pos| {
+    let click = |h: &mut Harness<'_, pdfwaraq_ui_egui::PdfWaraqApp>, pos| {
         one_frame(h, [egui::Event::PointerMoved(pos)]);
         for pressed in [true, false] {
             one_frame(h, [egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE }]);
         }
         h.run_steps(4);
     };
-    let stamp_count = |h: &Harness<'_, pdfcraft_ui_egui::PdfCraftApp>| {
+    let stamp_count = |h: &Harness<'_, pdfwaraq_ui_egui::PdfWaraqApp>| {
         let app = h.state();
         let doc = app.session.get(app.views[0].id).unwrap();
         doc.info.annotations.iter().filter(|a| a.subtype == "Stamp").count()
@@ -328,7 +328,7 @@ fn enter_places_focused_stamp(custom: bool) {
     assert_eq!(stamp_count(&h), 1, "the first stamp was placed");
     assert_eq!(h.state().quick_tool, QuickTool::Select, "placing once clears the stamp selection");
 
-    let key = |h: &mut Harness<'_, pdfcraft_ui_egui::PdfCraftApp>, key| {
+    let key = |h: &mut Harness<'_, pdfwaraq_ui_egui::PdfWaraqApp>, key| {
         for pressed in [true, false] {
             one_frame(h, [egui::Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers: egui::Modifiers::NONE }]);
         }
@@ -356,7 +356,7 @@ fn custom_stamp_creation_refuses_restricted_pdfs_but_keeps_unrestricted_pdfs_and
     use crate::support::{dialog_open, shown_notice};
     use egui_kittest::kittest::Queryable;
 
-    let source = crate::editing::encrypted(crate::support::fixtures::pdf_pages(1), pdfcraft_cos::Algorithm::Aes256, "", "owner", -1 ^ 0b1_0000);
+    let source = crate::editing::encrypted(crate::support::fixtures::pdf_pages(1), pdfwaraq_cos::Algorithm::Aes256, "", "owner", -1 ^ 0b1_0000);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
@@ -375,7 +375,7 @@ fn custom_stamp_creation_refuses_restricted_pdfs_but_keeps_unrestricted_pdfs_and
     assert!(notice.contains("restricted.pdf"), "the notice names the source: {notice}");
     assert!(notice.to_lowercase().contains("security settings don't allow copying pages"), "the notice gives the placement restriction: {notice}");
 
-    let add = |h: &mut Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, name: &str, bytes: Vec<u8>| {
+    let add = |h: &mut Harness<'static, pdfwaraq_ui_egui::PdfWaraqApp>, name: &str, bytes: Vec<u8>| {
         let ctx = h.ctx.clone();
         h.state_mut().start_custom_stamp(&ctx, name.into(), bytes);
         h.run_steps(2);

@@ -9,17 +9,17 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use craft::behavior::CanvasView;
-use craft::behavior::kurbo::Point;
-use craft::pages::ui::view::PageBody;
-use craft::text::ui::editor::{
+use waraq::behavior::CanvasView;
+use waraq::behavior::kurbo::Point;
+use waraq::pages::ui::view::PageBody;
+use waraq::text::ui::editor::{
     CaretAffinity, CaretLine, EditKind, EditorEnd, EditorMode, HostLine, HostRun, TextEditor, TextEditorHost, TextReplacement, TextSelection,
 };
-use craft::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::contract::{Bind, Props as _, Show as _};
 use egui::text::{CCursor, CharIndex, LayoutJob};
 use egui::{Align, Color32, CornerRadius, FontId, Pos2, Rect, pos2, vec2};
-use pdfcraft_engine::{Document, FormField, FormFieldKind, FormWidget, field_flags, form_appearance};
-use pdfcraft_render::DocInfo;
+use pdfwaraq_engine::{Document, FormField, FormFieldKind, FormWidget, field_flags, form_appearance};
+use pdfwaraq_render::DocInfo;
 
 use super::{FIELD_FILL, FOCUS_BLUE, Focus, TextFrame, commit, editable_combo, field_screen_font, focused_field, list_pick_edit, widget_rect};
 use crate::canvas::{PageGeometry, PageSession};
@@ -439,7 +439,7 @@ pub(crate) fn show(
     let picked = if combo { super::choice_list(ui, f, rect, zoom, &mut focus.list_open) } else { None };
     let list_closed = combo && !types && was_open && !focus.list_open;
     let date = match &f.actions.format {
-        pdfcraft_engine::form_scripts::Format::Date(fmt) if types => super::calendar(ui, rect, &focus.text, fmt, today, &mut focus.calendar_open),
+        pdfwaraq_engine::form_scripts::Format::Date(fmt) if types => super::calendar(ui, rect, &focus.text, fmt, today, &mut focus.calendar_open),
         _ => None,
     };
     if let Some(i) = picked {
@@ -460,7 +460,7 @@ mod tests {
 
     /// A 200 x 25 pt comb field of 10 cells holding `ABCDEFGHIJ`, with one widget on page 0.
     fn comb() -> FormField {
-        let obj = pdfcraft_cos::ObjRef::new(4, 0);
+        let obj = pdfwaraq_cos::ObjRef::new(4, 0);
         FormField {
             name: "comb".into(),
             obj,

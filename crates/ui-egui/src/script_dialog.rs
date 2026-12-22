@@ -1,17 +1,17 @@
 //! Script prompts suspend the document worker, never the egui event loop. Each prompt is a hosted dialog
 //! (`app.dialogs`) whose answer `poll_script_dialog` takes by id and sends back to the waiting worker.
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::workflows::js_ui::document_name;
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::theme::variant::Tone;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, Prompt, PromptChoice, StackDialog, StandardPrompt, dialog_id};
-use craft::ui::display::{Elide, Text};
-use craft::ui::list::{List, ListRow, OpenSet};
-use craft::ui::runtime::frame;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::TextField;
-use pdfcraft_engine::{
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, Prompt, PromptChoice, StackDialog, StandardPrompt, dialog_id};
+use waraq::ui::display::{Elide, Text};
+use waraq::ui::list::{List, ListRow, OpenSet};
+use waraq::ui::runtime::frame;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::TextField;
+use pdfwaraq_engine::{
     DocId,
     js::{InteractiveEvent, JsOutput, MenuItem, Message, MessageButtons, Outcome, PendingScript, Prompt as ScriptPrompt},
 };
@@ -67,7 +67,7 @@ fn alert_prompt(run: DocId, document: &str, message: &Message) -> (StandardPromp
     prompt = prompt.button(PromptChoice::Proceed, if yes_no { tl!("Yes").to_string() } else { tl!("OK").to_string() });
     if yes_no {
         // Production's order: No between Cancel and Yes.
-        prompt = prompt.button(PromptChoice::Alternate, tl!("No").to_string()).alternate_role(craft::ui::sections::DialogRole::Alternative);
+        prompt = prompt.button(PromptChoice::Alternate, tl!("No").to_string()).alternate_role(waraq::ui::sections::DialogRole::Alternative);
     }
     // One script runs at a time and its prompt closes before the next opens, so the run names the instance.
     let prompt = prompt.button(PromptChoice::Cancel, tl!("Cancel").to_string()).instance(("script.prompt", run.0));
@@ -200,7 +200,7 @@ impl StackDialog for ScriptPromptDialog {
             if *password {
                 prompt = prompt.tone(
                     Tone::Warn,
-                    tl!("This request comes from the document, not PdfCraft. Only enter a password if you trust this document.").to_string(),
+                    tl!("This request comes from the document, not PDFWaraq. Only enter a password if you trust this document.").to_string(),
                 );
             }
             if !title.is_empty() {
@@ -302,7 +302,7 @@ fn reply_to_prompt(ctx: &egui::Context, pending: &mut Pending, answer: Option<St
     frame::request_repaint_after(ctx, 0.0);
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Start one explicit button interaction with captured document/view state and leave egui responsive.
     pub(crate) fn start_ui_script(&mut self, id: DocId, script: &str, field: Option<&str>, identity: Option<u64>) {
         self.start_script_with(id, |s| s.start_javascript_target(id, script, field, identity));
@@ -315,7 +315,7 @@ impl PdfCraftApp {
     fn start_script_with(
         &mut self,
         id: DocId,
-        start: impl FnOnce(&mut pdfcraft_engine::Session) -> Result<PendingScript, pdfcraft_engine::EditError>,
+        start: impl FnOnce(&mut pdfwaraq_engine::Session) -> Result<PendingScript, pdfwaraq_engine::EditError>,
     ) {
         if self.script_pending.is_some() {
             self.notify("Another form script is active; this click was not run");
@@ -361,7 +361,7 @@ impl PdfCraftApp {
         let document = self.session.get(run).map(|d| document_name(&d.name)).unwrap_or_default();
         if let ScriptPrompt::Alert(message) = &prompt {
             let (alert, asked) = alert_prompt(run, &document, message);
-            // PLAN: assumed `dialogs::host::open_over(app: &mut PdfCraftApp, dialog: D) -> DialogId` (pdf-hub-w2)
+            // PLAN: assumed `dialogs::host::open_over(app: &mut PdfWaraqApp, dialog: D) -> DialogId` (pdf-hub-w2)
             return Some((crate::dialogs::host::open_over(self, alert), asked));
         }
         let dialog = ScriptPromptDialog::for_prompt(run, document, prompt)?;
@@ -477,7 +477,7 @@ mod click_output_tests {
     #[test]
     fn a_clicks_document_script_error_gets_the_document_script_notice() {
         let ctx = egui::Context::default();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(&ctx, "synthetic.pdf", None, bytes.to_vec()).unwrap();
         let id = app.active_ids().unwrap().1;
@@ -496,7 +496,7 @@ mod review_tests {
     #[test]
     fn a_script_prompt_blocks_document_input_until_answered() {
         let ctx = &egui::Context::default();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(ctx, "synthetic.pdf", None, bytes.to_vec()).unwrap();
         let id = app.active_ids().unwrap().1;
@@ -528,23 +528,23 @@ mod review_tests {
 #[cfg(test)]
 mod review13_ui_tests {
     use super::*;
-    use craft::host::{AppInfo, Host, Picked, ScriptedFiles, Wake};
-    use craft::platform::clipboard::{Clipboard, EventClipboard};
-    use craft::platform::open::FileIntake;
-    use craft::platform::watch::FileWatch;
-    use craft::ui::notices::PostedNotice;
+    use waraq::host::{AppInfo, Host, Picked, ScriptedFiles, Wake};
+    use waraq::platform::clipboard::{Clipboard, EventClipboard};
+    use waraq::platform::open::FileIntake;
+    use waraq::platform::watch::FileWatch;
+    use waraq::ui::notices::PostedNotice;
     use std::path::PathBuf;
     use std::sync::Arc;
 
     const CREATED_AT: i64 = 1_700_000_000;
 
     /// Create a native app over `files` with a visible synthetic blank document and no renderer.
-    fn app_over(ctx: &egui::Context, files: Arc<ScriptedFiles>) -> (PdfCraftApp, DocId) {
-        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files).build();
+    fn app_over(ctx: &egui::Context, files: Arc<ScriptedFiles>) -> (PdfWaraqApp, DocId) {
+        let host = Host::builder(AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: "0" }).files(files).build();
         let (intake, _) = FileIntake::new(Wake::none());
         let clipboard = Clipboard::new(EventClipboard::new(|| 0, |_| Ok(0)));
         let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
-        let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+        let mut app = PdfWaraqApp::with_host(Arc::new(host), services);
         app.session = std::mem::take(&mut app.session).with_clock(|| CREATED_AT);
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         let bytes = app.session.create_blank(200.0, 300.0, 2).unwrap();
@@ -552,7 +552,7 @@ mod review13_ui_tests {
         let id = app.active_ids().unwrap().1;
         (app, id)
     }
-    fn app(ctx: &egui::Context) -> (PdfCraftApp, DocId) {
+    fn app(ctx: &egui::Context) -> (PdfWaraqApp, DocId) {
         app_over(ctx, Arc::new(ScriptedFiles::new()))
     }
     /// Refused clicks and execution/prompt timeouts are visible, while stale runs stay silent.
@@ -635,12 +635,12 @@ mod review13_ui_tests {
                 assert_eq!(app.session.get(old).unwrap().path.as_deref(), saved.to_str());
                 let written = files.file(&saved).unwrap();
                 assert!(!written.starts_with(source_before.as_slice()), "Save As replaces the original byte prefix");
-                let mut reopened = pdfcraft_engine::Session::new();
+                let mut reopened = pdfwaraq_engine::Session::new();
                 let id = reopened.open("saved.pdf", None, std::sync::Arc::new(written), None).unwrap();
                 assert_eq!(reopened.get(id).unwrap().info.pages.len(), 2, "the saved file is the two-page source, not the one-page active file");
             } else if request == "print();" {
                 assert_eq!(app.active_ids().unwrap().1, old, "Print must retain its source as the active document");
-                assert!(app.dialogs.is_open::<craft::print::ui::HostedPrint>());
+                assert!(app.dialogs.is_open::<waraq::print::ui::HostedPrint>());
                 assert_eq!(app.print_draft.current_page, 1);
                 assert!(files.file(&saved).is_none());
             } else {
@@ -658,15 +658,15 @@ mod review13_ui_tests {
         app.session
             .apply(
                 id,
-                pdfcraft_engine::Edit::AddField {
+                pdfwaraq_engine::Edit::AddField {
                     page: 1,
                     rect: [20.0, 20.0, 120.0, 40.0],
-                    kind: pdfcraft_engine::NewField::Text { multiline: false },
+                    kind: pdfwaraq_engine::NewField::Text { multiline: false },
                     name: Some("later".into()),
                 },
             )
             .unwrap();
-        app.handle_js(ctx, id, JsOutput { requests: vec![pdfcraft_engine::js::Request::Focus("later".into())], ..Default::default() });
+        app.handle_js(ctx, id, JsOutput { requests: vec![pdfwaraq_engine::js::Request::Focus("later".into())], ..Default::default() });
         let view = app.views.iter().find(|v| v.id == id).unwrap();
         assert_eq!(view.current(), 1);
         assert_eq!(view.session.forms.focus.as_ref().unwrap().name, "later");
@@ -712,7 +712,7 @@ mod link_script_tests {
         // `/C/…` form, which reads as `C:/…`.
         let path = if cfg!(windows) { "/C/abs/other.pdf" } else { "/abs/other.pdf" };
         let script = format!("getField\\('log'\\).value = app.popUpMenuEx\\({{cName:'A', cReturn:'a'}}\\) + event.type; app.openDoc\\('{path}'\\);");
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PdfWaraqApp::for_unit_tests();
         app.open_bytes(ctx, "link.pdf", None, linked(&script)).unwrap();
         let id = app.active_ids().unwrap().1;
         app.run_link_script(ctx, id, 0, 0);

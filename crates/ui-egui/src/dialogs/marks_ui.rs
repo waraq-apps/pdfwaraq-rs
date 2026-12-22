@@ -6,31 +6,31 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use craft::behavior::CanvasTransform;
-use craft::host::queue::{JobQueue, Priority, QueueOptions, QueueOrder};
-use craft::pages::ui::{PageRangeChoices, PageRangeOptions};
-use craft::pages::{PageRange, PageScope, Subset};
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Props, Show, ShowContainer};
-use craft::ui::dialog::{DialogResult, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{
+use waraq::behavior::CanvasTransform;
+use waraq::host::queue::{JobQueue, Priority, QueueOptions, QueueOrder};
+use waraq::pages::ui::{PageRangeChoices, PageRangeOptions};
+use waraq::pages::{PageRange, PageScope, Subset};
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, Props, Show, ShowContainer};
+use waraq::ui::dialog::{DialogResult, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{
     DialogFields, FieldValue, HostedParamDialog, PagerStep, PagerUnit, PanePager, Param, ParamDialog, ParamKind, ParamResult, PreviewState,
     SharedOverlay,
 };
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::primitives::textures::{TextureState, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::runtime::requests::PathKind;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::DataColor;
-use craft::ui::text::TextField;
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::primitives::textures::{TextureState, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::runtime::requests::PathKind;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::TextField;
 use egui::{Color32, CornerRadius, Rect, pos2, vec2};
-use pdfcraft_engine::{Backdrop, Background, DocId, Edit, FontFamily, HeaderFooter, MarkKind, Watermark};
+use pdfwaraq_engine::{Backdrop, Background, DocId, Edit, FontFamily, HeaderFooter, MarkKind, Watermark};
 
 use super::marks_picture::{FileKey, Glass, Layer, PICTURE_SIDE, Picture, PictureMark, Rendered};
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// How far a watermark may be moved from the page centre, in points.
 const MAX_OFFSET: f64 = 20_000.0;
@@ -115,7 +115,7 @@ impl BackdropCheck {
 
     /// What the check found on `page` (0-based) of this version of `doc`: `None` until it has
     /// looked, `Some(None)` for a page with no backdrop of its own.
-    pub fn found(&self, doc: &pdfcraft_engine::Document, page: usize) -> Option<Option<Backdrop>> {
+    pub fn found(&self, doc: &pdfwaraq_engine::Document, page: usize) -> Option<Option<Backdrop>> {
         if self.key != Some((doc.id, doc.edit_generation())) {
             return None;
         }
@@ -139,7 +139,7 @@ impl MarksDraft {
 const LISTED_PAGE_RUNS: usize = 8;
 
 /// After Remove background: the pages (0-based, ascending) whose own white backdrop stays off,
-/// because they changed after the background was added (`pdfcraft_engine::EditNotice`).
+/// because they changed after the background was added (`pdfwaraq_engine::EditNotice`).
 pub(crate) fn backdrops_left_off_message(pages: &[usize]) -> String {
     pages_phrase(
         pages,
@@ -171,7 +171,7 @@ pub struct MarksDraft {
     /// Replace existing marks of this kind (Update).
     pub replace: bool,
     /// Update: the headers and footers in the document, to pick the one to change (#5785).
-    pub header_footers: Vec<pdfcraft_engine::HeaderFooterMark>,
+    pub header_footers: Vec<pdfwaraq_engine::HeaderFooterMark>,
     /// Update: pages whose header and footer records no settings (from before they were
     /// recorded, or another tool), which only a page-wide replace reaches.
     pub older_pages: Vec<usize>,
@@ -267,7 +267,7 @@ impl Updating {
 /// What Update reads from the document to offer its choices.
 pub struct UpdateChoices {
     pub doc: DocId,
-    pub found: Vec<pdfcraft_engine::HeaderFooterMark>,
+    pub found: Vec<pdfwaraq_engine::HeaderFooterMark>,
     pub older_pages: Vec<usize>,
     /// The header and footer added last to the current page (see `Document::newest_header_footer`).
     pub newest: Option<Option<HeaderFooter>>,
@@ -350,7 +350,7 @@ impl MarksDraft {
     }
 
     /// The header and footer OK replaces alone.
-    fn updated(&self) -> Option<&pdfcraft_engine::HeaderFooterMark> {
+    fn updated(&self) -> Option<&pdfwaraq_engine::HeaderFooterMark> {
         match self.updating? {
             Updating::Recorded(i) => self.header_footers.get(i),
             Updating::Older => None,
@@ -401,7 +401,7 @@ fn older_header_footer_label(pages: &[usize]) -> String {
 }
 
 /// What the Update dialog calls a header and footer: its pages and the start of its text.
-fn header_footer_label(mark: &pdfcraft_engine::HeaderFooterMark) -> String {
+fn header_footer_label(mark: &pdfwaraq_engine::HeaderFooterMark) -> String {
     const SHOWN_CHARS: usize = 40;
     let pages = pages_phrase(&mark.pages, tl!("Page {pages}"), tl!("Pages {pages}"));
     let text = mark.settings.text.iter().find(|t| !t.trim().is_empty()).map_or("", |t| t.trim());
@@ -512,9 +512,9 @@ fn undrawable(kind: MarkKind, d: &MarksDraft) -> Option<char> {
     }
 }
 
-fn mark_file(d: &MarksDraft) -> Option<pdfcraft_engine::MarkFile> {
+fn mark_file(d: &MarksDraft) -> Option<pdfwaraq_engine::MarkFile> {
     let (name, bytes) = d.file.clone().filter(|_| d.use_file)?;
-    Some(pdfcraft_engine::MarkFile { name, bytes, page: d.file_page.max(1) - 1 })
+    Some(pdfwaraq_engine::MarkFile { name, bytes, page: d.file_page.max(1) - 1 })
 }
 
 /// The edit the dialog's OK makes.
@@ -533,7 +533,7 @@ pub fn edit(d: &MarksDraft, kind: MarkKind, count: usize, current: usize, select
             Edit::AddWatermark { pages, settings: wm, replace: d.replace, file: mark_file(d) }
         }
         MarkKind::Background => Edit::AddBackground { pages, settings: d.bg.clone(), replace: d.replace, file: mark_file(d) },
-        MarkKind::PrinterMarks => Edit::AddPrinterMarks { pages, settings: pdfcraft_engine::PrinterMarks::default(), replace: d.replace },
+        MarkKind::PrinterMarks => Edit::AddPrinterMarks { pages, settings: pdfwaraq_engine::PrinterMarks::default(), replace: d.replace },
     }
 }
 
@@ -800,13 +800,13 @@ fn boxes_row() -> Param {
                                 let label = tl!(name);
                                 ui.vertical(|ui| {
                                     Text::new(label).show(ui);
-                                    TextField::new(label, craft::ui::contract::Bind::bound(&mut text)).lines(2).show(ui).response
+                                    TextField::new(label, waraq::ui::contract::Bind::bound(&mut text)).lines(2).show(ui).response
                                 })
                                 .inner
                             })
                             .inner;
                         // The field's focus stop is the component: egui's focus sits on its text part.
-                        if craft::ui::runtime::focus::is_focused(ui.ctx(), r.id) {
+                        if waraq::ui::runtime::focus::is_focused(ui.ctx(), r.id) {
                             fields.set("hf.focused", FieldValue::Int(k as i64));
                         }
                         if text != before {
@@ -884,7 +884,7 @@ fn rows(kind: MarkKind, g: &Geometry, which: Option<&[(String, String)]>) -> Vec
                     let field = Row::new().show(ui, |ui, _| {
                         Text::new(label).show(ui);
                         // Scroll the text within the field so it cannot push other rows out of view.
-                        TextField::new(label, craft::ui::contract::Bind::given(text.clone()))
+                        TextField::new(label, waraq::ui::contract::Bind::given(text.clone()))
                             .id_salt("text")
                             .lines(2)
                             .max_lines(2)
@@ -1014,15 +1014,15 @@ pub struct MarksPreview {
 }
 
 fn queue<K: Clone + Eq + std::hash::Hash + Send + 'static, R: Send + 'static>(
-    jobs: Arc<dyn craft::host::Jobs>,
-    wake: craft::host::Wake,
+    jobs: Arc<dyn waraq::host::Jobs>,
+    wake: waraq::host::Wake,
     name: &'static str,
 ) -> JobQueue<K, R> {
     JobQueue::new(jobs, wake, QueueOptions { lanes: QueueOptions::default_lanes(), name, order: QueueOrder::default() })
 }
 
 impl MarksPreview {
-    fn new(kind: MarkKind, jobs: Arc<dyn craft::host::Jobs>, wake: craft::host::Wake) -> Self {
+    fn new(kind: MarkKind, jobs: Arc<dyn waraq::host::Jobs>, wake: waraq::host::Wake) -> Self {
         Self {
             kind,
             backdrops: queue(jobs.clone(), wake.clone(), "marks-backdrops"),
@@ -1038,7 +1038,7 @@ impl MarksPreview {
 
     /// Takes the finished backdrop batches of this document version, records them, starts the next
     /// batch and returns what the check found among `pages`.
-    fn check_backdrops(&mut self, d: &mut MarksDraft, doc: &pdfcraft_engine::Document, pages: &[usize]) -> BackdropCount {
+    fn check_backdrops(&mut self, d: &mut MarksDraft, doc: &pdfwaraq_engine::Document, pages: &[usize]) -> BackdropCount {
         let key = (doc.id, doc.edit_generation());
         let mut finished = Vec::new();
         while let Some(done) = self.backdrops.try_recv() {
@@ -1056,7 +1056,7 @@ impl MarksPreview {
             let job_key = (key.0, key.1, next.clone());
             if !self.backdrops.contains(&job_key) {
                 let source = doc.export_source();
-                self.backdrops.submit(job_key, Priority::VISIBLE, move |_| pdfcraft_engine::export::page_backdrops(&source, &next));
+                self.backdrops.submit(job_key, Priority::VISIBLE, move |_| pdfwaraq_engine::export::page_backdrops(&source, &next));
             }
         }
         #[cfg(target_arch = "wasm32")]
@@ -1074,7 +1074,7 @@ impl MarksPreview {
     fn unmarked_picture(
         &mut self,
         ctx: &egui::Context,
-        doc: &pdfcraft_engine::Document,
+        doc: &pdfwaraq_engine::Document,
         alone: Option<(usize, &HeaderFooter)>,
         page: usize,
         near: &[usize],
@@ -1156,7 +1156,7 @@ impl MarksPreview {
     fn glass_page(
         &mut self,
         ctx: &egui::Context,
-        doc: &pdfcraft_engine::Document,
+        doc: &pdfwaraq_engine::Document,
         replace: bool,
         replace_backdrops: bool,
         page: usize,
@@ -1167,7 +1167,7 @@ impl MarksPreview {
     }
 
     /// Source ▸ File's picture of the draft's file and page, rendered as OK brings it in
-    /// ([`pdfcraft_engine::mark_picture`]): `None` without a file, while it renders, or when it
+    /// ([`pdfwaraq_engine::mark_picture`]): `None` without a file, while it renders, or when it
     /// can't be drawn.
     fn file_picture(&mut self, ctx: &egui::Context, d: &MarksDraft) -> Option<Picture> {
         let file = mark_file(d)?;
@@ -1185,7 +1185,7 @@ impl MarksPreview {
                 if cancel.is_cancelled() {
                     return Err("cancelled".to_string());
                 }
-                pdfcraft_engine::mark_picture(&file, PICTURE_SIDE).and_then(Rendered::new)
+                pdfwaraq_engine::mark_picture(&file, PICTURE_SIDE).and_then(Rendered::new)
             });
         }
         #[cfg(target_arch = "wasm32")]
@@ -1318,7 +1318,7 @@ fn overlay(kind: MarkKind, d: &MarksDraft, size: (f64, f64), over: Option<egui::
     })
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens the dialog for `kind`: Add, or Update when `replace`. The draft carries over from the
     /// last opening; the preview starts at the current page.
     pub(crate) fn open_marks(&mut self, ctx: &egui::Context, kind: MarkKind, replace: bool) {
@@ -1357,7 +1357,7 @@ impl PdfCraftApp {
             let refusal = notes.reason.clone();
             let alone = draft.removed_alone(kind).is_some();
             let mut dialog = ParamDialog::new(dialog_key(kind), heading.clone(), rows(kind, &geometry, which.as_deref()))
-                .values(craft::ui::contract::Bind::bound(fields))
+                .values(waraq::ui::contract::Bind::bound(fields))
                 .previews(true)
                 .ok_enabled(notes.ready)
                 .extra_buttons(if kind == MarkKind::HeaderFooter {
@@ -1375,7 +1375,7 @@ impl PdfCraftApp {
                         crate::i18n::fmt(tl!("Applies to {n} pages"), &[("n", &applies.to_string())])
                     };
                     if let Some(reason) = &refusal {
-                        Text::new(reason.clone()).tone(craft::theme::variant::Tone::Bad).show(ui);
+                        Text::new(reason.clone()).tone(waraq::theme::variant::Tone::Bad).show(ui);
                     }
                     Text::new(applies).show(ui);
                     if alone {
@@ -1441,7 +1441,7 @@ impl PdfCraftApp {
         };
         if let Some(request) = colour {
             let key = request.key.clone();
-            self.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PdfCraftApp, _: &egui::Context, colour| {
+            self.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PdfWaraqApp, _: &egui::Context, colour| {
                 if let Some(dialog) = app.dialogs.get_mut_by_id::<HostedParamDialog>(dialog_id(dialog_key(kind))) {
                     dialog.answer_color(&key, colour);
                 }
@@ -1449,7 +1449,7 @@ impl PdfCraftApp {
         }
         if let Some(request) = path {
             let serial = self.dialogs.open_serial(id);
-            let mut pick = craft::host::PickRequest::open("marks");
+            let mut pick = waraq::host::PickRequest::open("marks");
             for filter in &request.filters {
                 let extensions: Vec<&str> = filter.extensions.iter().map(String::as_str).collect();
                 pick = pick.filter(filter.name.clone(), &extensions);
@@ -1461,7 +1461,7 @@ impl PdfCraftApp {
                 }
             }
             let target = self.pick_target(Some(doc_id));
-            self.pick_file(pick, target, move |app: &mut PdfCraftApp, _: &egui::Context, picked| {
+            self.pick_file(pick, target, move |app: &mut PdfWaraqApp, _: &egui::Context, picked| {
                 // The file Browse chose, read through the host's file service as every pick is.
                 match app.read_picked(picked).map(|files| files.into_iter().next()) {
                     Ok(Some((name, bytes))) => app.marks_picked(kind, serial, name, bytes),
@@ -1596,7 +1596,7 @@ impl MarksPreview {
     fn unmarked_picture_for(
         &mut self,
         ctx: &egui::Context,
-        doc: &pdfcraft_engine::Document,
+        doc: &pdfwaraq_engine::Document,
         replace: bool,
         alone: Option<(usize, &HeaderFooter)>,
         page: usize,
@@ -1609,19 +1609,19 @@ impl MarksPreview {
 /// A backdrop job's key: the document, its revision and the pages.
 type BackdropKey = (DocId, u64, Vec<usize>);
 /// The document's pages without their marks, shared with the jobs that read them.
-type SharedUnmarked = Arc<Mutex<pdfcraft_engine::UnmarkedPages>>;
+type SharedUnmarked = Arc<Mutex<pdfwaraq_engine::UnmarkedPages>>;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn mark(pages: Vec<usize>, text: &str) -> pdfcraft_engine::HeaderFooterMark {
+    fn mark(pages: Vec<usize>, text: &str) -> pdfwaraq_engine::HeaderFooterMark {
         let mut settings = HeaderFooter::default();
         settings.text[1] = text.into();
-        pdfcraft_engine::HeaderFooterMark { pages, settings }
+        pdfwaraq_engine::HeaderFooterMark { pages, settings }
     }
 
-    fn updating(found: Vec<pdfcraft_engine::HeaderFooterMark>, older_pages: Vec<usize>, newest: Option<Option<HeaderFooter>>) -> MarksDraft {
+    fn updating(found: Vec<pdfwaraq_engine::HeaderFooterMark>, older_pages: Vec<usize>, newest: Option<Option<HeaderFooter>>) -> MarksDraft {
         let mut d = MarksDraft { replace: true, ..MarksDraft::default() };
         d.update_choices(Some(UpdateChoices { doc: DocId(1), found, older_pages, newest }));
         d

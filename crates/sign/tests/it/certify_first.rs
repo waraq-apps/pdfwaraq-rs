@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use pdfcraft_cos::Document;
-use pdfcraft_sign::{SignError, SignOptions, TrustStore, pkcs12};
+use pdfwaraq_cos::Document;
+use pdfwaraq_sign::{SignError, SignOptions, TrustStore, pkcs12};
 
-fn id() -> pdfcraft_sign::DigitalId {
+fn id() -> pdfwaraq_sign::DigitalId {
     let p12 = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/ec-p256.p12")).unwrap();
     pkcs12::open(&p12, "test").unwrap()
 }
@@ -55,28 +55,28 @@ fn refused(r: Result<Vec<u8>, SignError>) {
 
 #[test]
 fn a_document_with_an_approval_signature_cannot_be_certified() {
-    let signed = pdfcraft_sign::sign(&open(&fixture(&[])), &id(), &opts(None)).unwrap();
+    let signed = pdfwaraq_sign::sign(&open(&fixture(&[])), &id(), &opts(None)).unwrap();
     for level in 1..=3 {
-        refused(pdfcraft_sign::sign(&open(&signed), &id(), &opts(Some(level))));
+        refused(pdfwaraq_sign::sign(&open(&signed), &id(), &opts(Some(level))));
         // Signing an existing empty field as a certification is refused the same way.
-        refused(pdfcraft_sign::sign(&open(&signed), &id(), &SignOptions { field: Some("Approval".into()), ..opts(Some(level)) }));
+        refused(pdfwaraq_sign::sign(&open(&signed), &id(), &SignOptions { field: Some("Approval".into()), ..opts(Some(level)) }));
     }
     // An approval signature after it is still made.
-    let again = pdfcraft_sign::sign(&open(&signed), &id(), &SignOptions { field: Some("Approval".into()), ..opts(None) }).unwrap();
+    let again = pdfwaraq_sign::sign(&open(&signed), &id(), &SignOptions { field: Some("Approval".into()), ..opts(None) }).unwrap();
     let doc = open(&again);
-    assert_eq!(pdfcraft_sign::signatures(&doc, &again, &TrustStore::default()).iter().filter(|s| s.signed).count(), 2);
+    assert_eq!(pdfwaraq_sign::signatures(&doc, &again, &TrustStore::default()).iter().filter(|s| s.signed).count(), 2);
 }
 
 #[test]
 fn a_certified_document_cannot_be_certified_again() {
-    let certified = pdfcraft_sign::sign(&open(&fixture(&[])), &id(), &opts(Some(3))).unwrap();
-    refused(pdfcraft_sign::sign(&open(&certified), &id(), &opts(Some(2))));
+    let certified = pdfwaraq_sign::sign(&open(&fixture(&[])), &id(), &opts(Some(3))).unwrap();
+    refused(pdfwaraq_sign::sign(&open(&certified), &id(), &opts(Some(2))));
     let doc = open(&certified);
-    let listed = pdfcraft_sign::signatures(&doc, &certified, &TrustStore::default());
+    let listed = pdfwaraq_sign::signatures(&doc, &certified, &TrustStore::default());
     assert_eq!(listed.iter().filter(|s| s.certify.is_some()).count(), 1, "still one certification");
     // Signing after the certification is an approval signature, which it permits.
-    let approved = pdfcraft_sign::sign(&doc, &id(), &SignOptions { field: Some("Approval".into()), ..opts(None) }).unwrap();
-    let listed = pdfcraft_sign::signatures(&open(&approved), &approved, &TrustStore::default());
+    let approved = pdfwaraq_sign::sign(&doc, &id(), &SignOptions { field: Some("Approval".into()), ..opts(None) }).unwrap();
+    let listed = pdfwaraq_sign::signatures(&open(&approved), &approved, &TrustStore::default());
     assert_eq!(listed.iter().filter(|s| s.signed).count(), 2);
     assert_eq!(listed.iter().filter(|s| s.certify.is_some()).count(), 1);
 }
@@ -86,18 +86,18 @@ fn a_document_timestamp_counts_as_a_signature() {
     // A document timestamp in a field: any signature already present rules out certifying.
     let stamp = "<< /Type /Annot /Subtype /Widget /FT /Sig /T (Timestamp) /Rect [0 0 0 0] /P 3 0 R \
                  /V << /Type /DocTimeStamp /Filter /Adobe.PPKLite /SubFilter /ETSI.RFC3161 /ByteRange [0 10 20 10] /Contents <3082> >> >>";
-    refused(pdfcraft_sign::sign(&open(&fixture(&[stamp])), &id(), &opts(Some(2))));
+    refused(pdfwaraq_sign::sign(&open(&fixture(&[stamp])), &id(), &opts(Some(2))));
 }
 
 #[test]
 fn an_unsigned_document_is_still_certified() {
     for level in 1..=3 {
-        let certified = pdfcraft_sign::sign(&open(&fixture(&[])), &id(), &opts(Some(level))).unwrap();
-        let listed = pdfcraft_sign::signatures(&open(&certified), &certified, &TrustStore::default());
+        let certified = pdfwaraq_sign::sign(&open(&fixture(&[])), &id(), &opts(Some(level))).unwrap();
+        let listed = pdfwaraq_sign::signatures(&open(&certified), &certified, &TrustStore::default());
         assert_eq!(listed.iter().find(|s| s.signed).and_then(|s| s.certify), Some(level));
     }
     // An unsigned signature field does not count as a signature.
-    let certified = pdfcraft_sign::sign(&open(&fixture(&[])), &id(), &SignOptions { field: Some("Approval".into()), ..opts(Some(2)) }).unwrap();
-    let listed = pdfcraft_sign::signatures(&open(&certified), &certified, &TrustStore::default());
+    let certified = pdfwaraq_sign::sign(&open(&fixture(&[])), &id(), &SignOptions { field: Some("Approval".into()), ..opts(Some(2)) }).unwrap();
+    let listed = pdfwaraq_sign::signatures(&open(&certified), &certified, &TrustStore::default());
     assert_eq!(listed.iter().find(|s| s.field == "Approval").and_then(|s| s.certify), Some(2));
 }

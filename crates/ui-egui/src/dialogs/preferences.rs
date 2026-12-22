@@ -2,25 +2,25 @@
 
 use std::sync::{Arc, Mutex};
 
-use craft::behavior::DockSide;
-use craft::theme::color::{Rgba, Srgba};
-use craft::theme::selection::MotionChoice;
-use craft::theme::variant::Tone;
-use craft::theme_store::SelectionChange;
-use craft::theme_store::ui::AppearancePage;
-use craft::ui::contract::{Bind, Entry, Show as _};
-use craft::ui::dialog::DialogHost;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::preferences::{
+use waraq::behavior::DockSide;
+use waraq::theme::color::{Rgba, Srgba};
+use waraq::theme::selection::MotionChoice;
+use waraq::theme::variant::Tone;
+use waraq::theme_store::SelectionChange;
+use waraq::theme_store::ui::AppearancePage;
+use waraq::ui::contract::{Bind, Entry, Show as _};
+use waraq::ui::dialog::DialogHost;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::preferences::{
     GroupSpec, PageSpec, PrefValue, PreferencesDraft, PreferencesLayout, PreferencesMode, PreferencesModel, PreferencesState, PreferencesWindow,
     RowKind, RowSpec,
 };
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
-use craft::window::policy::TitleBarPref;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
+use waraq::window::policy::TitleBarPref;
 use egui::Ui;
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 use crate::canvas::{Fit, PageDisplay, ViewDefaults};
 use crate::colour_picker::PickerHost;
 use crate::i18n::{self, Lang};
@@ -29,7 +29,7 @@ use crate::state::Mode;
 use crate::ui_scale;
 use crate::units::Unit;
 
-/// What the open Preferences window keeps between passes; `PdfCraftApp::preferences` holds it while
+/// What the open Preferences window keeps between passes; `PdfWaraqApp::preferences` holds it while
 /// the window is open.
 pub struct PreferencesSession {
     state: PreferencesState,
@@ -45,20 +45,20 @@ pub struct PreferencesSession {
 }
 
 /// Preferences › AI Integrations: the agent settings, saved apart from the preferences where
-/// `pdfcraft-cli mcp` reads them ([`crate::agents`]), and the link's state the page shows.
+/// `pdfwaraq-cli mcp` reads them ([`crate::agents`]), and the link's state the page shows.
 #[cfg(not(target_arch = "wasm32"))]
 struct AgentsPart {
     /// The settings as the page edits them, under [`crate::agents::PAGE`].
-    draft: craft::ui::patterns::preferences::SettingsDraft,
+    draft: waraq::ui::patterns::preferences::SettingsDraft,
     /// The settings last saved.
     saved: crate::agents::AgentPrefs,
-    status: craft::automation::agents::AgentLinkStatus,
+    status: waraq::automation::agents::AgentLinkStatus,
     mcp_flag: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl AgentsPart {
-    fn new((saved, status, mcp_flag): (crate::agents::AgentPrefs, craft::automation::agents::AgentLinkStatus, bool)) -> Self {
+    fn new((saved, status, mcp_flag): (crate::agents::AgentPrefs, waraq::automation::agents::AgentLinkStatus, bool)) -> Self {
         let mut part = Self { draft: Default::default(), saved, status, mcp_flag };
         part.reset();
         part
@@ -69,7 +69,7 @@ impl AgentsPart {
         self.draft.set(crate::agents::PAGE, &crate::agents::prefs_json(&self.saved));
     }
 
-    /// The draft key of PdfCraft's own consent.
+    /// The draft key of PDFWaraq's own consent.
     fn connect_key() -> String {
         format!("{}.{}", crate::agents::PAGE, crate::agents::CONNECT_AGENTS)
     }
@@ -83,7 +83,7 @@ impl AgentsPart {
     }
 
     /// Follows the settings and the link as the window has them now.
-    fn refresh(&mut self, app: &PdfCraftApp) {
+    fn refresh(&mut self, app: &PdfWaraqApp) {
         let Some((saved, status, mcp_flag)) = app.agents_page_state() else { return };
         if saved != self.saved {
             self.saved = saved;
@@ -94,32 +94,32 @@ impl AgentsPart {
     }
 
     /// The page: the framework's Agents page over the draft. With the suite's `AI-MCP` flag the
-    /// ArtCraft Launcher's switch decides and the page has none of its own; without it, *Let AI
-    /// agents use this window* is PdfCraft's own consent
-    /// ([`crate::agents::AgentPrefs::connect_agents`], off by default, as in PhotoCraft) above
+    /// Waraq Hub's switch decides and the page has none of its own; without it, *Let AI
+    /// agents use this window* is PDFWaraq's own consent
+    /// ([`crate::agents::AgentPrefs::connect_agents`], off by default, as in PhotoWaraq) above
     /// Allow Agent Control and Control Port, then the agent folders and the closed-app choice
     /// ([`Self::folder_rows`]). A tick an agent's input or a `--control` run sends is
     /// ignored: only the person grants agents consent. Returns whether the draft changed.
     fn show(&mut self, ui: &mut Ui) -> bool {
-        use craft::ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _};
+        use waraq::ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _};
         let mut changed = false;
         if !self.mcp_flag {
             let key = Self::connect_key();
             let on = self.edited().connect_agents;
             let mut next = None;
             let label = tl!("Let AI agents use this window");
-            craft::ui::form::Field::new(label).id_salt("connect-agents").layout(FieldLayout::After).show(ui, |ui, _| {
-                next = craft::ui::choice::Checkbox::new(Bind::given(on)).show(ui).events.landed().cloned();
+            waraq::ui::form::Field::new(label).id_salt("connect-agents").layout(FieldLayout::After).show(ui, |ui, _| {
+                next = waraq::ui::choice::Checkbox::new(Bind::given(on)).show(ui).events.landed().cloned();
             });
             let remote = crate::agent_scope::confined() || self.status.launch_flags;
             if let Some(next) = next.filter(|next| *next != on && !remote) {
                 self.draft.set(&key, &next);
                 changed = true;
             }
-            let hint = tl!("Agents reach the open window through pdfcraft-cli mcp, on the Control Port (0: any free port).");
-            craft::ui::display::Text::new(hint).shade(craft::ui::display::Shade::Muted).show(ui);
+            let hint = tl!("Agents reach the open window through pdfwaraq-cli mcp, on the Control Port (0: any free port).");
+            waraq::ui::display::Text::new(hint).shade(waraq::ui::display::Shade::Muted).show(ui);
         }
-        let page = craft::automation::ui::agents::AgentsPage::new(crate::agents::PAGE, &mut self.draft, &self.status);
+        let page = waraq::automation::ui::agents::AgentsPage::new(crate::agents::PAGE, &mut self.draft, &self.status);
         changed |= page.mcp_flag(self.mcp_flag).show(ui).changed;
         if !self.mcp_flag {
             changed |= self.folder_rows(ui);
@@ -128,20 +128,20 @@ impl AgentsPart {
     }
 
     /// The agent folders and the closed-app choice, which the framework's page shows only with the
-    /// suite's `AI-MCP` flag: without it PdfCraft's own consent lets agents into the window, and
+    /// suite's `AI-MCP` flag: without it PDFWaraq's own consent lets agents into the window, and
     /// they use the same folders. Returns whether the draft changed.
     fn folder_rows(&mut self, ui: &mut Ui) -> bool {
-        use craft::control::agents::WhenAppClosed;
-        use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-        let env = craft::ui::runtime::env::Env::of(ui);
-        let words = env.words::<craft::automation::ui::agents::AgentsWords>();
+        use waraq::control::agents::WhenAppClosed;
+        use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+        let env = waraq::ui::runtime::env::Env::of(ui);
+        let words = env.words::<waraq::automation::ui::agents::AgentsWords>();
         let app = env.view().host().map_or("", |host| host.app().name);
         let key = |name: &str| format!("{}.{name}", crate::agents::PAGE);
         let mut changed = false;
         for (name, label) in [("readRoot", &words.read_root), ("writeRoot", &words.write_root)] {
             let folder_key = key(name);
-            let request = craft::host::PickRequest::folder("agents");
-            let out = craft::ui::patterns::preferences::PathSetting::new(label.clone(), &folder_key, &mut self.draft, request)
+            let request = waraq::host::PickRequest::folder("agents");
+            let out = waraq::ui::patterns::preferences::PathSetting::new(label.clone(), &folder_key, &mut self.draft, request)
                 .placeholder(words.none.clone())
                 .show(ui);
             changed |= out.changed;
@@ -162,9 +162,9 @@ impl AgentsPart {
             .collect();
         let label: Label = words.when_closed.fill(&[("app", app)]).into();
         let mut picked = None;
-        craft::ui::form::Field::new(label.clone()).id_salt("closed").show(ui, |ui, _| {
+        waraq::ui::form::Field::new(label.clone()).id_salt("closed").show(ui, |ui, _| {
             picked =
-                craft::ui::pickers::Select::new(label.clone(), Bind::given(current), &choices).id_salt("closed").show(ui).events.landed().copied();
+                waraq::ui::pickers::Select::new(label.clone(), Bind::given(current), &choices).id_salt("closed").show(ui).events.landed().copied();
         });
         if let Some(picked) = picked.filter(|picked| *picked != current) {
             self.draft.set(&closed_key, &picked.name());
@@ -183,7 +183,7 @@ mod agents_tests {
     /// Clicks *Let AI agents use this window* on a fresh page, with an agent's folders in force
     /// (its request or input) or not, and returns whether the draft took the tick.
     fn ticked(by_agent: bool) -> bool {
-        let part = AgentsPart::new((crate::agents::AgentPrefs::default(), craft::automation::agents::AgentLinkStatus::default(), false));
+        let part = AgentsPart::new((crate::agents::AgentPrefs::default(), waraq::automation::agents::AgentLinkStatus::default(), false));
         let mut h = egui_kittest::Harness::new_ui_state(
             move |ui, part: &mut AgentsPart| {
                 let guard = by_agent.then(crate::agent_scope::deny_all);
@@ -191,7 +191,7 @@ mod agents_tests {
             },
             part,
         );
-        PdfCraftApp::install_runtime(&h.ctx);
+        PdfWaraqApp::install_runtime(&h.ctx);
         h.run();
         h.get_by_label("Let AI agents use this window").click();
         h.run();
@@ -210,7 +210,7 @@ mod agents_tests {
 type Answers = Arc<Mutex<Vec<(String, Srgba)>>>;
 
 impl PreferencesSession {
-    fn new(app: &PdfCraftApp) -> Self {
+    fn new(app: &PdfWaraqApp) -> Self {
         Self {
             state: PreferencesState::default(),
             draft: PrefsDraft::from_app(app),
@@ -242,7 +242,7 @@ struct PrefsDraft {
     recent_limit: usize,
     system_title_bar: bool,
     show_page_edge_shadows: bool,
-    reading_colors: pdfcraft_render::ReadingColors,
+    reading_colors: pdfwaraq_render::ReadingColors,
     // The picker stays editable even when the custom palette currently equals a preset.
     custom_reading_colors: bool,
     default_mode: Mode,
@@ -268,7 +268,7 @@ struct PrefsDraft {
 }
 
 impl PrefsDraft {
-    fn from_app(app: &PdfCraftApp) -> Self {
+    fn from_app(app: &PdfWaraqApp) -> Self {
         Self {
             language: app.language.clone(),
             ui_scale: app.ui_scale,
@@ -310,11 +310,11 @@ impl PrefsDraft {
         }
     }
 
-    /// The draft a fresh install starts with: the values `PdfCraftApp::with_host` starts the app with, and the
+    /// The draft a fresh install starts with: the values `PdfWaraqApp::with_host` starts the app with, and the
     /// engine session's own for the date format, date language and JavaScript.
-    // PLAN: the app's starting values are literals in `PdfCraftApp::with_host`, not a shared item; this list repeats them.
+    // PLAN: the app's starting values are literals in `PdfWaraqApp::with_host`, not a shared item; this list repeats them.
     fn defaults() -> Self {
-        let engine = pdfcraft_engine::Session::new();
+        let engine = pdfwaraq_engine::Session::new();
         let prefs = crate::comments::CommentPrefs::default();
         Self {
             language: i18n::AUTO.to_string(),
@@ -358,7 +358,7 @@ impl PrefsDraft {
     }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// Opens Preferences, or leaves the open window as it is.
     pub fn open_preferences(&mut self) {
         if self.preferences.is_none() {
@@ -460,14 +460,14 @@ struct Texts {
 }
 
 impl Texts {
-    fn new(app: &PdfCraftApp, draft: &PrefsDraft, ctx: &egui::Context) -> Self {
-        use pdfcraft_engine::dates::DATE_FORMATS;
+    fn new(app: &PdfWaraqApp, draft: &PrefsDraft, ctx: &egui::Context) -> Self {
+        use pdfwaraq_engine::dates::DATE_FORMATS;
         let native_pixels = ctx.native_pixels_per_point().unwrap_or(1.0);
-        let system_text_scale = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
+        let system_text_scale = waraq::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let auto_percent = ui_scale::percent(ui_scale::drawn(None, system_text_scale, native_pixels));
         let sample = |f: &str| format!("{}   {f}", app.date_text(Some(f)).unwrap_or_default());
         let interface = i18n::current().picker_name(|text| picker_text_is_drawable(ctx, text));
-        let bad = app.date_text(None).map(|today| pdfcraft_engine::dates::unwritable(&today)).unwrap_or_default();
+        let bad = app.date_text(None).map(|today| pdfwaraq_engine::dates::unwritable(&today)).unwrap_or_default();
         let unwritable = if bad.is_empty() {
             String::new()
         } else {
@@ -503,7 +503,7 @@ const FOLLOW_ID: &str = "";
 
 /// The app's side of the window: maps rows to the draft and the draft to the app.
 struct Prefs<'a> {
-    app: &'a mut PdfCraftApp,
+    app: &'a mut PdfWaraqApp,
     draft: &'a mut PrefsDraft,
     selection: &'a mut SelectionChange,
     host: &'a mut DialogHost,
@@ -517,7 +517,7 @@ struct Prefs<'a> {
 
 impl<'a> Prefs<'a> {
     fn new(
-        app: &'a mut PdfCraftApp,
+        app: &'a mut PdfWaraqApp,
         draft: &'a mut PrefsDraft,
         selection: &'a mut SelectionChange,
         host: &'a mut DialogHost,
@@ -606,13 +606,13 @@ fn speed_table<'a>() -> Table<'a, ScrollSpeed> {
 }
 
 /// The reading-colour presets by the id `ReadingColors::mode_name` gives them.
-fn reading_presets() -> [(&'static str, &'static str, pdfcraft_render::ReadingColors); 5] {
+fn reading_presets() -> [(&'static str, &'static str, pdfwaraq_render::ReadingColors); 5] {
     [
-        ("off", tl!("Off"), pdfcraft_render::ReadingColors::default()),
-        ("black-on-white", tl!("Black on white"), pdfcraft_render::ReadingColors::BLACK_ON_WHITE),
-        ("white-on-black", tl!("White on black"), pdfcraft_render::ReadingColors::WHITE_ON_BLACK),
-        ("yellow-on-black", tl!("Yellow on black"), pdfcraft_render::ReadingColors::YELLOW_ON_BLACK),
-        ("green-on-black", tl!("Green on black"), pdfcraft_render::ReadingColors::GREEN_ON_BLACK),
+        ("off", tl!("Off"), pdfwaraq_render::ReadingColors::default()),
+        ("black-on-white", tl!("Black on white"), pdfwaraq_render::ReadingColors::BLACK_ON_WHITE),
+        ("white-on-black", tl!("White on black"), pdfwaraq_render::ReadingColors::WHITE_ON_BLACK),
+        ("yellow-on-black", tl!("Yellow on black"), pdfwaraq_render::ReadingColors::YELLOW_ON_BLACK),
+        ("green-on-black", tl!("Green on black"), pdfwaraq_render::ReadingColors::GREEN_ON_BLACK),
     ]
 }
 
@@ -637,7 +637,7 @@ fn picker_text_is_drawable(ctx: &egui::Context, text: &str) -> bool {
 }
 
 /// The name a date-language option shows: the language's own name when the fonts can draw it, else English.
-fn date_language_picker_name(ctx: &egui::Context, l: &pdfcraft_engine::dates::DateLanguage) -> &'static str {
+fn date_language_picker_name(ctx: &egui::Context, l: &pdfwaraq_engine::dates::DateLanguage) -> &'static str {
     if picker_text_is_drawable(ctx, l.name) { l.name } else { i18n::english_name_for_code(l.code) }
 }
 
@@ -654,7 +654,7 @@ impl PreferencesModel for Prefs<'_> {
         ];
         #[cfg(not(target_arch = "wasm32"))]
         if self.agents.is_some() {
-            let keywords = "agents AI MCP ArtCraft Launcher control port folders";
+            let keywords = "agents AI MCP Waraq Hub control port folders";
             pages.push(PageSpec::custom(crate::agents::PAGE, tl!(crate::agents::PAGE_TITLE)).keywords(keywords));
         }
         pages
@@ -688,7 +688,7 @@ impl PreferencesModel for Prefs<'_> {
                 if id == "custom" {
                     d.custom_reading_colors = true;
                     if d.reading_colors.params.is_none() {
-                        d.reading_colors = pdfcraft_render::ReadingColors::BLACK_ON_WHITE;
+                        d.reading_colors = pdfwaraq_render::ReadingColors::BLACK_ON_WHITE;
                     }
                 } else if let Some((.., colors)) = reading_presets().into_iter().find(|(name, ..)| *name == id) {
                     d.custom_reading_colors = false;
@@ -754,7 +754,7 @@ impl PreferencesModel for Prefs<'_> {
         }
         let before = self.draft.date_format.clone();
         let mut text = self.draft.date_format.clone();
-        TextField::new(tl!("Pattern"), Bind::bound(&mut text)).limit(pdfcraft_engine::dates::MAX_DATE_FORMAT_CHARS).show(ui);
+        TextField::new(tl!("Pattern"), Bind::bound(&mut text)).limit(pdfwaraq_engine::dates::MAX_DATE_FORMAT_CHARS).show(ui);
         self.draft.date_format = text;
         match &self.texts.today {
             Ok(today) => {
@@ -782,9 +782,9 @@ impl PreferencesModel for Prefs<'_> {
             return false;
         }
         let before = self.selection.clone();
-        // PdfCraft keeps its own appearance and no favourite themes (L-224).
+        // PDFWaraq keeps its own appearance and no favourite themes (L-224).
         let suite = self.app.suite_view();
-        let system_dark = craft::ui::runtime::env::system_appearance(self.ctx).appearance.mode == Some(craft::theme::Mode::Dark);
+        let system_dark = waraq::ui::runtime::env::system_appearance(self.ctx).appearance.mode == Some(waraq::theme::Mode::Dark);
         AppearancePage::new(&suite, Bind::bound(&mut *self.selection))
             .can_favorite(false)
             .size(false)
@@ -1011,7 +1011,7 @@ impl Prefs<'_> {
         {
             rows.push(RowSpec::new(
                 "general.reopen",
-                tl!("Reopen the files that were open when PdfCraft last closed"),
+                tl!("Reopen the files that were open when PDFWaraq last closed"),
                 RowKind::Bool(d.reopen_last_session),
             ));
             rows.push(RowSpec::new(
@@ -1020,7 +1020,7 @@ impl Prefs<'_> {
                 RowKind::Bool(d.restore_last_view),
             ));
             rows.push(RowSpec::new("general.reload", tl!("Reload documents when their files change on disk"), RowKind::Bool(d.reload_changed_files)));
-            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PdfCraft starts"), RowKind::Bool(d.update_check_at_start)));
+            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PDFWaraq starts"), RowKind::Bool(d.update_check_at_start)));
         }
         rows.push(RowSpec::new("general.secured_notice", tl!("Show a notice when a document is secured"), RowKind::Bool(d.show_secured_notice)));
         // Viewer chrome only: validation and the Signatures panel are the same either way (#4221).
@@ -1096,7 +1096,7 @@ impl Prefs<'_> {
             RowSpec::new("view.zoom", tl!("Custom zoom (%)"), RowKind::int((v.zoom * 100.0).round() as i64, 8..=6400)),
             RowSpec::new("view.always", tl!("Always use my default zoom and page layout"), RowKind::Bool(d.always_default_view)),
             RowSpec::new("view.text_links", tl!("Open web and email addresses written in the page text"), RowKind::Bool(d.text_links))
-                .help(tl!("Only web (http, https) and email addresses open, and PdfCraft asks first, as for other links.")),
+                .help(tl!("Only web (http, https) and email addresses open, and PDFWaraq asks first, as for other links.")),
             RowSpec::new(
                 "view.selection_footer_percent",
                 tl!("Footer excluded from text selection (% of page height)"),
@@ -1127,7 +1127,7 @@ impl Prefs<'_> {
     }
 
     fn fill_sign_page(&self) -> PageSpec<'_> {
-        use pdfcraft_engine::dates::{DATE_FORMATS, DATE_LANGUAGES};
+        use pdfwaraq_engine::dates::{DATE_FORMATS, DATE_LANGUAGES};
         let d = &*self.draft;
         let t = &self.texts;
         let preset = DATE_FORMATS.iter().position(|f| *f == d.date_format).and_then(|i| DATE_FORMATS.get(i).copied()).unwrap_or(t.date_custom_id);

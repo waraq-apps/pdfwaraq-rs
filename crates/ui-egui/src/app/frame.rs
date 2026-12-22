@@ -1,9 +1,9 @@
-use super::PdfCraftApp;
+use super::PdfWaraqApp;
 
-use craft::ui::runtime::frame::FrameInput;
-use craft::ui::shell::embed;
+use waraq::ui::runtime::frame::FrameInput;
+use waraq::ui::shell::embed;
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// The app's part of [`eframe::App::raw_input_hook`], before egui reads the frame's input:
     /// the runtime hands over what it gathered since the last frame (the commands fired) and takes this frame's root values,
     /// command states and host. eframe calls the hook once per frame, before the first pass, so
@@ -30,7 +30,7 @@ impl PdfCraftApp {
         embed::before_input(ctx, |output| {
             for fired in &output.fired {
                 // A key pressed with typing the field refused (⌘S right after Enter) goes with the refusal.
-                if typing_refused && fired.source == craft::ui::runtime::commands::FireSource::Key {
+                if typing_refused && fired.source == waraq::ui::runtime::commands::FireSource::Key {
                     continue;
                 }
                 self.run_fired(ctx, fired);
@@ -50,10 +50,10 @@ impl PdfCraftApp {
         let language = crate::i18n::Lang::from_pref(&self.language);
         let date_language = self.session.date_language().unwrap_or(language.code());
         if self.host_date_language.as_deref() != Some(date_language) {
-            catalogs.set_dates(craft_i18n::DateFormat::new(&craft_i18n::Region::from_tag(date_language)));
+            catalogs.set_dates(waraq_i18n::DateFormat::new(&waraq_i18n::Region::from_tag(date_language)));
             self.host_date_language = Some(date_language.to_string());
         }
-        let lang = catalogs.from_code(language.code()).unwrap_or(craft_i18n::Lang::EN);
+        let lang = catalogs.from_code(language.code()).unwrap_or(waraq_i18n::Lang::EN);
         if self.host.lang() != lang {
             self.host = std::sync::Arc::new(self.host.with_lang(lang));
         }

@@ -8,13 +8,13 @@
 
 use std::time::SystemTime;
 
-use craft::host::PickRequest;
-use craft::host::queue::Priority;
-use craft::i18n::AgeStyle;
-use craft::ui::runtime::env::Env;
-use craft::ui::shell::{FolderListing as ShellListing, PinnedFile, PinnedFolder};
+use waraq::host::PickRequest;
+use waraq::host::queue::Priority;
+use waraq::i18n::AgeStyle;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::shell::{FolderListing as ShellListing, PinnedFile, PinnedFolder};
 
-use crate::PdfCraftApp;
+use crate::PdfWaraqApp;
 
 /// At most this many folders can be pinned.
 pub const MAX_PINNED: usize = 8;
@@ -227,7 +227,7 @@ fn cloud_drive(folder: &str) -> String {
     if account.is_empty() { provider.to_string() } else { format!("{provider} · {account}") }
 }
 
-impl PdfCraftApp {
+impl PdfWaraqApp {
     /// File ▸ Pin folder to Home…: choose a folder whose newest PDFs Home lists.
     pub fn pin_folder_dialog(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -327,10 +327,10 @@ impl PdfCraftApp {
         self.pinned.stale = false;
         self.pinned.last_scan = Some(now);
         let folders = self.pinned.folders.clone();
-        // PLAN: assumed field `pinned_jobs: JobQueue<(), Vec<FolderListing>>` on PdfCraftApp (pdf-hub-w1).
+        // PLAN: assumed field `pinned_jobs: JobQueue<(), Vec<FolderListing>>` on PdfWaraqApp (pdf-hub-w1).
         // A panicking listing delivers nothing; the next due listing makes up for it.
         self.pinned_jobs.submit((), Priority::BACKGROUND, move |_| {
-            pdfcraft_engine::guard(|| folders.iter().map(|f| list(f)).collect::<Vec<FolderListing>>()).unwrap_or_default()
+            pdfwaraq_engine::guard(|| folders.iter().map(|f| list(f)).collect::<Vec<FolderListing>>()).unwrap_or_default()
         });
     }
 
@@ -352,7 +352,7 @@ impl PdfCraftApp {
 /// A running scan requests its own repaint on completion. An unfocused window schedules no
 /// wake-up, so it never keeps a sleeping disk or synced folder busy; regaining focus repaints
 /// and lists again when due.
-impl PdfCraftApp {
+impl PdfWaraqApp {
     pub fn schedule_pinned_rescan(&self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
         if !self.pinned.folders.is_empty()
@@ -439,7 +439,7 @@ mod tests {
 
     #[test]
     fn a_missing_folder_lists_as_unavailable() {
-        let missing = std::env::temp_dir().join(format!("pdfcraft-no-such-folder-{}", std::process::id()));
+        let missing = std::env::temp_dir().join(format!("pdfwaraq-no-such-folder-{}", std::process::id()));
         let l = list(&missing.to_string_lossy());
         assert!(l.unavailable);
         assert!(l.files.is_empty());

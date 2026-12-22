@@ -1,5 +1,5 @@
 [package]
-name = "pdfcraft-preflight"
+name = "pdfwaraq-preflight"
 description = "Standards: verify PDF/A (ISO 19005) conformance and convert documents to PDF/A-2b or 3b"
 version.workspace = true
 edition.workspace = true
@@ -11,11 +11,11 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-craft-cms-v2 = { package = "craft-cms", version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "3d597d241e1480be136940bfa5b5ec39f19d73ee" }
-craft-xml = { workspace = true }
-pdfcraft-content = { workspace = true }
-pdfcraft-cos = { workspace = true }
-pdfcraft-model = { workspace = true }
+waraq-cms-v2 = { package = "waraq-cms", version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.21-pdfwaraq" }
+waraq-xml = { workspace = true }
+pdfwaraq-content = { workspace = true }
+pdfwaraq-cos = { workspace = true }
+pdfwaraq-model = { workspace = true }
 
 [dev-dependencies]
 flate2 = { workspace = true }

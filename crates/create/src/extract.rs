@@ -1,13 +1,13 @@
 //! Export a PDF ▸ Image ▸ Export all images, and Edit ▸ Save image as: the images that pages
 //! use, as files. JPEG images are written unchanged; other images, and JPEG images with
 //! transparency or with CMYK samples a viewer would read inverted, are decoded and written as PNG with their soft mask, stencil mask or colour
-//! key as alpha. Images PdfCraft can't decode yet (JPEG 2000, separations) are
+//! key as alpha. Images PDFWaraq can't decode yet (JPEG 2000, separations) are
 //! reported, never silently left out.
 
 use std::collections::{HashMap, HashSet};
 
-use pdfcraft_cos::{Dict, Document, ImageBudget, MAX_DECODED, ObjRef, Object, Stream};
-use pdfcraft_filters::FilterError;
+use pdfwaraq_cos::{Dict, Document, ImageBudget, MAX_DECODED, ObjRef, Object, Stream};
+use pdfwaraq_filters::FilterError;
 
 /// One image, ready to write.
 #[derive(Clone, Debug, PartialEq)]
@@ -61,7 +61,7 @@ pub fn extract_images(doc: &Document, pages: &[usize], min_side: u32) -> ImageEx
 /// [`extract_images`] within `budget`, and holding `max_bytes` of files. An image past either is
 /// left out, with the reason.
 pub(crate) fn extract_images_within(doc: &Document, pages: &[usize], min_side: u32, budget: &mut ImageBudget, max_bytes: usize) -> ImageExport {
-    let all = pdfcraft_model::pages(doc);
+    let all = pdfwaraq_model::pages(doc);
     let mut out = ImageExport::default();
     let mut seen = HashSet::new();
     let mut masks = Masks::default();
@@ -170,8 +170,8 @@ fn filters(doc: &Document, s: &Stream) -> Result<Vec<Vec<u8>>, String> {
         None | Some(Object::Null) => Ok(Vec::new()),
         Some(Object::Name(n)) => Ok(vec![n.to_vec()]),
         // Before anything is resolved or copied for each filter: no decoder takes a longer chain.
-        Some(Object::Array(a)) if a.len() > pdfcraft_filters::MAX_CHAIN => {
-            Err(format!("/Filter lists more than {} filters", pdfcraft_filters::MAX_CHAIN))
+        Some(Object::Array(a)) if a.len() > pdfwaraq_filters::MAX_CHAIN => {
+            Err(format!("/Filter lists more than {} filters", pdfwaraq_filters::MAX_CHAIN))
         }
         Some(Object::Array(a)) => a.iter().map(|f| doc.resolve(f).as_name().map(<[u8]>::to_vec)).collect::<Option<Vec<_>>>().ok_or_else(invalid),
         Some(_) => Err(invalid()),
@@ -223,7 +223,7 @@ fn image(doc: &Document, s: &Stream, budget: &mut ImageBudget, masks: &mut Masks
         let normalized = normalized_stream(doc, s, &f, false);
         let direct = doc.with_direct_parms(&normalized);
         let chain = direct.filters();
-        let Some(((pdfcraft_filters::Filter::Dct, _), prefix)) = chain.split_last() else {
+        let Some(((pdfwaraq_filters::Filter::Dct, _), prefix)) = chain.split_last() else {
             return Err("invalid JPEG filter chain".into());
         };
         std::borrow::Cow::Owned(budget.decode_chain(prefix, &s.raw, MAX_DECODED).map_err(|e| e.to_string())?)
@@ -389,28 +389,28 @@ fn jpeg_size(data: &[u8]) -> Option<(usize, usize)> {
         return None;
     }
     let mut size = None;
-    let _ = craft_image_codecs::jpeg_probe::walk_jpeg_segments(data, |marker, _span, seg| {
-        if craft_image_codecs::jpeg_probe::is_sof_marker(marker) {
+    let _ = waraq_image_codecs::jpeg_probe::walk_jpeg_segments(data, |marker, _span, seg| {
+        if waraq_image_codecs::jpeg_probe::is_sof_marker(marker) {
             if let Some(&[_, h0, h1, w0, w1, ..]) = seg.get(..5) {
                 size = Some((usize::from(u16::from_be_bytes([w0, w1])), usize::from(u16::from_be_bytes([h0, h1]))));
             }
-            return Ok(craft_image_codecs::jpeg_probe::JpegVisit::Stop);
+            return Ok(waraq_image_codecs::jpeg_probe::JpegVisit::Stop);
         }
-        Ok(craft_image_codecs::jpeg_probe::JpegVisit::Continue)
+        Ok(waraq_image_codecs::jpeg_probe::JpegVisit::Continue)
     });
     size
 }
 
 /// JPEG `data`, decoded, if its header says it is `w` × `h`.
-fn jpeg_of_size(data: &[u8], w: usize, h: usize) -> Option<craft_jpeg::Decoded> {
+fn jpeg_of_size(data: &[u8], w: usize, h: usize) -> Option<waraq_jpeg::Decoded> {
     if jpeg_size(data)? != (w, h) {
         return None;
     }
     #[cfg(test)]
     JPEGS_DECODED.with(|n| n.set(n.get() + 1));
-    let mut limits = craft_jpeg::Limits::default();
+    let mut limits = waraq_jpeg::Limits::default();
     limits.max_pixels = (u64::from(u16::MAX)) * (u64::from(u16::MAX));
-    craft_jpeg::decode(data, &limits, None).ok()
+    waraq_jpeg::decode(data, &limits, None).ok()
 }
 
 /// A JPEG's samples (8 bits): grey for a grey image, CMYK as stored for a CMYK one, else RGB,
@@ -431,7 +431,7 @@ fn jpeg_samples(data: &[u8], space: &Space, w: usize, h: usize) -> Option<(Vec<u
         &stripped[..]
     };
     let dec = jpeg_of_size(data, w, h)?;
-    let craft_jpeg::Samples::U8(px) = dec.samples else {
+    let waraq_jpeg::Samples::U8(px) = dec.samples else {
         return None;
     };
     Some(match space {
@@ -480,12 +480,12 @@ fn jpeg_samples(data: &[u8], space: &Space, w: usize, h: usize) -> Option<(Vec<u
 /// a decoder converting to RGB inverts them, with YCCK converted to CMYK.
 fn adobe_transform(data: &[u8]) -> Option<u8> {
     let mut transform = None;
-    let _ = craft_image_codecs::jpeg_probe::walk_jpeg_segments(data, |marker, _span, seg| {
+    let _ = waraq_image_codecs::jpeg_probe::walk_jpeg_segments(data, |marker, _span, seg| {
         if marker == 0xEE && seg.starts_with(b"Adobe") && seg.len() >= 12 {
             transform = Some(seg[11]);
-            return Ok(craft_image_codecs::jpeg_probe::JpegVisit::Stop);
+            return Ok(waraq_image_codecs::jpeg_probe::JpegVisit::Stop);
         }
-        Ok(craft_image_codecs::jpeg_probe::JpegVisit::Continue)
+        Ok(waraq_image_codecs::jpeg_probe::JpegVisit::Continue)
     });
     transform
 }
@@ -501,13 +501,13 @@ fn cmyk_jpeg_samples(data: &[u8], w: usize, h: usize) -> Option<Vec<u8>> {
         &stripped[..]
     };
     let transform = adobe_transform(data);
-    let mut limits = craft_jpeg::Limits::default();
+    let mut limits = waraq_jpeg::Limits::default();
     limits.max_pixels = (u64::from(u16::MAX)) * (u64::from(u16::MAX));
-    let decoded = craft_jpeg::decode(data, &limits, transform).ok()?;
+    let decoded = waraq_jpeg::decode(data, &limits, transform).ok()?;
     if decoded.width as usize != w || decoded.height as usize != h || decoded.components != 4 {
         return None;
     }
-    let craft_jpeg::Samples::U8(mut px) = decoded.samples else {
+    let waraq_jpeg::Samples::U8(mut px) = decoded.samples else {
         return None;
     };
     if px.len() != w.checked_mul(h)?.checked_mul(4)? {
@@ -744,7 +744,7 @@ fn gray_plane(doc: &Document, m: &Stream, w: usize, h: usize, budget: &mut Image
                 return None;
             }
             let dec = jpeg_of_size(&m.raw, mw, mh)?;
-            let craft_jpeg::Samples::U8(px) = dec.samples else {
+            let waraq_jpeg::Samples::U8(px) = dec.samples else {
                 return None;
             };
             match dec.components {
@@ -805,12 +805,12 @@ pub(crate) fn scaled(img: &image::GrayImage, w: u32, h: u32) -> image::GrayImage
 fn png(w: u32, h: u32, rgb: &[u8], alpha: Option<&[u8]>) -> Result<Vec<u8>, String> {
     let (layout, data) = match alpha {
         Some(a) => (
-            craft_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::ChannelLayout::Rgba,
             rgb.as_chunks::<3>().0.iter().zip(a).flat_map(|(c, a)| [c[0], c[1], c[2], *a]).collect::<Vec<u8>>(),
         ),
-        None => (craft_image_codecs::ChannelLayout::Rgb, rgb.to_vec()),
+        None => (waraq_image_codecs::ChannelLayout::Rgb, rgb.to_vec()),
     };
-    let img = craft_image_codecs::Image::from_u8(w, h, layout, data).map_err(|e| e.to_string())?;
-    let opts = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &opts).map_err(|e| e.to_string())
+    let img = waraq_image_codecs::Image::from_u8(w, h, layout, data).map_err(|e| e.to_string())?;
+    let opts = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &opts).map_err(|e| e.to_string())
 }
