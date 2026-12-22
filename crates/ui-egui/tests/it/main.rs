@@ -41,6 +41,8 @@ mod create;
 mod date_format;
 mod dialog_chrome;
 mod design_gate;
+#[cfg(not(target_arch = "wasm32"))]
+mod licence_lock;
 mod document_links;
 mod edit;
 mod editing;

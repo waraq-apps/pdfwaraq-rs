@@ -121,6 +121,9 @@ toml = "1"
 xattr = "1.6"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# The licence test signs its own tokens with a throw-away key (the versions waraq-licence verifies with).
+p256_licence = { package = "p256", version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+base64_licence = { package = "base64", version = "0.22" }
 # `Updater::ready_for_tests` (through the facade): an updater whose update has installed, for the
 # Restart to Update screen tests.
 waraq-update = { workspace = true, features = ["screen-testing"] }
