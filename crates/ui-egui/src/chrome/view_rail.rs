@@ -62,7 +62,7 @@ fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
     let (field_rect, _) = ui.allocate_exact_size(field_size, egui::Sense::hover());
     let focus_page = ui.ctx().data_mut(|data| data.remove_temp::<bool>(input_id.with("rail-placement-focus"))).unwrap_or_default();
     let page_field =
-        TextField::new("Current page", Bind::bound(&mut view.page_input)).id(input_id).centred().select_on_focus().select_all(reselect).submits();
+        TextField::new("Current page", Bind::bound(&mut view.page_input)).id(input_id).select_on_focus().select_all(reselect).submits();
     let page_field = if focus_page { page_field.request_focus(focus::FocusRequest::Take) } else { page_field };
     let edit = page_field.show_at(ui, field_rect);
     if !edit.events.is_empty() {
