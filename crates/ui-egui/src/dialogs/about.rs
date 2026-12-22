@@ -9,8 +9,8 @@ use crate::PdfWaraqApp;
 const MARK: &[u8] = include_bytes!("../../../../docs/brand/waraq-mark.svg");
 /// The Waraq wordmark for a light theme.
 const LOGO: &[u8] = include_bytes!("../../../../docs/brand/waraq-logo.svg");
-/// The Waraq wordmark for a dark theme, which the light one would not read on.
-const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/waraq-logo-white.svg");
+/// The Waraq family picture also reads on a dark theme.
+const LOGO_WHITE: &[u8] = LOGO;
 
 /// The address of the About window's Copy button. The framework's link row reports an activated link's
 /// address and the app acts on it; this one is no web address, so it is never opened.
@@ -33,10 +33,7 @@ fn info(version: Option<&str>) -> AboutInfo {
         pdfwaraq_engine::links::LINKS
             .iter()
             .enumerate()
-            .map(|(i, l)| {
-                let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
-                AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
-            })
+            .map(|(_, l)| AboutLink::new(tl!(l.label).to_string(), l.url).icon(IconId::new(l.icon)))
             .chain(std::iter::once(copy)),
     )
 }

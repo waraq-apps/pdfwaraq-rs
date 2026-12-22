@@ -7,10 +7,8 @@ use std::path::{Path, PathBuf};
 /// The app's name in Waraq URLs (`waraqapps.com/apps/{APP}`, `github.com/storytold/{APP}`).
 pub const APP: &str = "pdfwaraq";
 
-pub const DISCORD: &str = "https://waraqapps.com";
 pub const WEBSITE: &str = "https://waraqapps.com";
 pub const APP_PAGE: &str = "https://waraqapps.com";
-pub const GITHUB: &str = "https://github.com/waraq-apps/pdfwaraq-rs";
 
 /// A link and the registry command that opens it.
 #[derive(Clone, Copy, Debug)]
@@ -22,13 +20,8 @@ pub struct Link {
     pub icon: &'static str,
 }
 
-/// In the order they are shown. Discord comes first: it is where people get help fastest.
-pub const LINKS: &[Link] = &[
-    Link { command: "help.discord", label: "Join the Waraq Discord", url: DISCORD, icon: "messages-square" },
-    Link { command: "help.app_page", label: "PDFWaraq web page", url: APP_PAGE, icon: "globe" },
-    Link { command: "help.github", label: "PDFWaraq on GitHub", url: GITHUB, icon: "code-xml" },
-    Link { command: "help.website", label: "Waraq website", url: WEBSITE, icon: "open" },
-];
+/// In the order they are shown.
+pub const LINKS: &[Link] = &[Link { command: "help.website", label: "Waraq website", url: WEBSITE, icon: "open" }];
 
 pub fn for_command(id: &str) -> Option<&'static Link> {
     LINKS.iter().find(|l| l.command == id)

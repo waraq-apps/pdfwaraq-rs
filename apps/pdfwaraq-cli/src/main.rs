@@ -207,8 +207,6 @@ fn stdout_line(line: std::fmt::Arguments<'_>) -> Result<(), CliError> {
 
 fn version() -> Result<(), CliError> {
     stdout_line(format_args!("pdfwaraq-cli {}", pdfwaraq_engine::build_info::version()))?;
-    stdout_line(format_args!("Discord: {}  (help and feedback)", pdfwaraq_engine::links::DISCORD))?;
-    stdout_line(format_args!("Web:     {}", pdfwaraq_engine::links::APP_PAGE))?;
-    stdout_line(format_args!("Source:  {}", pdfwaraq_engine::links::GITHUB))?;
+    stdout_line(format_args!("Web: {}", pdfwaraq_engine::links::APP_PAGE))?;
     Ok(())
 }
