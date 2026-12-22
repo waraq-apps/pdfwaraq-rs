@@ -160,12 +160,9 @@ impl PdfWaraqApp {
         if i18n::Lang::from_pref(&self.language).code() == "ar" { waraq_licence::ui::Lang::Ar } else { waraq_licence::ui::Lang::En }
     }
 
-    /// " (Unlicensed)" after the window title while the licence has ended, else empty.
+    /// Nothing after the window title: the title is only ever "name.pdf - PDFWaraq" (Arabic:
+    /// "وثائق ورق"). A locked licence is shown by the family licence screen, never in the title.
     fn licence_suffix(&self) -> String {
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(gate) = &self.gate {
-            return gate.title_suffix(self.licence_lang());
-        }
         String::new()
     }
 

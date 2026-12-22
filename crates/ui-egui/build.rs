@@ -124,10 +124,14 @@ fn with_overlay(code: &str, app: std::path::PathBuf) -> std::path::PathBuf {
         return app;
     };
     let merged = std::path::PathBuf::from(out_dir).join(format!("overlay-{code}.tsv"));
-    let mut text = base.clone();
-    if !text.ends_with('\n') {
-        text.push('\n');
-    }
+    // A row of the overlay wins over the shared catalog's row for the same text and context: the
+    // base lines it repeats are dropped (the 1:1 Arabic of the program this one replaces lives there).
+    let row_key = |line: &str| {
+        let mut f = line.splitn(3, '\t');
+        (f.next().unwrap_or("").to_owned(), f.next().unwrap_or("").to_owned())
+    };
+    let overridden: std::collections::HashSet<(String, String)> = extra.lines().filter(|l| l.splitn(3, '\t').count() == 3).map(row_key).collect();
+    let mut text: String = base.lines().filter(|l| !overridden.contains(&row_key(l))).map(|l| format!("{l}\n")).collect();
     text.push_str(&extra);
     // The shared catalog spells the app "PdfWaraq"; the code and the window say "PDFWaraq" (Arabic:
     // «وثائق ورق»). Every row that names the app gets a twin under the new spelling, unless the

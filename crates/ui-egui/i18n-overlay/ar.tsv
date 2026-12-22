@@ -4,7 +4,6 @@
 	PDF 1.2 and later (40-bit RC4)	PDF 1.2 وما بعده (RC4 40 بت)
 	Enable JavaScript in forms	تفعيل JavaScript في النماذج
 	Scripts run in a sandbox without file or network access. A script that asks to open a web page needs your permission first. With JavaScript off, the standard format, validate and calculate functions still work.	تعمل السكربتات في بيئة معزولة دون وصول إلى الملفات أو الشبكة. السكربت الذي يطلب فتح صفحة ويب يحتاج إلى إذنك أولًا. عند إيقاف JavaScript تبقى دوال التنسيق والتحقق والحساب القياسية تعمل.
-	About PDFWaraq	حول وثائق ورق
 	Files you open in PDFWaraq appear here. Drop a PDF anywhere to open it.	الملفات التي تفتحها في وثائق ورق تظهر هنا. أفلت ملف PDF في أي مكان لفتحه.
 	Page {page} holds more content than PDFWaraq can read: part of it isn't drawn, and only part of its text can be found or copied.	تحتوي الصفحة {page} على محتوى أكثر مما يستطيع وثائق ورق قراءته: جزء منها لا يُرسم، ولا يمكن البحث إلا في جزء من نصها أو نسخه.
 	PDFWaraq is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	يرسم وثائق ورق دون معالج رسوميات، لذا قد يكون بطيئًا. تحديث تعريف بطاقة الرسوميات قد يفيد.
@@ -108,7 +107,6 @@
 	Custom text	نص مخصص
 	Custom zoom (%)	تكبير مخصص (%)
 	DPI	DPI
-	Delete page?	حذف الصفحة؟
 	Despeckle	إزالة البقع
 	Detecting paper…	جارٍ اكتشاف الورق…
 	Differences	الاختلافات
@@ -140,7 +138,6 @@
 	Fit: show the whole page inside the size	احتواء: عرض الصفحة كاملة داخل الحجم
 	Footer excluded from text selection (% of page height)	التذييل المستبعد من تحديد النص (% من ارتفاع الصفحة)
 	Form mode	وضع النموذج
-	From page	من الصفحة
 	Full screen fills the screen with one page at a time	يملأ وضع ملء الشاشة الشاشة بصفحة واحدة في كل مرة
 	General & Interface	عام والواجهة
 	Give these pages their own scale	إعطاء هذه الصفحات مقياسًا خاصًا بها
@@ -334,7 +331,6 @@
 	This file is a temporary copy of an email attachment and could be lost. Choose where to save it.	هذا الملف نسخة مؤقتة من مرفق بريد إلكتروني وقد يُفقد. اختر مكان حفظه.
 	This script is too long to edit here ({kib} KiB); its start is shown. It is kept as it is.	هذا النص البرمجي أطول من أن يُحرَّر هنا ({kib} كيبيبايت)؛ تُعرض بدايته فقط ويبقى كما هو.
 	This text is drawn as a clipping mask for the artwork behind it, so it can't be edited.	هذا النص مرسوم كقناع قص للعمل الفني خلفه، فلا يمكن تحريره.
-	To page	إلى الصفحة
 	Toolbar	شريط الأدوات
 	Top margin	الهامش العلوي
 	Turn off so that only Ctrl+L (⌘L on macOS) leaves full screen, as for a kiosk display.	أوقفه ليخرج من ملء الشاشة بالضغط على Ctrl+L فقط (⌘L في macOS)، كما في شاشات العرض العام.
@@ -401,7 +397,6 @@
 	Update and Restart	حدّث وأعد التشغيل
 	Restart to Update	أعد التشغيل للتحديث
 	Save and Update	احفظ وحدّث
-	Saving your work…	جارٍ حفظ عملك…
 	Download	تنزيل
 	Later	لاحقًا
 	What's New	الجديد
@@ -411,7 +406,6 @@
 	by {developer}	من {developer}
 	Installing…	جارٍ التثبيت…
 	Check for Updates	البحث عن تحديثات
-	Checking for updates…	جارٍ البحث عن تحديثات…
 	{app} {running} is the newest version.	{app} {running} هو أحدث إصدار.
 	The update check failed.	تعذّر البحث عن تحديثات.
 	GitHub's request limit was reached. Try again later.	تم بلوغ حدّ الطلبات إلى GitHub. حاول مرة أخرى لاحقًا.
@@ -426,3 +420,142 @@
 	Update checks are turned off in {app}.	البحث عن التحديثات متوقف في {app}.
 	{app} updated to {version}.	تم تحديث {app} إلى {version}.
 	The update could not be installed: {reason}	تعذّر تثبيت التحديث: {reason}
+	Edit Text...	تحرير النص…
+	Properties:	الخصائص:
+	Read-only	قراءة فقط
+	Revision Cloud	سحابة مراجعة
+	Save As...	حفظ باسم…
+	Settings...	الإعدادات…
+	Apply to:	تطبيق على:
+	Bring to Front	إحضار للأمام
+	Description:	الوصف:
+	Duplicate…	تكرار…
+	Font Size:	حجم الخط:
+	Preferences	التفضيلات
+	Preferences…	التفضيلات…
+	Properties	الخصائص
+	Save As	حفظ باسم
+	Save as PDF	حفظ بصيغة PDF
+	Send to Back	إرسال للخلف
+	Settings	الإعدادات
+	Watermark	علامة مائية
+	(Custom)	مخصص
+	Keyboard Shortcuts…	اختصارات لوحة المفاتيح…
+	Language:	اللغة:
+	Location:	الموقع:
+	Position:	الموضع:
+	Settings:	الإعدادات:
+	Settings…	الإعدادات…
+	Start at:	ابدأ من:
+	Appearance...	المظهر…
+	Apply To:	تطبيق على:
+	Keyboard Shortcuts...	اختصارات لوحة المفاتيح…
+	Position...	الموضع…
+	(Default)	الافتراضي
+	Appearance…	المظهر…
+	Bottom Center	أسفل الوسط
+	Cancelled	تم الإلغاء.
+	Checking for updates…	جارٍ التحقق من التحديثات…
+	Clockwise	باتجاه عقارب الساعة
+	File Name:	اسم الملف:
+	Full screen	ملء الشاشة
+	Reduce By	تقليل بمقدار
+	Top Center	أعلى الوسط
+	[Custom]	مخصص
+	About PdfWaraq	عن وثائق ورق
+	Add image…	إضافة صورة…
+	Add Page Numbers	إضافة ترقيم الصفحات
+	Add watermark…	إضافة علامة مائية…
+	Additional Metadata	بيانات وصفية إضافية
+	Advanced search…	بحث متقدم…
+	Advanced…	متقدم…
+	Attach a file…	إرفاق ملف…
+	Bookmarks Panel and Page	لوحة الإشارات والصفحة
+	Bring to front	إحضار للأمام
+	Certificate	الشهادة
+	Close Tab	إغلاق التبويب
+	comments	التعليقات
+	Compare files…	مقارنة الملفات…
+	Content copying for accessibility	نسخ المحتوى لتسهيل الوصول
+	Custom text:	نص مخصص:
+	Digital Signature	توقيع رقمي
+	Digital signature	توقيع رقمي
+	Document properties…	خصائص المستند…
+	Don't save	لا تحفظ
+	Edit text…	تحرير النص…
+	Extract pages…	استخراج صفحات…
+	Fast Web View	عرض سريع على الويب
+	Filling of form fields	تعبئة حقول النماذج
+	Find text	بحث في النص
+	Fit Visible	ملاءمة المنطقة المرئية
+	Fit visible	ملاءمة المنطقة المرئية
+	Font size:	حجم الخط:
+	Go to page…	الانتقال إلى صفحة…
+	Hide window controls	إخفاء أزرار النافذة
+	Highlight text	تظليل النص
+	Initial View	العرض الابتدائي
+	Initials	الأحرف الأولى
+	initials	الأحرف الأولى
+	Location: 	الموقع:
+	Navigation tab	لسان التنقل
+	No security	بلا حماية
+	Open in Full Screen mode	الفتح بملء الشاشة
+	Open in Full Screen mode?	الفتح بملء الشاشة
+	Open to page	الفتح عند الصفحة
+	Optimize	تحسين الملف
+	Optimize PDF…	تحسين PDF…
+	Organize	ترتيب الصفحات
+	Page display	عرض الصفحات
+	Page navigation	التنقل في الصفحات
+	Page Range	نطاق صفحات
+	Page thumbnails	مصغّرات الصفحات
+	Password & Security	حماية بكلمة مرور
+	Password security	حماية بكلمة مرور
+	PDF producer	منتج PDF
+	Properties…	الخصائص…
+	Read Only	قراءة فقط
+	Reading options…	خيارات القراءة…
+	Remove hidden information…	إزالة المعلومات المخفية…
+	Repeat on pages…	تكرار على الصفحات…
+	Required	إلزامي
+	Resize window to initial page	تغيير حجم النافذة إلى الصفحة الأولى
+	Rotate Pages	تدوير الصفحات
+	Rotate pages	تدوير الصفحات
+	Search tools…	ابحث في الأدوات…
+	Security method	طريقة الحماية
+	Send by email…	إرسال بالبريد…
+	Send to back	إرسال للخلف
+	Signature	توقيع
+	signature	توقيع
+	Single Page Continuous	صفحة واحدة متصلة
+	Split into files…	قسّم إلى ملفات…
+	Two-Up (Cover Page)	صفحتان (مع الغلاف)
+	Two-Up (Facing)	صفحتان متقابلتان
+	Two-Up Continuous (Cover Page)	صفحتان متصلتان (مع الغلاف)
+	Two-Up Continuous (Facing)	صفحتان متقابلتان متصلتان
+	User Interface Options	خيارات الواجهة
+	watermark	علامة مائية
+	Zoom in (⌘+)	تكبير
+	Zoom out (⌘−)	تصغير
+	90° Clockwise	90° مع عقارب الساعة
+	90° Counter Clockwise	90° عكس عقارب الساعة
+	modified	تاريخ التعديل
+	Save as...	حفظ باسم…
+	<< Remove	إزالة
+	Compare Documents	مقارنة المستندات
+	Field name:	اسم الحقل:
+	File name:	اسم الملف:
+	Initials:	الأحرف الأولى:
+	Keyboard shortcuts:	اختصارات لوحة المفاتيح:
+	Line spacing:	تباعد الأسطر:
+	Password:	كلمة المرور:
+	Plain text (*.txt)	نص عادي (.txt)
+	Read Aloud	قراءة بصوت عالٍ
+	Reset Crop	إعادة ضبط القص
+	Show/Hide ¶	إظهار/إخفاء
+	Word document (*.docx)	مستند ورد (.docx)
+	About PDFWaraq	عن وثائق ورق
+	Delete page?	حذف الصفحة
+	From page	من صفحة
+	To page	إلى صفحة
+	Saving your work…	حفظ عملك…

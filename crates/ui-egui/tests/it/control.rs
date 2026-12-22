@@ -942,7 +942,6 @@ fn inverted_middle_drag_moves_the_view_the_way_the_pointer_goes() {
 /// palette finds commands by their Japanese or English names or their ids, and switching back to
 /// English keeps the tabs working.
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn japanese_controls_and_search_keep_command_ids() {
     if crate::support::skip_without_catalogs("japanese_controls_and_search_keep_command_ids") {
         return;
@@ -984,7 +983,6 @@ fn japanese_controls_and_search_keep_command_ids() {
 /// selector switches to English and back, and the command palette finds Split document by its
 /// German name, its English name or its command id.
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn german_preferences_and_search_keep_command_ids() {
     if crate::support::skip_without_catalogs("german_preferences_and_search_keep_command_ids") {
         return;
@@ -1025,7 +1023,6 @@ fn german_preferences_and_search_keep_command_ids() {
 /// finds Split document by its Ukrainian name, its English name or its command id, and a refused
 /// edit's notice names the command in Ukrainian.
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn ukrainian_preferences_and_search_keep_command_ids() {
     if crate::support::skip_without_catalogs("ukrainian_preferences_and_search_keep_command_ids") {
         return;
@@ -1287,7 +1284,6 @@ fn watermark_text_accepts_only_strings_over_the_control_channel() {
 }
 
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn commands_keys_and_typing() {
     let (mut h, c) = harness();
     let list = ok(&mut h, &c, "ui.commands", json!({}));

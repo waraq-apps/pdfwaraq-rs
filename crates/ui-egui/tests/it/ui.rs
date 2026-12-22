@@ -698,7 +698,6 @@ fn escape_in_a_dialog_over_the_expanded_all_tools_leaves_the_view_open() {
 }
 
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn escape_in_the_command_palette_over_the_expanded_all_tools_leaves_the_view_open() {
     let mut h = harness(|app| app.set_option(&egui::Context::default(), "tools", "full").unwrap());
     h.state_mut().palette_open = true;
@@ -1436,7 +1435,6 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
 }
 
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn the_wheel_reveals_overflowing_document_tabs_without_switching_documents() {
     use egui::accesskit::Role;
     const COUNT: usize = 20;
@@ -2692,7 +2690,6 @@ fn the_edit_panel_keeps_the_add_update_remove_menu() {
 /// #8989: the editable page label is centred in its rail field without changing navigation,
 /// and the page-size hint has room for its whole text inside the document area.
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn page_rail_value_is_centred_and_page_size_hint_fits() {
     let mut h = harness(|app| {
         app.open_bytes(&egui::Context::default(), "rail.pdf", None, FIXTURE.to_vec()).unwrap();

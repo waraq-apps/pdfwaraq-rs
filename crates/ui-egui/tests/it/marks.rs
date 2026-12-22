@@ -742,7 +742,6 @@ fn the_preview_shows_the_page_the_range_selects_under_the_marks() {
 
 /// #9009: the page sample is large enough to inspect placement and keeps its page geometry.
 #[test]
-#[ignore = "needs the newer widget library: Escape in the command palette, mouse wheel on tab strips and menus, centred page field, larger header/footer preview"]
 fn header_footer_preview_is_larger_and_keeps_its_overlay_and_pager() {
     let mut h = harness();
     assert!(h.execute("edit.header_footer"));
