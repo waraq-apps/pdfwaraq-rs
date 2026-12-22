@@ -116,9 +116,7 @@ fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
 fn with_overlay(code: &str, app: std::path::PathBuf) -> std::path::PathBuf {
     let overlay = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n-overlay").join(format!("{code}.tsv"));
     println!("cargo::rerun-if-changed={}", overlay.display());
-    let Ok(extra) = std::fs::read_to_string(&overlay) else {
-        return app;
-    };
+    let extra = std::fs::read_to_string(&overlay).unwrap_or_default();
     let Ok(base) = std::fs::read_to_string(&app) else {
         return app;
     };
@@ -126,11 +124,31 @@ fn with_overlay(code: &str, app: std::path::PathBuf) -> std::path::PathBuf {
         return app;
     };
     let merged = std::path::PathBuf::from(out_dir).join(format!("overlay-{code}.tsv"));
-    let mut text = base;
+    let mut text = base.clone();
     if !text.ends_with('\n') {
         text.push('\n');
     }
     text.push_str(&extra);
+    // The shared catalog spells the app "PdfWaraq"; the code and the window say "PDFWaraq" (Arabic:
+    // «وثائق ورق»). Every row that names the app gets a twin under the new spelling, unless the
+    // overlay or the catalog already has one.
+    let key = |line: &str| {
+        let mut f = line.splitn(3, '\t');
+        (f.next().unwrap_or("").to_owned(), f.next().unwrap_or("").to_owned())
+    };
+    let mut seen: std::collections::HashSet<(String, String)> = text.lines().map(key).collect();
+    let name = if code == "ar" { "وثائق ورق" } else { "PDFWaraq" };
+    for line in base.lines() {
+        let mut f = line.splitn(3, '\t');
+        let (Some(context), Some(source), Some(translation)) = (f.next(), f.next(), f.next()) else { continue };
+        if !source.contains("PdfWaraq") {
+            continue;
+        }
+        let source = source.replace("PdfWaraq", "PDFWaraq");
+        if seen.insert((context.to_owned(), source.clone())) {
+            text.push_str(&format!("{context}\t{source}\t{}\n", translation.replace("PdfWaraq", name)));
+        }
+    }
     match std::fs::write(&merged, text) {
         Ok(()) => merged,
         Err(_) => app,

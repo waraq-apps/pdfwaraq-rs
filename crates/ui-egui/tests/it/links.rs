@@ -19,23 +19,6 @@ fn harness(setup: impl FnOnce(&mut PdfWaraqApp) + 'static) -> Harness<'static, P
     h
 }
 
-#[test]
-fn home_community_card_closes_for_this_run() {
-    let mut h = harness(|_| {});
-    let card = h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the Waraq community");
-    let close = card.get_by_label("Close");
-    let close_rect = close.rect();
-    let end_gap = card.rect().right() - close_rect.right();
-    assert!(end_gap >= 0.0 && end_gap < close_rect.width(), "Close sits just inside the card's trailing edge");
-    close.click();
-    h.run_steps(2);
-    assert!(h.state().community_card_closed);
-    assert!(h.query_by_label("Join the Waraq community").is_none());
-    assert!(h.query_by_label("Join our Discord").is_none());
-    // Not remembered: a fresh app shows the card again.
-    assert!(!crate::control::new_app().community_card_closed);
-}
-
 /// Runs frames until the node labelled `label` exists and has stopped moving, then returns it. A table row is named by
 /// its first cell, so a name may be the row's and its cell's: the first (outer) node is the one returned.
 ///

@@ -65,9 +65,14 @@ fn startup_breadcrumbs_reach_the_portable_log_before_quit() {
     // The address the app prints once it listens; the rest of standard error is drained so the app
     // never blocks on a full pipe.
     let (addresses, address) = std::sync::mpsc::channel::<SocketAddr>();
+    let tail = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let tail_writer = tail.clone();
     let stderr = app.0.stderr.take().unwrap();
     std::thread::spawn(move || {
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if !line.contains("xkb") && !line.contains("keysym") {
+                tail_writer.lock().unwrap().push(line.clone());
+            }
             if let Some(addr) = line.strip_prefix("pdfwaraq: control server listening on ").and_then(|a| a.parse().ok()) {
                 let _ = addresses.send(addr);
             }
@@ -85,7 +90,8 @@ fn startup_breadcrumbs_reach_the_portable_log_before_quit() {
         {
             break socket;
         }
-        assert!(app.0.try_wait().unwrap().is_none(), "PDFWaraq exited during startup");
+        let exited = app.0.try_wait().unwrap();
+        assert!(exited.is_none(), "PDFWaraq exited during startup: {exited:?}; stderr: {:?}", tail.lock().unwrap());
         assert!(Instant::now() < deadline, "listening on {listening:?}; startup log: {:?}", std::fs::read_to_string(&log));
         std::thread::sleep(Duration::from_millis(100));
     };
