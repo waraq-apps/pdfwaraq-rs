@@ -40,6 +40,7 @@ mod control;
 mod create;
 mod date_format;
 mod dialog_chrome;
+mod design_gate;
 mod document_links;
 mod edit;
 mod editing;
