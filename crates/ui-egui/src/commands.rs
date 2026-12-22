@@ -587,6 +587,10 @@ impl PdfWaraqApp {
             "help.shortcuts" => self.open_shortcuts(ctx),
             "help.about" => self.open_about(waraq::ui::patterns::form_dialogs::AboutTab::default()),
             "help.check_updates" => self.check_for_updates(),
+            "help.licence" => {
+                self.licence_requested = true;
+                ctx.request_repaint();
+            }
             _ => return None,
         }
         Some(true)

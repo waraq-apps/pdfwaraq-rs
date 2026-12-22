@@ -168,7 +168,7 @@ pub fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
         .pinned_title(tl!("Folders").to_string())
         .section(StartPlace::BeforeRecent, |ui, _| {
             let _ = Text::new(tl!("Welcome to PDFWaraq").to_string()).role(TypeRole::Display).show(ui);
-            let _ = Text::new(tl!("An open-source PDF workbench — local, private, and scriptable.").to_string()).show(ui);
+            let _ = Text::new(tl!("Read, edit and organise PDF files on your own computer.").to_string()).show(ui);
         });
     screen = screen
         .section(StartPlace::BeforeRecent, |ui, _| {
@@ -206,7 +206,7 @@ pub fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
         .section(StartPlace::AfterSections, |ui, _| {
             let _ = Text::new(tl!("Privacy").to_string()).role(TypeRole::SectionCaption).shade(Shade::Muted).show(ui);
             let _ =
-                Text::new(tl!("PDFWaraq works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
+                Text::new(tl!("PDFWaraq works offline. Your files stay on this computer unless you add an online service.").to_string())
                     .show(ui);
         });
     #[cfg(not(target_arch = "wasm32"))]

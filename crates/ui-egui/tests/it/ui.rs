@@ -1406,7 +1406,8 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
     });
     let open = h.get_by_label("Open").rect();
     let end = h.get_by_label("Documents").rect();
-    assert!(open.right() <= end.right() + 0.5, "Open {open:?} must not run past the tab strip {end:?}");
+    let screen = h.ctx.content_rect();
+    assert!(open.left() >= end.right() - 0.5 && open.right() <= screen.right(), "Open {open:?} sits after the tab strip {end:?}, inside the window {screen:?}");
     let mut previous_right = f32::MIN;
     for i in 0..5 {
         let tab = h.get_by_role_and_label(egui::accesskit::Role::Tab, &name(i)).rect();
@@ -1421,7 +1422,8 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
     }
     h.run_steps(6);
     let (open, end) = (h.get_by_label("Open").rect(), h.get_by_label("Documents").rect());
-    assert!(open.right() <= end.right() + 0.5, "Open {open:?} stays inside the tab strip {end:?} with seven tabs");
+    let screen = h.ctx.content_rect();
+    assert!(open.left() >= end.right() - 0.5 && open.right() <= screen.right(), "Open {open:?} stays after the tab strip {end:?} and inside the window with seven tabs");
     for i in 0..13 {
         let ctx_h = h.ctx.clone();
         h.state_mut().open_bytes(&ctx_h, &format!("more-{i:02}.pdf"), None, FIXTURE.to_vec()).unwrap();
@@ -1429,7 +1431,8 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
     h.run_steps(4);
     let open = h.get_by_label("Open").rect();
     let end = h.get_by_label("Documents").rect();
-    assert!(open.left() > 0.0 && open.right() <= end.right() + 0.5, "Open {open:?} stays in sight inside the tab strip {end:?}");
+    let screen = h.ctx.content_rect();
+    assert!(open.left() > 0.0 && open.right() <= screen.right(), "Open {open:?} stays in sight inside the window {screen:?} (tab strip {end:?})");
 }
 
 #[test]

@@ -483,6 +483,7 @@ pub const COMMANDS: &[CommandSpec] = &[
     c("help.shortcuts", "Keyboard shortcuts", HELP, None, Nothing, "circle-help"),
     c("help.website", "Waraq website", HELP, None, Nothing, "open"),
     c("help.check_updates", "Check for updates…", HELP, None, Nothing, "cloud"),
+    c("help.licence", "Account and licence…", HELP, None, Nothing, "info"),
     c("help.about", "About PDFWaraq", HELP, None, Nothing, "info"),
 ];
 

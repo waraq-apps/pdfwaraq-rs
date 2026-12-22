@@ -103,3 +103,29 @@ fn an_ended_plan_puts_a_normal_account_in_read_only_mode() {
     assert!(!app.execute(&ctx, "page.rotate"), "editing is off");
     assert!(!app.execute(&ctx, "file.save"), "saving is off");
 }
+
+/// The licence states the design gate photographs.
+#[derive(Clone, Copy)]
+pub(crate) enum Kind {
+    /// Nobody has signed in.
+    Unsigned,
+    /// The owner: never locked.
+    Owner,
+    /// A trial that has ended.
+    Ended,
+}
+
+/// A gate in the state `kind`, as the program would hold it.
+pub(crate) fn gate_for(kind: Kind) -> Gate {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    match kind {
+        Kind::Ended => ended_trial(&CLOCK),
+        Kind::Unsigned => Gate::with_licence(Arc::new(licence(&CLOCK)), name()),
+        Kind::Owner => {
+            let l = licence(&CLOCK);
+            let t = token(&l, json!({"plan": "owner", "start": format_day(NOW / DAY), "end": null}), true);
+            assert!(l.accept(&t));
+            Gate::with_licence(Arc::new(l), name())
+        }
+    }
+}

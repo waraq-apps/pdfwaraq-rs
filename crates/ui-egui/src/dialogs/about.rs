@@ -1,16 +1,9 @@
 //! Help ▸ About: the framework's hosted About dialog over the app's info and the baked credits.
 
 use waraq::behavior::IconId;
-use waraq::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLink, AboutTab, HostedAbout};
+use waraq::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, HostedAbout};
 
 use crate::PdfWaraqApp;
-
-/// The Waraq mark, unmodified (AGENTS.md §1.2); the framework draws it through its SVG picture.
-const MARK: &[u8] = include_bytes!("../../../../docs/brand/waraq-mark.svg");
-/// The Waraq wordmark for a light theme.
-const LOGO: &[u8] = include_bytes!("../../../../docs/brand/waraq-logo.svg");
-/// The Waraq family picture also reads on a dark theme.
-const LOGO_WHITE: &[u8] = LOGO;
 
 /// The address of the About window's Copy button. The framework's link row reports an activated link's
 /// address and the app acts on it; this one is no web address, so it is never opened.
@@ -25,8 +18,6 @@ fn info(version: Option<&str>) -> AboutInfo {
         tl!("A PDF reader and editor for Arabic and English documents."),
         pdfwaraq_engine::build_info::version_reported(version),
     )
-    .mark(AboutImage::svg("Waraq", MARK))
-    .part_of(AboutImage::svg("Waraq", LOGO).dark(LOGO_WHITE))
     .built_with(tl!("Copyright © 2026 Waraq Software"));
     let copy = AboutLink::new(tl!("Copy version info").to_string(), COPY_LINK).icon(IconId::new("copy"));
     info.links(

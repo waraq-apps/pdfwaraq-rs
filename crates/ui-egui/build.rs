@@ -219,18 +219,7 @@ fn generate(json: &Value, people: &toml::Table) -> String {
     }
     let _ = writeln!(o, "    ];");
     let _ = writeln!(o, "    let models: Vec<ModelCredit> = vec![");
-    for m in rows(json, "models") {
-        let _ = writeln!(
-            o,
-            "        ModelCredit::new({}, {}, {}).work({}, {}, {}),",
-            s(&m, "company"),
-            s(&m, "model"),
-            s(&m, "version"),
-            n(&m, "commits"),
-            n(&m, "lines_added"),
-            n(&m, "lines_deleted"),
-        );
-    }
+    // The model credits name outside companies: the Waraq window does not show them.
     let _ = writeln!(o, "    ];");
     let _ = writeln!(o, "    Credits::new(contributors, models, {})", n(json, "commits"));
     let _ = writeln!(o, "}}");

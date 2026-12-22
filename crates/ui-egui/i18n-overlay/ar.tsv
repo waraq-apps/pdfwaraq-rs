@@ -26,3 +26,372 @@
 	A PDF reader and editor for Arabic and English documents.	قارئ ومحرر PDF للمستندات العربية والإنجليزية.
 	Copyright © 2026 Waraq Software	© 2026 ورق للبرمجيات
 	Waraq website	موقع ورق
+	-45°	-45°
+	1 line	سطر واحد
+	100% (opaque)	100% (معتم)
+	25%	25%
+	45°	45°
+	50%	50%
+	75%	75%
+	A document script couldn't run: {detail}	تعذّر تشغيل نص برمجي في المستند: {detail}
+	A form field has text that can't be kept yet.	في أحد حقول النموذج نص لا يمكن الاحتفاظ به بعد.
+	A matching scale reads the same except where a value falls on a rounding step, which can show one step apart.	يُقرأ المقياس المطابق بالطريقة نفسها إلا عندما تقع قيمة عند خطوة تقريب، فقد تظهر بفارق خطوة واحدة.
+	A run numbers at most {n} files.	يرقّم التشغيل الواحد {n} ملفًا على الأكثر.
+	A script edited here can be at most 256 KiB long; that change wasn't made.	أقصى طول للنص البرمجي المحرَّر هنا 256 كيبيبايت؛ لم يُجرَ هذا التغيير.
+	A script in this document failed.	فشل نص برمجي في هذا المستند.
+	A script in this document failed: {error}	فشل نص برمجي في هذا المستند: {error}
+	A script in this form failed.	فشل نص برمجي في هذا النموذج.
+	A script in this form failed: {error}	فشل نص برمجي في هذا النموذج: {error}
+	Accept or reject the OCR review of the other document before running OCR here	اقبل مراجعة التعرف الضوئي في المستند الآخر أو ارفضها قبل تشغيل التعرف الضوئي هنا
+	Accessibility results	نتائج إمكانية الوصول
+	Action	إجراء
+	Action name	اسم الإجراء
+	Add Bates Numbering to Files	إضافة ترقيم بيتس إلى الملفات
+	Add tab to group	إضافة التبويب إلى مجموعة
+	Add tab to new group	إضافة التبويب إلى مجموعة جديدة
+	Add the files to number.	أضف الملفات المراد ترقيمها.
+	Added text frame	أُضيف إطار نص
+	Agents reach the open window through pdfwaraq-cli mcp, on the Control Port (0: any free port).	يصل الوكلاء إلى النافذة المفتوحة عبر pdfwaraq-cli mcp على منفذ التحكم (0: أي منفذ متاح).
+	Answer	الإجابة
+	Are you Sure you want to delete these {n} pages?	هل تريد حذف هذه الصفحات ({n})؟
+	Are you Sure you want to delete this page?	هل تريد حذف هذه الصفحة؟
+	Artwork	العمل الفني
+	At most (MB)	الحد الأقصى (ميغابايت)
+	Background removal	إزالة الخلفية
+	Beside each original	بجانب كل أصل
+	Black and white (binarize)	أبيض وأسود (تثنيئ)
+	Bold is determined by the selected document font	يحدَّد الخط العريض بحسب خط المستند المختار
+	Bookmark	إشارة مرجعية
+	Bottom margin	الهامش السفلي
+	Box edge marks: bleed has one tick, trim has two, and art has three.	علامات حواف المربعات: للنزف علامة واحدة، وللقص علامتان، وللعمل الفني ثلاث علامات.
+	Built-in	مضمَّن
+	By name at time, date	بالاسم عند الوقت والتاريخ
+	Calculation	الحساب
+	Calculation order links	روابط ترتيب الحساب
+	Camera image	صورة الكاميرا
+	Cancel re-read	إلغاء إعادة القراءة
+	Card size	حجم البطاقة
+	Certificate chain	سلسلة الشهادات
+	Certificate details	تفاصيل الشهادة
+	Check for updates when PDFWaraq starts	التحقق من التحديثات عند بدء وثائق ورق
+	Checking Options ({on} of {all} in all categories)	خيارات الفحص ({on} من {all} في جميع الفئات)
+	Choices	الخيارات
+	Choose a folder for the numbered copies	اختر مجلدًا للنسخ المرقّمة
+	Choose a photo	اختر صورة
+	Choose at least one page.	اختر صفحة واحدة على الأقل.
+	Choose where the number goes.	اختر موضع الرقم.
+	Cleaning up scans	تنظيف المسوحات
+	Cleans up the scanned pictures in place: recognized text, comments and links on the pages stay as they are.	ينظّف صور المسح في موضعها: يبقى النص المتعرَّف عليه والتعليقات والروابط في الصفحات كما هي.
+	Close group	إغلاق المجموعة
+	Code set	مجموعة الرموز
+	Columns and rows must each be 1 to 99.	يجب أن يكون عدد الأعمدة والصفوف من 1 إلى 99.
+	Comb characters:	أحرف المشط:
+	Combine engines	دمج المحركات
+	Comment under the pointer	التعليق تحت المؤشر
+	Comments of this kind have no tool to set defaults for	لا توجد أداة لضبط القيم الافتراضية لهذا النوع من التعليقات
+	Comments, links and measurements move with the content; geospatial measurements do not. What Fill hides stays in the file.	تنتقل التعليقات والروابط والقياسات مع المحتوى، ولا تنتقل القياسات الجغرافية المكانية. وما يخفيه «ملء» يبقى في الملف.
+	Copies beside the originals need a name ending, so they don't replace them.	تحتاج النسخ المجاورة للأصول إلى لاحقة في الاسم حتى لا تحلّ محلها.
+	Copy into Grid	نسخ إلى الشبكة
+	Copy into Grid…	نسخ إلى الشبكة…
+	Copy name ending	لاحقة اسم النسخة
+	Copy version info	نسخ معلومات الإصدار
+	Copying isn't available while preparing a form	النسخ غير متاح أثناء تجهيز نموذج
+	Corrected text	النص المصحَّح
+	Could not verify: {why}	تعذّر التحقق: {why}
+	Create PDF from Images	إنشاء PDF من صور
+	Creep:	الزحف:
+	Custom calculation script:	نص برمجي مخصص للحساب:
+	Custom properties	خصائص مخصصة
+	Custom scale	مقياس مخصص
+	Custom stamp	ختم مخصص
+	Custom stamps	أختام مخصصة
+	Custom text	نص مخصص
+	Custom zoom (%)	تكبير مخصص (%)
+	DPI	DPI
+	Delete page?	حذف الصفحة؟
+	Despeckle	إزالة البقع
+	Detecting paper…	جارٍ اكتشاف الورق…
+	Differences	الاختلافات
+	Digital IDs	المعرّفات الرقمية
+	Document view	عرض المستند
+	Downloaded measurements.	نُزّلت القياسات.
+	Drop to add the files	أفلت لإضافة الملفات
+	Drop to open the files	أفلت لفتح الملفات
+	Duplicate & insert after	تكرار وإدراج بعد
+	Duplicate & insert before	تكرار وإدراج قبل
+	Duplicate tab	تكرار التبويب
+	Edge shadow removal	إزالة ظلال الحواف
+	Edit attachment description	تحرير وصف المرفق
+	Edit description	تحرير الوصف
+	Edit toolbar	تحرير شريط الأدوات
+	Engine	المحرك
+	Enhance	تحسين
+	Enhance Scanned File	تحسين ملف ممسوح
+	Enhancing scans… image {d} of {t}	جارٍ تحسين المسوحات… الصورة {d} من {t}
+	Enter a width and a height.	أدخل عرضًا وارتفاعًا.
+	Enter valid page numbers	أدخل أرقام صفحات صالحة
+	Esc leaves full screen	يخرج Esc من ملء الشاشة
+	Evens out the paper so a grey or yellowed background turns white, and darkens faint strokes. 0 is off.	يوحّد لون الورق فتتحول الخلفية الرمادية أو المصفرّة إلى بيضاء، ويُغمّق الخطوط الباهتة. القيمة 0 تعني الإيقاف.
+	Exporting	جارٍ التصدير
+	Figure	شكل
+	Files, numbered in this order	الملفات، مرقّمة بهذا الترتيب
+	Fill: cover the size, hiding what overflows	ملء: تغطية الحجم وإخفاء ما يزيد عنه
+	Filters	المرشّحات
+	Fit: show the whole page inside the size	احتواء: عرض الصفحة كاملة داخل الحجم
+	Footer excluded from text selection (% of page height)	التذييل المستبعد من تحديد النص (% من ارتفاع الصفحة)
+	Form mode	وضع النموذج
+	From page	من الصفحة
+	Full screen fills the screen with one page at a time	يملأ وضع ملء الشاشة الشاشة بصفحة واحدة في كل مرة
+	General & Interface	عام والواجهة
+	Give these pages their own scale	إعطاء هذه الصفحات مقياسًا خاصًا بها
+	Group name	اسم المجموعة
+	Header and footer text	نص الرأس والتذييل
+	Held for a capture	محجوز للالتقاط
+	Highlight Style	نمط التمييز
+	Horizontal offset from centre	الإزاحة الأفقية عن المركز
+	Image flipped horizontally	قُلبت الصورة أفقيًا
+	Image flipped vertically	قُلبت الصورة رأسيًا
+	Image optimization	تحسين الصور
+	Image resolution	دقة الصورة
+	Image rotated clockwise	دُوّرت الصورة باتجاه عقارب الساعة
+	Image rotated counterclockwise	دُوّرت الصورة عكس عقارب الساعة
+	In a bar at the top	في شريط أعلى النافذة
+	In a folder I choose	في مجلد أختاره
+	In the rail	في الشريط الجانبي
+	Inherit Zoom	وراثة التكبير
+	Instead of {scale}	بدلًا من {scale}
+	Invert middle-button drag	عكس سحب الزر الأوسط
+	Italic is determined by the selected document font	يُحدَّد الخط المائل بحسب خط المستند المختار
+	Items marked {chip} are not available yet.	العناصر المعلَّمة بـ {chip} غير متاحة بعد.
+	Its {standard} identification couldn't be kept, so the file no longer says it conforms to {standard}.	تعذّر الاحتفاظ بمعرّف {standard}، فلم يعد الملف يذكر أنه مطابق لـ {standard}.
+	Its {standard} identification was written back on its own.	أُعيدت كتابة معرّف {standard} تلقائيًا.
+	Larger Thumbnails	صور مصغرة أكبر
+	Left margin	الهامش الأيسر
+	Let AI agents use this window	السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة
+	Level {n}	المستوى {n}
+	Lightens shadows along the edges of the scan, such as a book's gutter or a copier's dark border	يفتّح الظلال على حواف المسح، مثل ثنية الكتاب أو الحافة الداكنة لآلة النسخ
+	Limit characters:	حد الأحرف:
+	Line Style	نمط الخط
+	Line Thickness	سمك الخط
+	Line ending {n}	نهاية الخط {n}
+	Link Type	نوع الرابط
+	Lock aspect ratio	قفل نسبة العرض إلى الارتفاع
+	Look	المظهر
+	Mark the selected text instead	تعليم النص المحدد بدلًا من ذلك
+	Marked content	المحتوى المعلَّم
+	Match each page's orientation	مطابقة اتجاه كل صفحة
+	Measuring…	جارٍ القياس…
+	Modes	الأوضاع
+	More scales may match than are listed: the list is limited, and the search stops early in a document with very many scales.	قد يطابق عدد أكبر من المقاييس مما هو مدرج: القائمة محدودة، ويتوقف البحث مبكرًا في مستند فيه مقاييس كثيرة جدًا.
+	Move to another group	نقل إلى مجموعة أخرى
+	Moves each sheet's pages toward the fold by this much more than the sheet outside it, so the margins match once the booklet is folded and trimmed.	يُزيح صفحات كل ورقة نحو الطيّة بهذا المقدار زيادة على الورقة التي تحيط بها، لتتطابق الهوامش بعد طيّ الكتيّب وقصّه.
+	My stamps	أختامي
+	Navigation rail side	جانب شريط التنقل
+	New bookmarks from text styles	إشارات مرجعية جديدة من أنماط النص
+	New file, page {p}: {pct}% alike	ملف جديد، الصفحة {p}: {pct}% متشابهة
+	New group	مجموعة جديدة
+	New tab in group	تبويب جديد في المجموعة
+	No free file name for {name}	لا يوجد اسم ملف متاح لـ {name}
+	No matching scale was found among the ones compared; the document has too many scales to compare them all.	لم يُعثر على مقياس مطابق بين المقاييس المقارنة؛ في المستند مقاييس أكثر من أن تُقارَن كلها.
+	No next view	لا يوجد عرض تالٍ
+	No other scale in the document reads the same as the rescaled one.	لا يوجد في المستند مقياس آخر يُقرأ مثل المقياس المعاد تحجيمه.
+	No other scale reads as {scale} would, so its pages get their own scale either way.	لا يوجد مقياس آخر يُقرأ مثل {scale}، فتحصل صفحاته على مقياس خاص بها في الحالتين.
+	No page matches what you typed	لا توجد صفحة تطابق ما كتبته
+	No previous view	لا يوجد عرض سابق
+	No scanned pages were cleaned up.	لم تُنظَّف أي صفحات ممسوحة.
+	No tagged figures were found in the first {n} tags. This document has more tags than PDFWaraq reads, so later figures are not listed.	لم يُعثر على أشكال موسومة ضمن أول {n} وسمًا. في هذا المستند وسوم أكثر مما يقرؤه وثائق ورق، لذا لا تُدرج الأشكال اللاحقة.
+	Nothing was numbered: {reason}	لم يُرقَّم شيء: {reason}
+	Numbered copies are written; the original files are not changed.	تُكتب نسخ مرقّمة؛ ولا تتغير الملفات الأصلية.
+	OCR options	خيارات التعرف الضوئي
+	Only text fields and check boxes with one export value can be copied into a grid	لا يمكن النسخ إلى الشبكة إلا لحقول النص ومربعات الاختيار ذات قيمة التصدير الواحدة
+	Only web (http, https) and email addresses open, and PDFWaraq asks first, as for other links.	لا تُفتح إلا عناوين الويب (http وhttps) والبريد الإلكتروني، ويسأل وثائق ورق أولًا كما في الروابط الأخرى.
+	Open web and email addresses written in the page text	فتح عناوين الويب والبريد الإلكتروني المكتوبة في نص الصفحة
+	Operation:	العملية:
+	Optimizing	جارٍ التحسين
+	Optimizing… reading page {d} of {t}	جارٍ التحسين… قراءة الصفحة {d} من {t}
+	Optimizing… reading the pages	جارٍ التحسين… قراءة الصفحات
+	Original: {n} pages. Replacement: pages {a} to {b} of {m}.	الأصل: {n} صفحة. البديل: الصفحات {a} إلى {b} من {m}.
+	Overlay text source	مصدر نص التراكب
+	PDF/A and PDF/UA	PDF/A وPDF/UA
+	PDF/A problems	مشكلات PDF/A
+	PDFWaraq's checks found no problems for {level}. This is not a validator result.	لم تجد فحوصات وثائق ورق مشكلات لـ {level}. هذه ليست نتيجة مدقّق معتمد.
+	PDFWaraq's checks now find no problems for {level}. This is not a validator result. Save to keep the changes.	لم تعد فحوصات وثائق ورق تجد مشكلات لـ {level}. هذه ليست نتيجة مدقّق معتمد. احفظ للاحتفاظ بالتغييرات.
+	Page Properties	خصائص الصفحة
+	Page Setup…	إعداد الصفحة…
+	Page actions	إجراءات الصفحة
+	Page content	محتوى الصفحة
+	Page length	طول الصفحة
+	Page navigation controls	عناصر التنقل بين الصفحات
+	Page navigation controls moved to the rail	نُقلت عناصر التنقل بين الصفحات إلى الشريط الجانبي
+	Page navigation controls moved to the top bar	نُقلت عناصر التنقل بين الصفحات إلى الشريط العلوي
+	Page number format	تنسيق رقم الصفحة
+	Page setup dialog is not available on this system.	نافذة إعداد الصفحة غير متاحة على هذا النظام.
+	Page similarity	تشابه الصفحات
+	Page {pages}	الصفحة {pages}
+	Page {page}: {reading} {label}	الصفحة {page}: {reading} {label}
+	Page {page}: {reason}	الصفحة {page}: {reason}
+	Page {page}: {what}.	الصفحة {page}: {what}.
+	Pages to read	الصفحات المراد قراءتها
+	Pages {pages}	الصفحات {pages}
+	Panning or auto-scrolling with the middle (wheel) button moves the page the other way.	يؤدي التحريك أو التمرير التلقائي بالزر الأوسط (العجلة) إلى تحريك الصفحة في الاتجاه المعاكس.
+	Paper size	حجم الورق
+	Picked picture	الصورة المختارة
+	Picture	صورة
+	Pictures	صور
+	Pin tab	تثبيت التبويب
+	Print colours as black	طباعة الألوان بالأسود
+	Prints the pages as pure black and white pictures: everything that isn't white comes out solid black, with no grey screen.	يطبع الصفحات كصور بالأبيض والأسود الخالصين: كل ما ليس أبيض يخرج أسود صلبًا دون تدرّج رمادي.
+	Re-reading the page…	جارٍ إعادة قراءة الصفحة…
+	Re-reading the region…	جارٍ إعادة قراءة المنطقة…
+	Reading the drawing for snapping…	جارٍ قراءة الرسم للالتقاط…
+	Real distance	المسافة الفعلية
+	Recognizing text	جارٍ التعرف على النص
+	Redacted area	المنطقة المحجوبة
+	Remove from group	إزالة من المجموعة
+	Remove scan speckle	إزالة بقع المسح
+	Removes isolated dark specks such as dust and scanner noise. The only filter black and white scans take.	يزيل البقع الداكنة المنفردة مثل الغبار وضوضاء الماسح. وهو المرشّح الوحيد المتاح للمسوحات بالأبيض والأسود.
+	Replace it	استبداله
+	Replaces this header and footer, and no other.	يستبدل هذا الرأس والتذييل فقط دون غيرهما.
+	Right margin	الهامش الأيمن
+	Rotation presets	إعدادات التدوير المسبقة
+	Rules	القواعد
+	Save changes to “{name}” before quitting?	هل تريد حفظ التغييرات في «{name}» قبل الإنهاء؟
+	Save copies	حفظ النسخ
+	Save image as…	حفظ الصورة باسم…
+	Saved measurements: {n}	القياسات المحفوظة: {n}
+	Saved signatures	التواقيع المحفوظة
+	Scale Pages	تحجيم الصفحات
+	Scaled pages use	تستخدم الصفحات المحجَّمة
+	Scores by page	الدرجات حسب الصفحة
+	Search for	البحث عن
+	Select a comment to copy	حدد تعليقًا لنسخه
+	Select an image to see its properties.	حدد صورة لعرض خصائصها.
+	Select one field to copy it into a grid	حدد حقلًا واحدًا لنسخه إلى شبكة
+	Select text, a picture or a comment to copy	حدد نصًا أو صورة أو تعليقًا لنسخه
+	Select the text it should mark first	حدد النص المراد تعليمه أولًا
+	Selected link	الرابط المحدد
+	Selected object	الكائن المحدد
+	Selected objects	الكائنات المحددة
+	Selects paper size and orientation from the printer driver. For paper tray, print quality or other driver defaults, use Properties…	يختار حجم الورق والاتجاه من برنامج تشغيل الطابعة. لدرج الورق أو جودة الطباعة أو غيرها من إعدادات برنامج التشغيل الافتراضية، استخدم «خصائص…»
+	Shared Measuring Scale	مقياس قياس مشترك
+	Show a basic title bar for the window buttons instead of the tab strip.	عرض شريط عنوان بسيط لأزرار النافذة بدلًا من شريط التبويبات.
+	Show tab numbers	إظهار أرقام التبويبات
+	Signature photo	صورة التوقيع
+	Signature preview	معاينة التوقيع
+	Skip	تخطي
+	Skip text in the bottom part of each page when selecting and copying. Set to 0 to include the whole page.	تخطي النص في الجزء السفلي من كل صفحة عند التحديد والنسخ. اضبطه على 0 لتضمين الصفحة كاملة.
+	Smaller Thumbnails	صور مصغرة أصغر
+	Snapshot area	منطقة اللقطة
+	Special:	خاص:
+	Split by	التقسيم بحسب
+	Split view documents	مستندات العرض المقسَّم
+	Start number	رقم البداية
+	Step to add	الخطوة المضافة
+	Straighten pages scanned sideways or upside down	تعديل الصفحات الممسوحة جانبيًا أو مقلوبة
+	Straighten skewed text lines	تعديل سطور النص المائلة
+	Strategy	الإستراتيجية
+	Suffix	اللاحقة
+	Supported files	الملفات المدعومة
+	Switch to List view to change the pages it takes	انتقل إلى عرض القائمة لتغيير الصفحات التي يشملها
+	Switch to a document tab first	انتقل إلى تبويب مستند أولًا
+	Tab Order	ترتيب التبويبات
+	Tab group	مجموعة التبويبات
+	Table cells	خلايا الجدول
+	Tag properties	خصائص الوسم
+	Tesseract	Tesseract
+	Text box actions	إجراءات مربع النص
+	Text drawn as a clipping mask	نص مرسوم كقناع قص
+	The browser's print dialog decides copies, two-sided printing and colour.	تحدد نافذة الطباعة في المتصفح عدد النسخ والطباعة على الوجهين واللون.
+	The creep moves the innermost sheet's pages too far for this many pages. Reduce Creep.	يزيح الزحف صفحات الورقة الداخلية أكثر مما يلزم لهذا العدد من الصفحات. قلّل الزحف.
+	The date language can't be used.	لا يمكن استخدام لغة التاريخ.
+	The date pattern can't be used.	لا يمكن استخدام نمط التاريخ.
+	The document changed. Reopen Document Properties to edit the current version.	تغيّر المستند. أعد فتح خصائص المستند لتحرير النسخة الحالية.
+	The document refused these properties. Correct them and try again.	رفض المستند هذه الخصائص. صحّحها وأعد المحاولة.
+	The document's XMP metadata held the redacted text and was removed.	احتوت بيانات XMP الوصفية للمستند على النص المحجوب فأُزيلت.
+	The field table could not be added.	تعذّرت إضافة جدول الحقول.
+	The first page is numbered {label}.	الصفحة الأولى مرقّمة {label}.
+	The name ending can't contain / \ : * ? " < > |	لا يمكن أن تحتوي لاحقة الاسم على / \ : * ? " < > |
+	The number of digits must be from 1 to 12.	يجب أن يكون عدد الخانات من 1 إلى 12.
+	The opacity of this image can't be read.	تعذّرت قراءة عتامة هذه الصورة.
+	The page can't be previewed	تتعذّر معاينة الصفحة
+	The pages are scaled by different amounts, so no one scale matches them all.	الصفحات محجَّمة بمقادير مختلفة، فلا يطابقها كلها مقياس واحد.
+	The pages that use {scale} are scaled by different amounts, so no one scale matches them all and they get their own scale.	الصفحات التي تستخدم {scale} محجَّمة بمقادير مختلفة، فلا يطابقها كلها مقياس واحد وتحصل على مقياس خاص بها.
+	The photo could not be read.	تعذّرت قراءة الصورة.
+	The prefix and suffix can have at most 128 characters, and no # or >>.	يجب ألا تزيد السابقة واللاحقة عن 128 حرفًا، ولا تحتويان على # أو >>.
+	The printer's paper sizes are still being read	ما زالت أحجام ورق الطابعة قيد القراءة
+	The re-read was cancelled; the words are unchanged	أُلغيت إعادة القراءة؛ والكلمات لم تتغير
+	The start number must be at least 1.	يجب ألا يقل رقم البداية عن 1.
+	The text is too small to draw as subscript.	النص أصغر من أن يُرسم كنص سفلي.
+	The text is too small to draw as superscript.	النص أصغر من أن يُرسم كنص علوي.
+	There is no document to print.	لا يوجد مستند للطباعة.
+	This document has more than {n} tags, the most PDFWaraq reads. Figures in later tags are not listed.	في هذا المستند أكثر من {n} وسمًا، وهو أقصى ما يقرؤه وثائق ورق. لا تُدرج الأشكال في الوسوم اللاحقة.
+	This document has more than {n} tags, the most PDFWaraq reads. Later tags are not listed.	في هذا المستند أكثر من {n} وسمًا، وهو أقصى ما يقرؤه وثائق ورق. لا تُدرج الوسوم اللاحقة.
+	This document has no comments to export	لا توجد تعليقات في هذا المستند لتصديرها
+	This document has no form fields to export	لا توجد حقول نموذج في هذا المستند لتصديرها
+	This document has no text to make bookmarks from.	لا يوجد نص في هذا المستند لإنشاء إشارات مرجعية منه.
+	This document lists no layers to show.	لا يدرج هذا المستند أي طبقات لعرضها.
+	This field is read-only, so it can't be signed.	هذا الحقل للقراءة فقط، فلا يمكن توقيعه.
+	This file is a temporary copy of an email attachment and could be lost. Choose where to save it.	هذا الملف نسخة مؤقتة من مرفق بريد إلكتروني وقد يُفقد. اختر مكان حفظه.
+	This script is too long to edit here ({kib} KiB); its start is shown. It is kept as it is.	هذا النص البرمجي أطول من أن يُحرَّر هنا ({kib} كيبيبايت)؛ تُعرض بدايته فقط ويبقى كما هو.
+	This text is drawn as a clipping mask for the artwork behind it, so it can't be edited.	هذا النص مرسوم كقناع قص للعمل الفني خلفه، فلا يمكن تحريره.
+	To page	إلى الصفحة
+	Toolbar	شريط الأدوات
+	Top margin	الهامش العلوي
+	Turn off so that only Ctrl+L (⌘L on macOS) leaves full screen, as for a kiosk display.	أوقفه ليخرج من ملء الشاشة بالضغط على Ctrl+L فقط (⌘L في macOS)، كما في شاشات العرض العام.
+	Turn off to keep the page display, such as continuous scrolling, in full screen.	أوقفه للإبقاء على عرض الصفحة، مثل التمرير المتواصل، في ملء الشاشة.
+	Unpin tab	إلغاء تثبيت التبويب
+	Unspecified	غير محدد
+	Unsupported measurements: {n}	القياسات غير المدعومة: {n}
+	Use Column Order	استخدام ترتيب الأعمدة
+	Use Document Structure	استخدام بنية المستند
+	Use Row Order	استخدام ترتيب الصفوف
+	Use an existing scale that matches	استخدام مقياس موجود مطابق
+	Validation	التحقق
+	Vertical offset from centre	الإزاحة الرأسية عن المركز
+	Which header and footer:	أي رأس وتذييل:
+	Working	جارٍ العمل
+	a Type 3 font has no widths, so its glyphs are spaced by their procedures	خط من النوع 3 بلا عروض، فتُحدَّد المسافات بين رموزه بإجراءاته
+	a colour couldn't be computed, so part of the page is painted in a fallback colour	تعذّر حساب لون، فرُسم جزء من الصفحة بلون بديل
+	an image's colour table is malformed, so it may be drawn wrongly or not at all	جدول ألوان صورة معطوب، فقد تُرسم بشكل خاطئ أو لا تُرسم أبدًا
+	an older header and footer (replaced with all others on those pages)	رأس وتذييل أقدم (يُستبدل مع كل ما سواه في تلك الصفحات)
+	bold	عريض
+	could not be read	تعذّرت قراءته
+	couldn't number {name}: {e}	تعذّر ترقيم {name}: {e}
+	couldn't open {name}: {e}	تعذّر فتح {name}: {e}
+	couldn't read {name}: {e}	تعذّرت قراءة {name}: {e}
+	italic	مائل
+	page {list}	الصفحة {list}
+	pages {list}	الصفحات {list}
+	part of the content isn't drawn	جزء من المحتوى لا يُرسم
+	pt	نقطة
+	the copy {name} would replace an original	ستحلّ النسخة {name} محل أصل
+	the file has no content	لا محتوى في الملف
+	the file says {size}	يذكر الملف الحجم {size}
+	the files come to more than {n} MB at {name}	تتجاوز الملفات {n} ميغابايت عند {name}
+	the new document could not be opened	تعذّر فتح المستند الجديد
+	the numbers run out at {name}	تنفد الأرقام عند {name}
+	to (of {n})	إلى (من {n})
+	two copies would be named {name}	ستحمل نسختان الاسم {name}
+	unnamed scale (object {n})	مقياس بلا اسم (الكائن {n})
+	{action} (signature action)	{action} (إجراء التوقيع)
+	{font}, {size} pt	{font}، {size} نقطة
+	{kind} {n}	{kind} {n}
+	{list} and {last}	{list} و{last}
+	{name} (pinned)	{name} (مثبّت)
+	{name} already exists	{name} موجود بالفعل
+	{name} has no pages	{name} بلا صفحات
+	{name} is password-protected	{name} محمي بكلمة مرور
+	{name} is signed, and numbering it would break the signature	{name} موقَّع، وترقيمه سيُبطل التوقيع
+	{name}: Click to collapse, right-click to edit	{name}: انقر للطي، وانقر بزر الفأرة الأيمن للتحرير
+	{name}: Click to expand	{name}: انقر للتوسيع
+	{notice} — Document: {name}	{notice} — المستند: {name}
+	{n} lines	{n} سطرًا
+	{n} pages have render warnings, page {page} first: {what}.	في {n} صفحات تحذيرات عرض، أولها الصفحة {page}: {what}.
+	{pages} and {n} more	{pages} و{n} أخرى
+	{ppi} ppi	{ppi} ppi
+	{scale} ({pages})	{scale} ({pages})
+	{scale} is also used on {kept}, which keeps it as it is.	يُستخدم {scale} أيضًا في {kept}، وتبقى كما هي.
+	{what} from {name}	{what} من {name}
+	Read, edit and organise PDF files on your own computer.	اقرأ ملفات PDF وحرّرها ونظّمها على جهازك.
+	PDFWaraq works offline. Your files stay on this computer unless you add an online service.	يعمل وثائق ورق دون اتصال. تبقى ملفاتك على هذا الجهاز ما لم تضف خدمة عبر الإنترنت.
+	Account and licence…	الحساب والترخيص…
