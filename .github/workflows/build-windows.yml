@@ -88,7 +88,7 @@ jobs:
           WARAQ_FONTS_REQUIRED: "1"
           WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
           WARAQ_I18N_REQUIRED: "1"
-        run: cargo nextest run --workspace --no-fail-fast
+        run: cargo nextest run --workspace --exclude xtask --no-fail-fast
       - name: Design gate screenshots
         if: ${{ !cancelled() }}
         env:

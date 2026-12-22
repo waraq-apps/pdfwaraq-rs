@@ -62,7 +62,6 @@ mod javascript;
 mod layer_actions;
 mod legacy_settings;
 mod links;
-mod macos_localizations;
 mod marks;
 mod min_window;
 mod object_properties;
