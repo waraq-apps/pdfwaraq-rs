@@ -95,7 +95,7 @@ fn startup_breadcrumbs_reach_the_portable_log_before_quit() {
             // Let the reader thread collect what the app said as it died.
             std::thread::sleep(Duration::from_millis(1500));
         }
-        assert!(exited.is_none(), "PDFWaraq exited during startup: {exited:?}; stderr: {:?}", tail.lock().unwrap());
+        assert!(exited.is_none(), "PDFWaraq exited during startup: {exited:?}; stderr: {:?}; log: {:?}", tail.lock().unwrap(), std::fs::read_to_string(&log).unwrap_or_default());
         assert!(Instant::now() < deadline, "listening on {listening:?}; startup log: {:?}", std::fs::read_to_string(&log));
         std::thread::sleep(Duration::from_millis(100));
     };
