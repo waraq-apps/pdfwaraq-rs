@@ -48,8 +48,13 @@ fn query_stamp(query: &str) -> u64 {
     hasher.finish()
 }
 
+/// Whether any item of `g` works today.
+fn works(g: &ToolGroup) -> bool {
+    g.sections.iter().flat_map(|s| s.items.iter()).any(|i| i.availability == Availability::Ready)
+}
+
 /// One tool's tile: its icon and name, then the `items` the search found it by or, when there are
-/// none, its availability (a planned tool is dimmed with its milestone).
+/// none, its availability. A tool none of whose items works yet is dimmed and says so.
 fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
     let mut tile = Tile::new(tl!(g.label).to_owned())
         .icon(IconSpec::svg(IconId::new(g.icon)))
@@ -58,7 +63,8 @@ fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
     let note = if items.is_empty() {
         match g.availability {
             Availability::Ready => String::new(),
-            Availability::Planned(m) => format!("{} · {m}", tl!("Planned")),
+            Availability::Planned(_) if works(g) => String::new(),
+            Availability::Planned(_) => tl!("Coming soon").to_owned(),
             Availability::Provider => g.badge.map(|b| tl!(b).to_owned()).unwrap_or_default(),
         }
     } else {
@@ -67,7 +73,7 @@ fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
     if !note.is_empty() {
         tile = tile.detail(note);
     }
-    if g.availability != Availability::Ready {
+    if g.availability != Availability::Ready && !works(g) {
         return tile.dimmed();
     }
     match g.badge {

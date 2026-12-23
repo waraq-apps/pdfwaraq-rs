@@ -137,7 +137,7 @@ fn harness(language: &str, theme: &str, scale: f32, shot: &Shot) -> Harness<'sta
                 ..Default::default()
             };
             let source: waraq::update::updater::CheckSource = std::sync::Arc::new(move || Ok(Some(release.clone())));
-            let host = std::sync::Arc::new(waraq::host::Host::builder(crate::control::info()).build());
+            let host = std::sync::Arc::new(waraq::host::Host::builder(crate::control::info()).i18n(pdfwaraq_ui_egui::i18n::host_catalogs()).build());
             PdfWaraqApp::with_host(host, crate::control::services_asking(Some(source)))
         } else {
             crate::control::new_app()

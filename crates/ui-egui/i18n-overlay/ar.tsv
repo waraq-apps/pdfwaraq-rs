@@ -558,3 +558,7 @@
 	To page	إلى صفحة
 	Saving your work…	حفظ عملك…
 	Your licence has ended. Renew it to edit and save.	انتهى ترخيصك. جدّده لتتمكن من التعديل والحفظ.
+	Do you want to save the changes you made to “{name}” before closing?	هل تريد حفظ التغييرات التي أجريتها على «{name}» قبل الإغلاق؟
+	Do you want to save the changes you made to “{name}” before quitting?	هل تريد حفظ التغييرات التي أجريتها على «{name}» قبل إنهاء البرنامج؟
+	Revert “{name}” to the last saved version? Your changes will be lost.	هل تريد استعادة آخر نسخة محفوظة من «{name}»؟ ستفقد تغييراتك.
+	Advanced Options	خيارات متقدمة

@@ -45,7 +45,8 @@ fn recommended_grid(ui: &mut egui::Ui, groups: &[&'static ToolGroup], asked: &Re
         .natural_height(true)
         .card()
         .caption(CaptionPlace::None)
-        .aspect(2.0)
+        // Room for two description lines over the action: Arabic lines are taller than Latin ones.
+        .aspect(1.7)
         .zoom(GridZoom::Fixed(1.05))
         .show_items(ui, &Tools(groups.len() + 1), &mut |key, _| {
             if let Some(g) = groups.get(*key) {

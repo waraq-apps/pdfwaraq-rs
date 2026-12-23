@@ -14,7 +14,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.pdfwaraq.png")),
-    accent: Some([0xb7, 0x02, 0x28]),
+    accent: Some([0x1b, 0x63, 0xe0]),
     ..waraq::update::suite::PDFWARAQ
 };
 

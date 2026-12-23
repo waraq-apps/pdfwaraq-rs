@@ -552,8 +552,11 @@ fn lookup<T: Copy>(table: &Table<'_, T>, id: &str) -> Option<T> {
     table.iter().find(|(_, i, _)| *i == id).map(|(v, ..)| *v)
 }
 
+/// The window's two sides. The stored value is the reading side ("left" is where lines start), so a right-to-left
+/// interface names the sides the other way round, as they are seen.
 fn side_table<'a>() -> Table<'a, bool> {
-    vec![(false, "left", tl!("Left")), (true, "right", tl!("Right"))]
+    let (start, end) = if i18n::current().rtl() { (tl!("Right"), tl!("Left")) } else { (tl!("Left"), tl!("Right")) };
+    vec![(false, "left", start), (true, "right", end)]
 }
 
 /// Where the view controls (page number, page stepping, zoom, page display) sit: in the rail, or in a bar above the
