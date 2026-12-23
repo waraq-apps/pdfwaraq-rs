@@ -1,0 +1,137 @@
+# Trial (manual): the interface crates compiled for size ("s"), everything else unchanged. One runner builds the
+# program both ways, then runs the two builds in turn, so the timings can be compared. Nothing is released from here.
+name: Interface size trial
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ui-size-run]
+
+concurrency:
+  group: ui-size-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  FONTS_OWNER: storytold
+  FONTS_REPO_A: cr
+  FONTS_REPO_B: aft-fonts
+  FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  trial:
+    name: interface crates at opt-level s
+    runs-on: windows-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Let git fetch the private licence library over SSH
+        shell: bash
+        env:
+          WARAQ_LICENCE_KEY: ${{ secrets.WARAQ_LICENCE_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$WARAQ_LICENCE_KEY" | tr -d '\r' > "$HOME/.ssh/waraq_licence"
+          chmod 600 "$HOME/.ssh/waraq_licence"
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/waraq_licence -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ui-size
+          cache-on-failure: true
+      - name: Build both (release, static CRT)
+        shell: pwsh
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}\waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}\waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+          PDFWARAQ_BUILD_CHANNEL: stable
+          PDFWARAQ_BUILD_SHA: ${{ github.sha }}
+        run: |
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static"
+          $release = "target\x86_64-pc-windows-msvc\release"
+          $crates = 'waraq-behavior','waraq-ui','waraq-ui-canvas','waraq-ui-contract','waraq-ui-panels','waraq-ui-patterns','waraq-ui-shell','waraq-ui-widgets','pdfwaraq-ui-egui'
+          $build = 'build','--release','--target','x86_64-pc-windows-msvc'
+          function Save-Variant($name, $extra) {
+            # Separate builds, so the test features of the timing program never reach the program itself.
+            cargo @build @extra -p pdfwaraq
+            if ($LASTEXITCODE -ne 0) { throw "building the program ($name) failed" }
+            cargo @build @extra -p pdfwaraq-ui-egui --example speed
+            if ($LASTEXITCODE -ne 0) { throw "building the timing program ($name) failed" }
+            New-Item -ItemType Directory -Force "variants\$name" | Out-Null
+            Copy-Item "$release\pdfwaraq.exe" "variants\$name\PDFWaraq.exe"
+            Copy-Item "$release\examples\speed.exe" "variants\$name\speed.exe"
+            Compress-Archive -Path "variants\$name\PDFWaraq.exe" -DestinationPath "variants\$name.zip"
+            "$name`: exe $((Get-Item "variants\$name\PDFWaraq.exe").Length) bytes; zipped $((Get-Item "variants\$name.zip").Length) bytes" | Tee-Object -FilePath trial.txt -Append
+          }
+          Save-Variant 'today' @()
+          $small = $crates | ForEach-Object { '--config'; "profile.release.package.$_.opt-level='s'" }
+          Save-Variant 'small' $small
+      - name: Time both in turn
+        shell: bash
+        run: |
+          python - <<'PY' | tee -a trial.txt
+          import collections, os, statistics, subprocess, sys
+          files = ["en_normal.pdf", "ar_doc.pdf", "mixed_ar_en.pdf", "scanned_en.pdf", "large_150.pdf"]
+          names = ["today", "small"]
+          times = collections.defaultdict(list)
+          for turn in range(13):
+              for name in (names if turn % 2 == 0 else names[::-1]):
+                  for f in files:
+                      r = subprocess.run([os.path.join("variants", name, "speed.exe"), os.path.join("bench", "pdfs", f)],
+                                         capture_output=True, text=True, timeout=180)
+                      if r.returncode:
+                          sys.exit(f"{name} on {f}: {r.stderr[-2000:]}")
+                      if turn:  # the first turn only fills the file cache
+                          for line in r.stdout.splitlines():
+                              if "\t" in line:
+                                  what, ms = line.split("\t")
+                                  times[f, what, name].append(float(ms))
+          print("\nfile | measure | today ms | small ms | change | spread of today's runs")
+          print("---|---|---|---|---|---")
+          for f in files:
+              for what in ["open", "first page", "scroll frame", "zoom frame", "typing frame"]:
+                  a, b = times[f, what, "today"], times[f, what, "small"]
+                  ma, mb = statistics.median(a), statistics.median(b)
+                  q = statistics.quantiles(a, n=4)
+                  print(f"{f} | {what} | {ma:.2f} | {mb:.2f} | {100 * (mb / ma - 1):+.1f}% | {100 * (q[2] - q[0]) / ma:.1f}%")
+          PY
+      - name: First window and memory of both
+        shell: pwsh
+        run: |
+          foreach ($name in 'today', 'small', 'today', 'small') {
+            ./packaging/waraq/measure.ps1 -Exe (Resolve-Path "variants\$name\PDFWaraq.exe") -Out part.txt -Pdf (Resolve-Path 'bench\pdfs\large_150.pdf')
+            Get-Content part.txt | Add-Content trial.txt
+          }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-size-trial
+          path: trial.txt
+          if-no-files-found: warn
+          retention-days: 7
