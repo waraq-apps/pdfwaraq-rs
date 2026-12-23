@@ -13,6 +13,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: never
+  MERGED: f1114ccb8db0f9a902e7d1399f49fe49591832c3
   CARGO_INCREMENTAL: "0"
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   FONTS_OWNER: storytold
@@ -26,8 +27,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Add `pdfwaraq` to run the same tests on the library line the program was first written for.
-        line: [menus]
+        # `menus` is the tag the program is pinned to, `pdfwaraq` the line it was first written for and
+        # `merged` the commit that joins both, before it gets a tag.
+        line: [merged]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
@@ -79,6 +81,11 @@ jobs:
         run: |
           grep -rl 'v1.0.31-menus' --include=Cargo.toml . | xargs sed -i 's/v1\.0\.31-menus/v1.0.1-pdfwaraq/g'
           git apply -R tools/proof/menus-fits.patch
+      - name: Use the merged libraries
+        if: matrix.line == 'merged'
+        run: |
+          grep -rl 'tag = "v1.0.31-menus"' --include=Cargo.toml . | xargs sed -i "s/tag = \"v1\.0\.31-menus\"/rev = \"$MERGED\"/g"
+          grep -c "$MERGED" Cargo.toml
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -107,3 +114,11 @@ jobs:
           WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
           WARAQ_I18N_REQUIRED: "1"
         run: cargo run -p pdfwaraq-ui-egui --example speed -- bench/pdfs/en_normal.pdf
+      - name: Every test
+        if: ${{ !cancelled() && matrix.line == 'merged' }}
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: cargo nextest run --workspace --exclude xtask --no-fail-fast

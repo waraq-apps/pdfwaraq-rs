@@ -11,6 +11,13 @@ use std::time::{Duration, Instant};
 use egui_kittest::Harness;
 use pdfwaraq_ui_egui::PdfWaraqApp;
 
+/// Installs the framework runtime on the harness context, as the program's window does.
+fn install_runtime(ctx: &egui::Context) {
+    let spec = waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), std::sync::Arc::new(waraq::window::system::NoWindows));
+    waraq::ui::shell::embed::install(ctx, spec, &pdfwaraq_ui_egui::fonts::ui_fonts(pdfwaraq_ui_egui::i18n::Lang::EN))
+        .expect("the runtime installs on a fresh context");
+}
+
 fn ms(d: Duration) -> f64 {
     d.as_secs_f64() * 1000.0
 }
@@ -50,7 +57,10 @@ fn main() -> Result<(), String> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 60.0)
-        .build_eframe(|cc| PdfWaraqApp::new(&cc.egui_ctx));
+        .build_eframe(|cc| {
+            install_runtime(&cc.egui_ctx);
+            PdfWaraqApp::new(&cc.egui_ctx)
+        });
     h.run_steps(8);
 
     let ctx = h.ctx.clone();
