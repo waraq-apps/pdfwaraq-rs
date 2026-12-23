@@ -345,11 +345,16 @@ impl PdfWaraqApp {
         self.set_theme_preference(next);
     }
 
+    /// Whether the command `id` can run now, for hosts and tests.
+    pub fn command_runs(&self, id: &str) -> bool {
+        commands::command(id).is_some_and(|spec| self.command_enabled(spec))
+    }
+
     /// Whether a registered command can run now. The engine judges the document (security,
     /// contents, undo history); view state it can't see is checked here.
     pub(crate) fn command_enabled(&self, spec: &CommandSpec) -> bool {
         // The licence has ended: reading, searching, copying and printing stay; nothing changes or saves.
-        if self.licence_read_only && !licence_allows(spec) {
+        if self.licence_read_only && !licence_allows(spec) && !(matches!(spec.id, "file.save" | "file.save_as") && self.last_save_open()) {
             return false;
         }
         // Undo and Redo act on the Combine files list while its tab shows.
@@ -405,6 +410,9 @@ impl PdfWaraqApp {
 
     /// Why the command can't run right now, for the user.
     pub(crate) fn disabled_reason(&self, spec: &CommandSpec) -> String {
+        if self.licence_read_only && !licence_allows(spec) {
+            return tl!("Your licence has ended. Renew it to edit and save.").to_string();
+        }
         match spec.needs {
             commands::Needs::Undo => tl!("Nothing to undo").to_string(),
             commands::Needs::Redo => tl!("Nothing to redo").to_string(),
@@ -1229,12 +1237,41 @@ mod tests {
     }
 }
 
-/// Whether a command still works while the licence has ended (read-only): viewing, searching,
-/// copying, printing and opening, but no editing, saving or exporting.
+/// What still runs after the licence has ended: opening, reading, searching, copying and printing.
+/// A list of what is allowed, so a new command is locked until someone decides otherwise.
 fn licence_allows(spec: &CommandSpec) -> bool {
-    use commands::Needs::{Copying, Document, Nothing, Printing, TwoPageView};
-    if spec.id.starts_with("file.save") || spec.id.starts_with("file.export") || spec.id.starts_with("file.create") || spec.id.starts_with("file.combine") {
-        return false;
-    }
-    matches!(spec.needs, Nothing | Document | TwoPageView | Copying | Printing)
+    const AREAS: &[&str] = &["view.", "ui.", "help."];
+    const COMMANDS: &[&str] = &[
+        "a11y.check",
+        "a11y.reading_options",
+        "a11y.report",
+        "a11y.tags",
+        "app.preferences",
+        "comment.copy",
+        "comment.hide_all",
+        "doc.compare",
+        "edit.advanced_search",
+        "edit.column_select",
+        "edit.copy",
+        "edit.find",
+        "edit.snapshot",
+        "file.clear_recent",
+        "file.close",
+        "file.close_all",
+        "file.open",
+        "file.open_recent",
+        "file.pin_folder",
+        "file.properties",
+        "file.word_count",
+        "form.fields",
+        "measure.info",
+        "measure.snap",
+        "optimize.audit",
+        "page.organize",
+        "print.dialog",
+        "protect.properties",
+        "sign.panel",
+        "sign.validate",
+    ];
+    AREAS.iter().any(|area| spec.id.starts_with(area)) || COMMANDS.contains(&spec.id)
 }

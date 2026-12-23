@@ -169,7 +169,7 @@ jobs:
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
           $env:PDFWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
-          cargo build --release -p pdfwaraq -p pdfwaraq-cli --target x86_64-pc-windows-msvc
+          cargo build --release -p pdfwaraq --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Package portable zip
         id: pack
@@ -190,7 +190,6 @@ jobs:
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'pdfwaraq.exe') (Join-Path $Dir 'PDFWaraq.exe')
-          Copy-Item (Join-Path $Bin 'pdfwaraq-cli.exe') (Join-Path $Dir 'pdfwaraq-cli.exe')
           Copy-Item README.md $Dir
           $Licences = Join-Path $Dir 'licenses'
           New-Item -ItemType Directory -Force -Path $Licences | Out-Null
@@ -200,8 +199,6 @@ jobs:
           }
           python -X utf8 packaging\waraq\third-party-notices.py (Join-Path $Licences 'THIRD-PARTY-NOTICES.txt')
           if ($LASTEXITCODE -ne 0) { throw 'third-party notices failed' }
-          & (Join-Path $Dir 'pdfwaraq-cli.exe') --version
-          if ($LASTEXITCODE -ne 0) { throw 'pdfwaraq-cli --version failed' }
           $Zip = "dist\$Name.zip"
           Compress-Archive -Path $Dir -DestinationPath $Zip
           $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
@@ -222,7 +219,7 @@ jobs:
         shell: bash
         env:
           PACKAGE: ${{ steps.pack.outputs.name }}
-        run: bash tools/no-craft.sh --bin "dist/$PACKAGE/PDFWaraq.exe" "dist/$PACKAGE/pdfwaraq-cli.exe"
+        run: bash tools/no-craft.sh --bin "dist/$PACKAGE/PDFWaraq.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.pack.outputs.name }}

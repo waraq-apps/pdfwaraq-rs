@@ -107,7 +107,6 @@ fn at_zero_the_menu_and_the_palette_have_nothing_to_open() {
 }
 
 #[test]
-#[ignore = "waraq-libs v1.0.25-menus differs: the wheel does not bring the foot of the menu into view"]
 fn the_longest_list_scrolls_in_the_smallest_window_down_to_clear() {
     let files: Vec<String> = (0..50).map(|n| format!("{n}.pdf")).collect();
     let mut h = Harness::builder().with_size(egui::vec2(1000.0, 520.0)).build_eframe({

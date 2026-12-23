@@ -67,9 +67,23 @@ fn app_with(gate: Gate) -> pdfwaraq_ui_egui::PdfWaraqApp {
     let mut app = crate::control::new_app();
     let ctx = egui::Context::default();
     app.open_bytes(&ctx, "doc.pdf", None, crate::support::fixtures::pdf_pages(2)).unwrap();
-    app.licence_read_only = gate.is_read_only();
-    app.gate = Some(gate);
+    take_gate(&mut app, gate);
     app
+}
+
+/// What a frame does with the gate's answer (`PdfWaraqApp::licence_gate`), without drawing its card.
+fn take_gate(app: &mut pdfwaraq_ui_egui::PdfWaraqApp, gate: Gate) {
+    app.licence_read_only = gate.is_read_only();
+    app.session.set_licence_ended(app.licence_read_only);
+    app.gate = Some(gate);
+}
+
+/// A trial with `left` days to go.
+fn running_trial(clock: &'static AtomicU64, left: i64) -> Gate {
+    let l = licence(clock);
+    let t = token(&l, json!({"plan": "trial", "start": format_day(NOW / DAY - 5), "end": format_day(NOW / DAY + left)}), false);
+    assert!(l.accept(&t));
+    Gate::with_licence(Arc::new(l), name())
 }
 
 #[test]
@@ -102,6 +116,88 @@ fn an_ended_plan_puts_a_normal_account_in_read_only_mode() {
     let ctx = egui::Context::default();
     assert!(!app.execute(&ctx, "page.rotate"), "editing is off");
     assert!(!app.execute(&ctx, "file.save"), "saving is off");
+}
+
+#[test]
+fn a_running_trial_edits_and_saves() {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let mut app = app_with(running_trial(&CLOCK, 10));
+    let ctx = egui::Context::default();
+    assert!(!app.licence_read_only);
+    assert!(app.execute(&ctx, "page.rotate"), "a trial edits");
+    assert!(enabled(&app, "file.save") && enabled(&app, "sign.digital") && enabled(&app, "export.docx"));
+}
+
+#[test]
+fn without_a_licence_the_program_only_reads() {
+    let mut app = app_with(gate_for(Kind::Unsigned));
+    let ctx = egui::Context::default();
+    assert!(app.licence_read_only, "nobody has signed in");
+    assert!(!app.execute(&ctx, "page.rotate"), "editing is off");
+    assert!(!app.execute(&ctx, "file.save"), "saving is off");
+    assert_only_reads(&app);
+}
+
+/// The commands that would change, make, convert or sign something are off, the reading ones on.
+#[test]
+fn an_ended_plan_closes_every_way_to_make_or_change_a_file() {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let mut app = app_with(ended_trial(&CLOCK));
+    assert_only_reads(&app);
+    // An edit made on the page itself doesn't pass through a command: the engine refuses it.
+    let id = app.session.docs()[0].id;
+    assert!(app.session.apply(id, pdfwaraq_engine::Edit::DeletePages { pages: vec![0] }).is_err(), "the engine refuses the change");
+    let doc = app.session.get(id).unwrap();
+    assert!(!doc.dirty && !doc.allows_modification() && !doc.allows_form_filling() && !doc.allows_annotation());
+    assert!(doc.allows_printing() && doc.allows_copying(), "reading rights stay");
+}
+
+/// Work done before the plan ended is saved once; then the document is read-only for good.
+#[test]
+fn an_ended_plan_leaves_one_last_save_for_unsaved_work() {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-last-save-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("work.pdf");
+    let original = crate::support::fixtures::pdf_pages(2);
+    std::fs::write(&file, &original).unwrap();
+
+    let mut app = crate::control::new_app();
+    let ctx = egui::Context::default();
+    app.open_bytes(&ctx, "work.pdf", Some(file.to_string_lossy().into_owned()), original.clone()).unwrap();
+    take_gate(&mut app, running_trial(&CLOCK, 10));
+    assert!(app.execute(&ctx, "page.rotate"), "edited during the trial");
+
+    take_gate(&mut app, ended_trial(&CLOCK));
+    assert!(!app.execute(&ctx, "page.rotate"), "no new edits");
+    assert!(enabled(&app, "file.save"), "the work can still be saved");
+    assert!(app.save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace), "the last save is written");
+    let saved = std::fs::read(&file).unwrap();
+    assert_ne!(saved, original, "with the work in it");
+
+    assert!(!enabled(&app, "file.save"), "then saving is off");
+    assert!(!app.save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace));
+    assert!(!app.execute(&ctx, "page.rotate"));
+    assert_eq!(std::fs::read(&file).unwrap(), saved, "nothing more is written");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn enabled(app: &pdfwaraq_ui_egui::PdfWaraqApp, id: &str) -> bool {
+    app.command_runs(id)
+}
+
+fn assert_only_reads(app: &pdfwaraq_ui_egui::PdfWaraqApp) {
+    for id in [
+        "file.save", "file.save_as", "create.blank", "create.file", "create.images", "page.combine", "page.rotate", "sign.digital", "sign.certify",
+        "optimize.reduce", "optimize.advanced", "export.docx", "export.image", "export.text", "standards.pdfa", "actions.wizard",
+        "ocr.recognize_batch", "edit.bates_files", "a11y.autotag", "form.merge_data",
+    ] {
+        assert!(pdfwaraq_engine::commands::command(id).is_some(), "{id} is a command");
+        assert!(!enabled(app, id), "{id} is off without a licence");
+    }
+    for id in ["file.open", "file.close", "file.properties", "print.dialog", "edit.find", "view.zoom.in", "view.next_page", "help.licence", "help.about"] {
+        assert!(enabled(app, id), "{id} stays on");
+    }
 }
 
 /// The licence states the design gate photographs.

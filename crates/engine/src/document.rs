@@ -41,6 +41,9 @@ pub struct Document {
     pub(crate) reload_generation: u64,
     /// Why the document cannot be edited (e.g. encryption), if so.
     pub read_only_reason: Option<String>,
+    /// The program's licence has ended: nothing may change until it opens again
+    /// ([`Session::set_licence_ended`](crate::Session::set_licence_ended)).
+    pub(crate) licence_ended: bool,
     /// Interactive form fields of the current state (empty without a form).
     pub form: Arc<Vec<pdfwaraq_forms::Field>>,
     pub(crate) marker_scan: OnceLock<pdfwaraq_edit::MarkerScan>,
@@ -676,6 +679,11 @@ impl Document {
         self.editor.is_some()
     }
 
+    /// The document can be changed: it is editable and the program's licence allows changes.
+    fn changeable(&self) -> bool {
+        self.editable() && !self.licence_ended
+    }
+
     /// What the opening password allows; `None` when the document is not encrypted.
     pub fn permissions(&self) -> Option<pdfwaraq_cos::Permissions> {
         self.editor.as_ref().and_then(|e| e.cos.permissions())
@@ -706,13 +714,13 @@ impl Document {
 
     /// Page changes (insert, delete, rotate, move) are allowed.
     pub fn allows_assembly(&self) -> bool {
-        self.editable() && self.permissions().is_none_or(|p| p.assemble())
+        self.changeable() && self.permissions().is_none_or(|p| p.assemble())
     }
 
     /// Pages may be taken out into new files (Extract, Split): the page changes above and copying,
     /// since the new files don't keep the document's protection (#5081).
     pub fn allows_page_extraction(&self) -> bool {
-        self.editable() && self.permissions().is_none_or(|p| p.extract_pages())
+        self.changeable() && self.permissions().is_none_or(|p| p.extract_pages())
     }
 
     /// Redaction marks waiting to be applied.
@@ -785,7 +793,7 @@ impl Document {
 
     /// Changes to content and document information are allowed.
     pub fn allows_modification(&self) -> bool {
-        self.editable() && self.permissions().is_none_or(|p| p.modify())
+        self.changeable() && self.permissions().is_none_or(|p| p.modify())
     }
 
     /// How widget `widget` of text field `name` lays its value out, for asking whether a typed
@@ -801,18 +809,18 @@ impl Document {
 
     /// Filling in form fields is allowed (Table 22, bits 6 and 9).
     pub fn allows_form_filling(&self) -> bool {
-        self.editable() && self.permissions().is_none_or(|p| p.fill_forms())
+        self.changeable() && self.permissions().is_none_or(|p| p.fill_forms())
     }
 
     /// Adding and changing comments is allowed (Table 22, bit 6).
     pub fn allows_annotation(&self) -> bool {
-        self.editable() && self.permissions().is_none_or(|p| p.annotate())
+        self.changeable() && self.permissions().is_none_or(|p| p.annotate())
     }
 
     /// The document's security may be changed (Protect, Remove security): it is editable and,
     /// if encrypted, was opened with the owner password.
     pub fn allows_security_change(&self) -> bool {
-        self.editable() && self.permissions().is_none_or(|p| unrestricted(&p))
+        self.changeable() && self.permissions().is_none_or(|p| unrestricted(&p))
     }
 
     /// A password restricts the document and it wasn't opened with the owner password: entering

@@ -371,6 +371,14 @@ impl Session {
         doc.fonts_stale = false;
     }
 
+    /// Locks (or unlocks) every open document against changes, because the program's licence ended (or
+    /// opened again). What is already in a document stays, and it can still be written.
+    pub fn set_licence_ended(&mut self, ended: bool) {
+        for doc in &mut self.docs {
+            doc.licence_ended = ended;
+        }
+    }
+
     pub fn docs(&self) -> &[Document] {
         &self.docs
     }

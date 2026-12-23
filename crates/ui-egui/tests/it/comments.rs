@@ -1833,7 +1833,6 @@ fn comment_properties_change_appearance_and_author() {
 /// #686: rectangles, ovals, polygons and clouds can be filled, from the quick bar for new ones
 /// and from Properties for existing ones; "No fill" takes it away again.
 #[test]
-#[ignore = "waraq-libs v1.0.25-menus differs: the quick bar does not set the fill colour"]
 fn shapes_take_a_fill_colour_from_the_quick_bar_and_properties() {
     use pdfwaraq_ui_egui::comments::CommentTool;
     let mut h = harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());

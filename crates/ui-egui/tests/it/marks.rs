@@ -1079,7 +1079,6 @@ fn a_background_from_a_file_previews_only_where_ok_lets_it_show() {
 /// blue box on the page stays blue over it, not blue times the picture (black over red), and
 /// bare paper shows the picture.
 #[test]
-#[ignore = "waraq-libs v1.0.25-menus differs: paper below the picture is not white"]
 fn a_picture_behind_the_page_is_covered_where_the_page_paints() {
     let page = picture_pdf(300, 400, "0 0 1 rg 100 150 100 100 re f");
     let mut h = open_with_file("edit.watermark", picture_pdf(100, 100, "1 0 0 rg 0 0 100 100 re f"), page);

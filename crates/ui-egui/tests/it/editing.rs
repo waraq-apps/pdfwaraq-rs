@@ -8314,7 +8314,6 @@ fn cursor_over(h: &mut Harness<'static, PdfWaraqApp>, p: egui::Pos2) -> egui::Cu
 /// the box kept the hand that drags it, and on the next page the pointer shows what a press there
 /// takes (a paragraph's move arrow). Crop mode's cursor used to win on every page.
 #[test]
-#[ignore = "waraq-libs v1.0.25-menus differs: the hand cursor shows over the page in crop mode"]
 fn crop_modes_cursor_stays_on_its_page() {
     let mut h = picture_pages(true);
     // The visible picture is x 30..160, y 170..250.

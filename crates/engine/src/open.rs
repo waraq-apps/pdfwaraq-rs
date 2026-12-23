@@ -401,6 +401,7 @@ impl Session {
             content_generation: 0,
             reload_generation: 0,
             read_only_reason,
+            licence_ended: false,
             form: Arc::new(form),
             marker_scan: OnceLock::new(),
             links: OnceLock::new(),

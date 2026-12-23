@@ -151,6 +151,7 @@ impl PdfWaraqApp {
             return true;
         }
         self.licence_read_only = gate.is_read_only();
+        self.session.set_licence_ended(self.licence_read_only);
         false
     }
 
@@ -431,6 +432,7 @@ impl PdfWaraqApp {
             #[cfg(not(target_arch = "wasm32"))]
             gate: None,
             licence_read_only: false,
+            last_saves: Default::default(),
             licence_requested: false,
             #[cfg(target_os = "macos")]
             metal_fullscreen: MetalFullscreen::default(),

@@ -270,6 +270,9 @@ impl Session {
         cx.pages = doc.info.pages.len();
         cx.highlight = highlight;
         cx.today = today;
+        if doc.licence_ended {
+            return Err(EditError::ReadOnly("the licence has ended".into()));
+        }
         let reason = doc.read_only_reason.clone().unwrap_or_default();
         let signed = doc.is_signed();
         if edits_pages(&edit) {

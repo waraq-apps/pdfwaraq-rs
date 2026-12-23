@@ -120,6 +120,27 @@ impl PdfWaraqApp {
         self.save_then(ctx, index, target, |_, _| {}, |_, _| {})
     }
 
+    /// Whether the active document may still be saved although the licence has ended.
+    pub(crate) fn last_save_open(&self) -> bool {
+        self.active.is_some_and(|i| self.last_save_open_for(i))
+    }
+
+    /// After the licence ends, work done before it is never lost: each document with unsaved work
+    /// may be written once more. A cancelled or failed save doesn't count.
+    pub(crate) fn last_save_open_for(&self, index: usize) -> bool {
+        let Some(id) = self.views.get(index).map(|v| v.id) else { return false };
+        self.has_unsaved_work(index) && !self.last_saves.contains(&id)
+    }
+
+    /// Runs `write`, part of a document's last save, without the lock on changes: what was typed
+    /// before the licence ended is committed and written with the document.
+    fn with_licence_lock_lifted<R>(&mut self, write: impl FnOnce(&mut Self) -> R) -> R {
+        self.session.set_licence_ended(false);
+        let done = write(self);
+        self.session.set_licence_ended(self.licence_read_only);
+        done
+    }
+
     /// [`Self::save_view`], then `after` once the document is written: now, or on a later pass
     /// when the user had to answer first. `after` never runs when the save fails or is cancelled;
     /// `failed` runs then, and when the save cannot start, and never otherwise.
@@ -132,9 +153,14 @@ impl PdfWaraqApp {
         after: impl FnOnce(&mut Self, &egui::Context) + 'static,
         failed: impl FnOnce(&mut Self, &egui::Context) + 'static,
     ) -> bool {
+        if self.licence_read_only && !self.last_save_open_for(index) {
+            self.notify_tr("Your licence has ended. Renew it to edit and save.");
+            failed(self, ctx);
+            return false;
+        }
         // What's typed in a field is part of what's saved (#166).
         if let Some(id) = self.views.get(index).map(|v| v.id)
-            && !self.commit_typing_in(ctx, id)
+            && !self.with_licence_lock_lifted(|app| app.commit_typing_in(ctx, id))
         {
             failed(self, ctx);
             return false;
@@ -574,6 +600,10 @@ impl PdfWaraqApp {
     /// when something failed) when nothing should be written. Commits what is typed and runs the
     /// document's Will Save actions first. `dest` is the file being written, when known.
     fn document_bytes(&mut self, ctx: &egui::Context, id: DocId, target: SaveTarget, dest: Option<&str>) -> Option<(String, Arc<Vec<u8>>)> {
+        self.with_licence_lock_lifted(|app| app.document_bytes_unlocked(ctx, id, target, dest))
+    }
+
+    fn document_bytes_unlocked(&mut self, ctx: &egui::Context, id: DocId, target: SaveTarget, dest: Option<&str>) -> Option<(String, Arc<Vec<u8>>)> {
         // Save As answers on a later pass: commit what was typed meanwhile, too (#166), even if
         // another tab is active by then.
         if !self.commit_typing_in(ctx, id) || !self.flatten_fill_sign_for_save(ctx, id) {
@@ -666,6 +696,9 @@ impl PdfWaraqApp {
     fn finish_save(&mut self, ctx: &egui::Context, id: DocId, bytes: Arc<Vec<u8>>, path: Option<String>) -> bool {
         match self.session.mark_saved(id, bytes, path) {
             Ok(()) => {
+                if self.licence_read_only {
+                    self.last_saves.insert(id);
+                }
                 self.forget_recovery(id);
                 self.placed_signatures.remove(&id);
                 // The tab in use: `sync_views` brings any other tab of the document up to date.

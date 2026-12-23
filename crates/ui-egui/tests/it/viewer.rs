@@ -916,7 +916,6 @@ fn page_label_input_new_document_does_not_inherit_or_commit_the_previous_draft()
 }
 
 #[test]
-#[ignore = "waraq-libs v1.0.25-menus differs: the page field's draft is lost when tabs switch"]
 fn page_label_input_preserves_typing_and_refreshes_after_navigation_and_tab_changes() {
     let mut h = harness();
     restart_page_labels(&mut h);

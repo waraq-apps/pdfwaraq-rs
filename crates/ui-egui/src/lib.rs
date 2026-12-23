@@ -502,8 +502,11 @@ pub struct PdfWaraqApp {
     /// licence-ended screens and keeps the read-only state; the owner plan never locks.
     #[cfg(not(target_arch = "wasm32"))]
     pub gate: Option<waraq_licence::ui::Gate>,
-    /// The licence has ended: no editing, saving or exporting until it opens again.
+    /// The licence has ended: nothing changes, converts or signs until it opens again. Work done
+    /// before that can still be saved, once per document.
     pub licence_read_only: bool,
+    /// Documents written since the licence ended: each had its last save.
+    pub(crate) last_saves: std::collections::HashSet<DocId>,
     /// Set by Help ▸ Licence; the next frame opens the licence account window.
     pub licence_requested: bool,
     #[cfg(target_os = "macos")]

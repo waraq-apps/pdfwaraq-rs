@@ -698,7 +698,6 @@ fn escape_in_a_dialog_over_the_expanded_all_tools_leaves_the_view_open() {
 }
 
 #[test]
-#[ignore = "waraq-libs v1.0.25-menus differs: Escape does not close the command palette"]
 fn escape_in_the_command_palette_over_the_expanded_all_tools_leaves_the_view_open() {
     let mut h = harness(|app| app.set_option(&egui::Context::default(), "tools", "full").unwrap());
     h.state_mut().palette_open = true;
