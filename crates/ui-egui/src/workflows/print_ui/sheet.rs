@@ -50,7 +50,7 @@ pub(super) fn build(
     let SheetInput { d, sizes: _, labels: _, settings, sheets, too_much_creep, paper_px: _ } = input;
     let count = sheets.len();
     let pager =
-        PanePager { shown: d.sheet + 1, count, shown_label: None, back: d.sheet > 0, next: d.sheet + 1 < count, unit: PagerUnit::Sheet, keys: None };
+        PanePager { shown: d.sheet + 1, count, shown_label: None, back: d.sheet > 0, next: d.sheet + 1 < count, unit: PagerUnit::Sheet };
     let paper = vec2(d.paper_size().0 as f32, d.paper_size().1 as f32);
     let sheet = match (settings, sheets.get(d.sheet)) {
         (Err(e), _) => PrintSheet::message(paper, lbl(tl!(e.as_str())), Label::default()),

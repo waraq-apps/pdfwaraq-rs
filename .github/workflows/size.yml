@@ -1,0 +1,134 @@
+# Size study (manual): where the exe's bytes go, and what three build profiles do to size and build time.
+# Nothing is released from here.
+name: Size study
+
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  FONTS_OWNER: storytold
+  FONTS_REPO_A: cr
+  FONTS_REPO_B: aft-fonts
+  FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  size:
+    name: size ${{ matrix.v }}
+    runs-on: windows-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - v: base
+          - v: opt-s
+            opt: s
+          - v: fat-lto
+            lto: fat
+            cgu: "1"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Let git fetch the private licence library over SSH
+        shell: bash
+        env:
+          WARAQ_LICENCE_KEY: ${{ secrets.WARAQ_LICENCE_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$WARAQ_LICENCE_KEY" | tr -d '\r' > "$HOME/.ssh/waraq_licence"
+          chmod 600 "$HOME/.ssh/waraq_licence"
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/waraq_licence -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: size-${{ matrix.v }}
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}\waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}\waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+          PDFWARAQ_BUILD_CHANNEL: stable
+          PDFWARAQ_BUILD_SHA: ${{ github.sha }}
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: ${{ matrix.opt }}
+          CARGO_PROFILE_RELEASE_LTO: ${{ matrix.lto }}
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ matrix.cgu }}
+        run: |
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static"
+          if (-not $env:CARGO_PROFILE_RELEASE_OPT_LEVEL) { Remove-Item Env:CARGO_PROFILE_RELEASE_OPT_LEVEL }
+          if (-not $env:CARGO_PROFILE_RELEASE_LTO) { Remove-Item Env:CARGO_PROFILE_RELEASE_LTO }
+          if (-not $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS) { Remove-Item Env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS }
+          $t = Get-Date
+          cargo build --release -p pdfwaraq --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          $min = [math]::Round(((Get-Date) - $t).TotalMinutes, 1)
+          $exe = "target\x86_64-pc-windows-msvc\release\pdfwaraq.exe"
+          $size = (Get-Item $exe).Length
+          Compress-Archive -Path $exe -DestinationPath size.zip
+          $zip = (Get-Item size.zip).Length
+          "variant ${{ matrix.v }}: build $min min; exe $size bytes; zipped exe $zip bytes" | Tee-Object -FilePath size.txt
+      - name: Sections of the exe and the fonts it embeds
+        shell: bash
+        run: |
+          python - <<'PY' | tee -a size.txt
+          import struct,glob,os
+          p=r"target/x86_64-pc-windows-msvc/release/pdfwaraq.exe"
+          d=open(p,'rb').read()
+          pe=struct.unpack_from('<I',d,0x3c)[0]
+          n=struct.unpack_from('<H',d,pe+6)[0]; opt=struct.unpack_from('<H',d,pe+20)[0]
+          off=pe+24+opt
+          for i in range(n):
+              nm=d[off+40*i:off+40*i+8].rstrip(b'\0').decode(); raw=struct.unpack_from('<I',d,off+40*i+16)[0]
+              print(f"section {nm}: {raw/1e6:.1f} MB")
+          tot=0
+          for f in glob.glob('waraq-fonts/fonts/*/*'):
+              if f.lower().endswith(('.ttf','.otf')): tot+=os.path.getsize(f)
+          print(f"font files in the checkout: {tot/1e6:.1f} MB")
+          PY
+      - name: Where the code bytes are (crates)
+        if: ${{ matrix.v == 'base' }}
+        shell: pwsh
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}\waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}\waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: |
+          cargo install cargo-bloat --locked
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static"
+          cargo bloat --release -p pdfwaraq --target x86_64-pc-windows-msvc --crates -n 45 | Tee-Object -FilePath bloat.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: size-${{ matrix.v }}
+          path: |
+            size.txt
+            bloat.txt
+          if-no-files-found: warn
+          retention-days: 7

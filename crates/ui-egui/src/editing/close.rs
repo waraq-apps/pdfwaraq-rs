@@ -273,13 +273,9 @@ impl PdfWaraqApp {
         let dialog = if scope == CloseScope::Revert {
             dialog
         } else {
-            let template = match scope {
-                CloseScope::Quit => tl!("Save changes to “{name}” before quitting?"),
-                _ => tl!("Save changes to “{name}” before closing?"),
-            };
-            // waraq-libs now fixes the buttons' words, order and keys on every platform, so the app
-            // sets only the title and the message.
-            dialog.title(crate::i18n::fmt(template, &[("name", &shown)])).message(tl!("Your changes will be lost if you don't save them."))
+            // waraq-libs fixes the title, the question, the buttons' words, order and keys on every
+            // platform, so the app adds only the consequence line.
+            dialog.note(tl!("Your changes will be lost if you don't save them."))
         };
         self.close_guard_dialog = Some(self.dialogs.open(HostedUnsavedChangesDialog::new(dialog)));
     }
