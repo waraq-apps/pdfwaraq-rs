@@ -4,6 +4,8 @@ name: Size study
 
 on:
   workflow_dispatch:
+  push:
+    branches: [size-run]
 
 env:
   CARGO_TERM_COLOR: never
