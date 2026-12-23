@@ -134,6 +134,29 @@ fn queue<K: Clone + Eq + Hash + Send + 'static, R: Send + 'static>(host: &Host, 
     JobQueue::new(host.jobs_shared().clone(), wake.clone(), QueueOptions { name, ..QueueOptions::default() })
 }
 
+/// Runs `draw` with egui's own colours in the interface's theme. The licence screens draw with those colours, which
+/// otherwise follow the system's theme and not the one chosen in the program.
+#[cfg(not(target_arch = "wasm32"))]
+fn in_theme<R>(ui: &mut egui::Ui, dark: bool, draw: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    use egui::{Theme, Visuals};
+    let ctx = ui.ctx().clone();
+    if ctx.style_of(ctx.theme()).visuals.dark_mode == dark && ui.visuals().dark_mode == dark {
+        return draw(ui);
+    }
+    let kept = (ui.style().clone(), ctx.style_of(Theme::Light), ctx.style_of(Theme::Dark));
+    let themed = |visuals: &mut Visuals| {
+        let text_options = visuals.text_options.clone();
+        *visuals = Visuals { text_options, ..if dark { Visuals::dark() } else { Visuals::light() } };
+    };
+    ctx.all_styles_mut(|style| themed(&mut style.visuals));
+    themed(ui.visuals_mut());
+    let out = draw(ui);
+    ui.set_style(kept.0);
+    ctx.set_style_of(Theme::Light, kept.1);
+    ctx.set_style_of(Theme::Dark, kept.2);
+    out
+}
+
 impl PdfWaraqApp {
     /// Runs the licence gate for this frame. True while it draws its own screen instead of the
     /// window. Otherwise it records whether the licence has ended (read-only).
@@ -141,13 +164,17 @@ impl PdfWaraqApp {
     fn licence_gate(&mut self, ui: &mut egui::Ui) -> bool {
         let lang = self.licence_lang();
         let open_account = std::mem::take(&mut self.licence_requested);
+        if self.gate.is_none() {
+            return false;
+        }
+        let dark = self.root_env(ui.ctx()).resolved(ui.ctx()).mode == waraq::theme::Mode::Dark;
         let Some(gate) = self.gate.as_mut() else {
             return false;
         };
         if open_account {
             gate.open_account();
         }
-        if gate.show(ui, lang) == waraq_licence::ui::Access::Blocked {
+        if in_theme(ui, dark, |ui| gate.show(ui, lang)) == waraq_licence::ui::Access::Blocked {
             return true;
         }
         self.licence_read_only = gate.is_read_only();

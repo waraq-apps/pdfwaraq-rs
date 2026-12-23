@@ -187,6 +187,9 @@ pub(crate) const TOOLS_WIDTH: f32 = 272.0;
 /// after the splitter); the rail is 52 points wide, so it starts 10 points past the pane to end just inside that edge
 /// and leave the page's margin beyond it to the page.
 const TOOLBAR_INSET: f32 = 10.0;
+/// How far before the page area's right edge the toolbar ends in a right-to-left interface, where that edge is the one
+/// the Tools pane is on: past the page's scroll bar, which stays at the right.
+const MIRRORED_TOOLBAR_INSET: f32 = 28.0;
 
 /// The arrangement of a new install: Tools at the start edge, the side-panel rail at the window edge,
 /// and the toolbar floating at the start of the page area. The side panels form one collapsed group.
@@ -234,13 +237,14 @@ fn active_side_tab(workspace: &Workspace<PanelId>) -> Option<PanelId> {
 /// The floating quick toolbar sits in the left margin of the page area, as production's does. The page area starts where
 /// the Tools pane ends, so the toolbar moves by the pane's width when the pane closes and opens, and stays clear of the
 /// page text. A toolbar the user has dragged elsewhere (not in the strip the pane's edge defines) stays where it is.
-fn keep_toolbar_in_the_margin(app: &mut PdfWaraqApp) {
+fn keep_toolbar_in_the_margin(app: &mut PdfWaraqApp, rtl: bool) {
     let open = app.dock.layout().contains(&PanelId::Tools);
     if open == app.toolbar_tools_open {
         return;
     }
     app.toolbar_tools_open = open;
-    let Some(rect) = toolbar_rect(&app.dock) else { return };
+    // A mirrored layout has its own rule (`keep_toolbar_in_the_mirrored_margin`).
+    let Some(rect) = toolbar_rect(&app.dock).filter(|_| !rtl) else { return };
     let x = rect.min.x;
     let target = if open {
         (x < app.default_tools_width).then_some(x + app.default_tools_width)
@@ -285,6 +289,40 @@ fn keep_toolbar_beside_the_page_edge(app: &mut PdfWaraqApp, columns: &[(PanelId,
     }
     let beside = placed >= before - 1.0 && placed < before + rect.width();
     let target = if beside { placed + moved } else { rect.left() };
+    app.toolbar_margin = Some((edge, target));
+    if (target - rect.left()).abs() < 0.5 {
+        return false;
+    }
+    move_toolbar(app, rect.translate(egui::vec2(target - rect.left(), 0.0)));
+    true
+}
+
+/// The floating toolbar's rule in a right-to-left interface, whose start edge, with the Tools pane, is on the right: the
+/// toolbar sits in the page area's right margin and follows that edge as the panes and the window move it. A new
+/// arrangement, a reset (`place`), and a restored one that would show the toolbar over a panel put it there; one the
+/// user has dragged elsewhere stays. Returns whether it moved the toolbar.
+fn keep_toolbar_in_the_mirrored_margin(app: &mut PdfWaraqApp, columns: &[(PanelId, egui::Rect)], area: Option<egui::Rect>, place: bool) -> bool {
+    let (Some(area), Some(rect)) = (area, toolbar_rect(&app.dock)) else { return false };
+    let edge = columns
+        .iter()
+        .filter(|(panel, _)| edge_of(&app.dock, *panel) == Some(DockEdge::Start))
+        .map(|(_, column)| column.left())
+        .fold(area.right(), f32::min);
+    let restored = std::mem::take(&mut app.toolbar_restored);
+    let untouched = [TOOLS_WIDTH, app.default_tools_width].iter().any(|width| (rect.left() - width - TOOLBAR_INSET).abs() <= 1.0);
+    let covers = |column: &egui::Rect| column.intersects(rect.translate(area.min.to_vec2() * egui::vec2(0.0, 1.0)));
+    let settle = place || untouched || (restored && columns.iter().any(|(_, column)| covers(column)));
+    let target = match app.toolbar_margin {
+        _ if settle => edge - MIRRORED_TOOLBAR_INSET - rect.width(),
+        Some((before, placed)) if placed + rect.width() <= before + 1.0 && placed + 2.0 * rect.width() > before - MIRRORED_TOOLBAR_INSET => {
+            placed + edge - before
+        }
+        _ => rect.left(),
+    };
+    let target = target.max(area.left());
+    if !target.is_finite() {
+        return false;
+    }
     app.toolbar_margin = Some((edge, target));
     if (target - rect.left()).abs() < 0.5 {
         return false;
@@ -396,6 +434,7 @@ fn fit_tools_to_window(app: &mut PdfWaraqApp, ui: &Ui) {
     if Arc::make_mut(&mut app.dock).apply(Action::resize_column(PanelId::Tools, width), false, permissions).is_ok() {
         app.default_tools_width = width;
         if app.toolbar_tools_open
+            && !Env::of(ui).direction.is_rtl()
             && let Some(rect) = toolbar_rect(&app.dock)
             && (rect.left() - previous - TOOLBAR_INSET).abs() <= 1.0
         {
@@ -788,7 +827,8 @@ pub fn dock(app: &mut PdfWaraqApp, ui: &mut Ui) {
     let toolbar = active && !app.hotbar_hidden() && !organizing && !expanded;
     let anchor = rail_anchor(app);
     forget_a_placed_toolbar(app);
-    keep_toolbar_in_the_margin(app);
+    let rtl = Env::of(ui).direction.is_rtl();
+    keep_toolbar_in_the_margin(app, rtl);
     fit_tools_to_window(app, ui);
     if toolbar {
         restore_toolbar_steps(app, ui);
@@ -850,15 +890,18 @@ pub fn dock(app: &mut PdfWaraqApp, ui: &mut Ui) {
     app.dock_specs = specs;
     app.dock_shown = shown;
     // The rail shows only beside a document, so a reset waits for a pass that shows the toolbar.
-    let rtl = Env::of(ui).direction.is_rtl();
     let area = output.float_space.as_ref().map(|space| space.area);
     let mut moved = place && place_toolbar_by_the_page(app, &output.columns, area, rtl);
+    let page_edge = active && !read && !bare && !expanded;
     // The toolbar follows the page edge while it is hidden too (Home, Read mode), so it is beside that edge when it
     // shows again: a rail moved on Home moves the edge once a document opens.
-    moved |= keep_toolbar_beside_the_page_edge(app, &output.columns, area, rtl);
     // Only a document's view shows the panels at the page's start, so only there is the page edge where it stays.
-    let page_edge = active && !read && !bare && !expanded;
-    if page_edge && area.is_some() && std::mem::take(&mut app.toolbar_restored) {
+    if rtl {
+        moved |= page_edge && keep_toolbar_in_the_mirrored_margin(app, &output.columns, area, place);
+    } else {
+        moved |= keep_toolbar_beside_the_page_edge(app, &output.columns, area, rtl);
+    }
+    if !rtl && page_edge && area.is_some() && std::mem::take(&mut app.toolbar_restored) {
         moved |= settle_a_restored_toolbar(app);
     }
     if moved {
@@ -1515,6 +1558,25 @@ mod tests {
         keep_toolbar_beside_the_page_edge(h.state_mut(), &tools(start - TOOLBAR_INSET), Some(area), false);
         keep_toolbar_beside_the_page_edge(h.state_mut(), &tools(area.right()), Some(area), true);
         assert_eq!(toolbar_x(&h), start, "the mirrored dock moved the toolbar");
+    }
+
+    /// In a mirrored dock the toolbar sits in the page area's right margin, clear of the panels on both sides, follows
+    /// that edge, and stays where the user drags it.
+    #[test]
+    fn a_mirrored_dock_keeps_the_toolbar_in_the_right_margin() {
+        let mut h = harness(|_| {});
+        let area = egui::Rect::from_min_max(egui::pos2(0.0, 80.0), egui::pos2(1400.0, 900.0));
+        let columns = |width: f32| [(PanelId::Tools, egui::Rect::from_min_max(egui::pos2(area.right() - width, 80.0), area.max))];
+        let right = |h: &Harness<'static, PdfWaraqApp>| toolbar_rect(&h.state().dock).expect("a floating toolbar").right();
+        assert!(keep_toolbar_in_the_mirrored_margin(h.state_mut(), &columns(TOOLS_WIDTH), Some(area), false), "the default place moves");
+        assert!((right(&h) - (area.right() - TOOLS_WIDTH - MIRRORED_TOOLBAR_INSET)).abs() < 0.5, "at {}", right(&h));
+        keep_toolbar_in_the_mirrored_margin(h.state_mut(), &columns(TOOLS_WIDTH + 100.0), Some(area), false);
+        assert!((right(&h) - (area.right() - TOOLS_WIDTH - 100.0 - MIRRORED_TOOLBAR_INSET)).abs() < 0.5, "a wider pane: at {}", right(&h));
+        let put = toolbar_rect(&h.state().dock).expect("a floating toolbar").translate(egui::vec2(-300.0, 0.0));
+        move_toolbar(h.state_mut(), put);
+        forget_a_placed_toolbar(h.state_mut());
+        assert!(!keep_toolbar_in_the_mirrored_margin(h.state_mut(), &columns(TOOLS_WIDTH), Some(area), false), "a dragged toolbar stays");
+        assert!((right(&h) - put.right()).abs() < 0.5);
     }
 
     /// A toolbar moved, and the Tools pane resized, before the next pass (two `ui.dock.apply` requests in a row) stays
