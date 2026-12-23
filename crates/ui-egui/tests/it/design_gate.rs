@@ -72,6 +72,16 @@ const SHOTS: &[Shot] = &[
         steps: 6,
     },
     Shot {
+        name: "edit-panel",
+        document: true,
+        setup: |app, ctx| {
+            app.set_option(ctx, "tool", "edit").unwrap();
+        },
+        licence: None,
+        update: false,
+        steps: 6,
+    },
+    Shot {
         name: "pages-panel",
         document: true,
         setup: |app, ctx| {

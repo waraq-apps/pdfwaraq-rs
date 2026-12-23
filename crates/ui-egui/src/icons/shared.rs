@@ -78,7 +78,7 @@ impl Shared {
         let side = side.round().max(1.0) as u16;
         let px = (f32::from(side) * ctx.pixels_per_point()).round().max(1.0) as u32;
         let key = (self.id, px, dark, mirrored);
-        let store = egui::Id::new("waraq-shared-icons");
+        let store = egui::Id::unique("waraq-shared-icons");
         if let Some(made) = ctx.data_mut(|d| d.get_temp_mut_or_default::<Made>(store).get(&key).cloned()) {
             return Some(made);
         }

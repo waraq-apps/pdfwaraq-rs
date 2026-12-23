@@ -304,7 +304,10 @@ mod tests {
     use crate::dialogs::word_count_ui::tests::app_on;
     use waraq::host::ManualJobs;
     use egui::accesskit::Role;
-    use egui_kittest::{Harness, kittest::Queryable};
+    use egui_kittest::{
+        Harness,
+        kittest::{NodeT, Queryable},
+    };
 
     const TEXT: &str = "The contractor shall complete the parking building in Riyadh within 18 months. \
         The closing date for submission is 12 January 2027. The contract price of the building is SAR 45,000,000.";
