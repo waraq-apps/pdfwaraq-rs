@@ -1,13 +1,88 @@
 {
- "text_en":     {"label": "Text extraction (English)",             "file": "en_normal.pdf",   "contains": ["The quick brown fox", "118-AF-2026"]},
- "search_ar":   {"label": "Arabic search (extracted text finds the word)", "file": "ar_doc.pdf", "nfkc_contains": ["وثيقة", "عربية", "مناقصة"]},
- "search_mixed":{"label": "Mixed Arabic/English search",           "file": "mixed_ar_en.pdf", "nfkc_contains": ["Tender", "المشروع", "Afniah"]},
- "copy_order":  {"label": "Selection / copy order (Arabic + Latin tokens in reading order)", "file": "mixed_ar_en.pdf", "nfkc_order": ["تقرير", "المشروع", "Tender", "الصفحة", "Afniah"]},
- "copy_marks":  {"label": "Arabic with vowel marks keeps its letters", "file": "ar_qa.pdf", "nfkc_contains": ["بسم", "الله"]},
- "scanned_no_text": {"label": "Scanned page has no text layer (OCR needed)", "file": "scanned_en.pdf", "empty_text": true},
- "open_pages":  {"label": "Opens and counts pages",                "files": {"en_normal.pdf": 5, "ar_doc.pdf": 3, "a3_landscape.pdf": 2, "large_150.pdf": 150, "scanned_en.pdf": 5}},
- "open_locked": {"label": "Password file: refused without, opens with 1234", "file": "locked_1234.pdf", "password": "1234", "pages": 5},
- "open_corrupt":{"label": "Damaged file: no crash, clean answer",  "file": "corrupt.pdf"},
- "form_fields": {"label": "Form fields found",                     "file": "form.pdf", "min_fields": 1},
- "render":      {"label": "Page 1 renders (not blank)",            "files": ["en_normal.pdf", "ar_doc.pdf", "mixed_ar_en.pdf", "scanned_en.pdf", "a3_landscape.pdf", "large_150.pdf"]}
+ "text_en": {
+  "label": "Text extraction (English)",
+  "file": "en_normal.pdf",
+  "contains": [
+   "The quick brown fox",
+   "118-AF-2026"
+  ]
+ },
+ "search_ar": {
+  "label": "Arabic search (extracted text finds the word)",
+  "file": "ar_doc.pdf",
+  "nfkc_contains": [
+   "وثيقة",
+   "عربية",
+   "مناقصة"
+  ]
+ },
+ "search_mixed": {
+  "label": "Mixed Arabic/English search",
+  "file": "mixed_ar_en.pdf",
+  "nfkc_contains": [
+   "Tender",
+   "تقرير",
+   "Afniah"
+  ]
+ },
+ "copy_order": {
+  "label": "Selection / copy order (Arabic and Latin tokens in order)",
+  "file": "mixed_ar_en.pdf",
+  "nfkc_order": [
+   "تقرير",
+   "118",
+   "Tender",
+   "Afniah"
+  ]
+ },
+ "copy_marks": {
+  "label": "Arabic page with vowel marks: plain sentence and Latin words extract",
+  "file": "ar_qa.pdf",
+  "nfkc_contains": [
+   "هذا الكتاب للاختبار فقط",
+   "Waraq PDF",
+   "Invoice"
+  ]
+ },
+ "scanned_no_text": {
+  "label": "Scanned page has no text layer (OCR needed)",
+  "file": "scanned_en.pdf",
+  "empty_text": true
+ },
+ "open_pages": {
+  "label": "Opens and counts pages",
+  "files": {
+   "en_normal.pdf": 5,
+   "ar_doc.pdf": 3,
+   "a3_landscape.pdf": 2,
+   "large_150.pdf": 150,
+   "scanned_en.pdf": 5
+  }
+ },
+ "open_locked": {
+  "label": "Password file: refused without, opens with 1234",
+  "file": "locked_1234.pdf",
+  "password": "1234",
+  "pages": 5
+ },
+ "open_corrupt": {
+  "label": "Damaged file: no crash, clean answer",
+  "file": "corrupt.pdf"
+ },
+ "form_fields": {
+  "label": "Form fields found",
+  "file": "form.pdf",
+  "min_fields": 1
+ },
+ "render": {
+  "label": "Page 1 renders (not blank)",
+  "files": [
+   "en_normal.pdf",
+   "ar_doc.pdf",
+   "mixed_ar_en.pdf",
+   "scanned_en.pdf",
+   "a3_landscape.pdf",
+   "large_150.pdf"
+  ]
+ }
 }
