@@ -127,7 +127,7 @@ fn close_all_asks_only_for_changed_documents() {
     h.run_steps(2);
     assert_eq!(h.state().views.len(), 1, "the clean document closed at once");
     // b.pdf asks to be saved: the close dialog is on screen.
-    assert!(h.query_all_by_label_contains("Save changes to “").next().is_some());
+    assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “").next().is_some());
 }
 
 #[test]

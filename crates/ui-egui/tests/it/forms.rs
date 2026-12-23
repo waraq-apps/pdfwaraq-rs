@@ -67,7 +67,7 @@ fn card_count(h: &Harness<'static, PdfWaraqApp>) -> usize {
 
 /// Whether the "Save changes?" prompt is on screen: an alert dialog, the framework's role for the question.
 fn asks_to_save(h: &Harness<'static, PdfWaraqApp>) -> bool {
-    h.query_by(|n| n.role() == egui::accesskit::Role::AlertDialog && n.label().is_some_and(|l| l.starts_with("Save changes to “"))).is_some()
+    h.query_by(|n| n.role() == egui::accesskit::Role::AlertDialog && n.label().is_some_and(|l| l == "Unsaved changes" || l.starts_with("Do you want to save the changes you made to “"))).is_some()
 }
 
 /// The unsaved-changes question's Save answer in the platform's words (production's wording, on every platform).

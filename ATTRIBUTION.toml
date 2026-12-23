@@ -2150,3 +2150,25 @@ kind = "icon"
 usage = "UI icon, embedded via crates/ui-egui/src/icon_data.rs"
 sha256 = "327d197328f9feb1f88c36c9db04e9b00fe717d877459f92fcd892f5e4c349fa"
 
+
+[[asset]]
+path = "assets/icons/camera.svg"
+title = "Lucide icon \"camera\""
+author = "Lucide Contributors (portions Cole Bemis, Feather)"
+source = "https://github.com/lucide-icons/lucide (npm lucide-static 1.49.0, icons/camera.svg)"
+licence = "ISC AND MIT"
+licence_file = "assets/icons/LICENSE-lucide.txt"
+kind = "icon"
+usage = "UI icon, embedded via crates/ui-egui/src/icons.rs"
+sha256 = "5702e28d75e57ec05aa0ec98ae74e928c3604f5ea4634c4584e33363fd886c3a"
+
+[[asset]]
+path = "assets/icons/wrench.svg"
+title = "Lucide icon \"wrench\""
+author = "Lucide Contributors (portions Cole Bemis, Feather)"
+source = "https://github.com/lucide-icons/lucide (npm lucide-static 1.49.0, icons/wrench.svg)"
+licence = "ISC AND MIT"
+licence_file = "assets/icons/LICENSE-lucide.txt"
+kind = "icon"
+usage = "UI icon, embedded via crates/ui-egui/src/icons.rs"
+sha256 = "5566c462ba64bc343dd7dd0ba3a45c6b916fdd6f20ff8ffc2099551a3443dd21"

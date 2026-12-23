@@ -584,7 +584,7 @@ fn closing_a_dirty_tab_asks_and_cancel_keeps_it() {
     h.run_steps(3);
     h.key_press_modifiers(Modifiers::COMMAND, Key::W);
     h.run_steps(3);
-    assert!(h.query_all_by_label_contains("Save changes to “doc.pdf”").next().is_some());
+    assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “doc.pdf”").next().is_some());
     h.get_by_label("Cancel").click();
     h.run_steps(3);
     assert_eq!(h.state().views.len(), 1, "cancel keeps the document open");
@@ -626,7 +626,7 @@ fn the_save_prompt_answers_to_the_keyboard() {
         h.run_steps(3);
         h.key_press_modifiers(Modifiers::COMMAND, Key::W);
         h.run_steps(3);
-        assert!(h.query_all_by_label_contains("Save changes to “doc.pdf”").next().is_some());
+        assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “doc.pdf”").next().is_some());
         h.key_press_modifiers(m, key);
         h.run_steps(3);
         assert!(h.state().views.is_empty(), "{m:?}+{key:?} doesn't save and closes");
@@ -661,7 +661,7 @@ fn dirty_prompt() -> Harness<'static, PdfWaraqApp> {
     h.run_steps(3);
     h.key_press_modifiers(Modifiers::COMMAND, Key::W);
     h.run_steps(3);
-    assert!(h.query_all_by_label_contains("Save changes to “doc.pdf”").next().is_some());
+    assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “doc.pdf”").next().is_some());
     h
 }
 
@@ -743,7 +743,7 @@ fn keys_leave_the_document_under_a_dialog_alone() {
     assert_eq!(h.state().views[0].target_pages(), [1], "Escape went to the dialog, not the page selection");
     h.key_press_modifiers(Modifiers::COMMAND, Key::W);
     h.run_steps(3);
-    assert!(h.query_all_by_label_contains("Save changes to “doc.pdf”").next().is_some()); // with the dialog closed, ⌘W asks to close the file again
+    assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “doc.pdf”").next().is_some()); // with the dialog closed, ⌘W asks to close the file again
 }
 
 #[test]
@@ -769,10 +769,10 @@ fn quitting_with_unsaved_changes_asks_for_each_document() {
     }
     h.key_press_modifiers(Modifiers::COMMAND, Key::Q);
     h.run_steps(3);
-    assert!(h.query_all_by_label_contains("Save changes to “doc.pdf”").next().is_some());
+    assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “doc.pdf”").next().is_some());
     h.get_by_label(dont_save()).click();
     h.run_steps(3);
-    assert!(h.query_all_by_label_contains("Save changes to “second.pdf”").next().is_some());
+    assert!(h.query_all_by_label_contains("Do you want to save the changes you made to “second.pdf”").next().is_some());
     h.get_by_label(dont_save()).click();
     h.run_steps(3);
     assert!(h.state().views.is_empty());
@@ -1082,7 +1082,7 @@ fn save_prompt_stays_inside_the_screen_for_a_long_filename() {
     h.run_steps(4);
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1365.0, 719.0));
     let inside = |r: egui::Rect| screen.contains(r.min) && screen.contains(r.max);
-    let title = h.query_all_by_label_contains("Save changes to").last().expect("the prompt's title");
+    let title = h.query_all_by_label_contains("Do you want to save the changes you made to").last().expect("the prompt's title");
     let title_rect = title.rect();
     assert!(inside(title_rect), "the title rect {title_rect:?} leaves the screen");
     for button in [save_answer(), "Cancel", dont_save()] {
@@ -1124,10 +1124,10 @@ fn save_prompt_fits_the_smallest_window_whatever_the_name() {
         h.run_steps(4);
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
         let inside = |r: egui::Rect| screen.contains(r.min) && screen.contains(r.max);
-        let title = h.query_all_by_label_contains("Save changes to").last().expect("the prompt's title");
+        let title = h.query_all_by_label_contains("Do you want to save the changes you made to").last().expect("the prompt's title");
         let title_rect = title.rect();
         assert!(inside(title_rect), "{start}…: the title rect {title_rect:?} leaves the screen");
-        let opening = format!("Save changes to “{start}");
+        let opening = format!("Do you want to save the changes you made to “{start}");
         assert!(
             h.query_all_by(|n| n
                 .label()
