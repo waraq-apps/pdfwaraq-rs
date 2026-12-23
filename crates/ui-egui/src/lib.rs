@@ -507,6 +507,11 @@ pub struct PdfWaraqApp {
     pub licence_read_only: bool,
     /// Documents that had unsaved work when the licence ended: each may be written once more.
     pub(crate) last_saves: std::collections::HashSet<DocId>,
+    /// The licence was seen to end in the last frame: what is typed is on its way into the
+    /// documents, and the next frame locks.
+    pub licence_ending: bool,
+    /// The document whose OCR review was open when the licence ended: it may still be accepted.
+    pub(crate) last_review: Option<DocId>,
     /// Set by Help ▸ Licence; the next frame opens the licence account window.
     pub licence_requested: bool,
     #[cfg(target_os = "macos")]

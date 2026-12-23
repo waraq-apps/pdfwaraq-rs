@@ -296,3 +296,86 @@ pub(crate) fn gate_for(kind: Kind) -> Gate {
         }
     }
 }
+
+/// What a document's comments say.
+fn comments(app: &pdfwaraq_ui_egui::PdfWaraqApp) -> Vec<String> {
+    let doc = app.session.get(app.views[0].id).unwrap();
+    doc.info.annotations.iter().filter_map(|a| a.contents.clone()).collect()
+}
+
+/// The plan ends while the program is open, in the frames as they run: dialogs close, what was being
+/// written is in the document, and the last save writes it.
+#[test]
+fn a_plan_that_ends_while_working_closes_dialogs_and_keeps_what_was_typed() {
+    use pdfwaraq_ui_egui::comments::{Composer, ComposerKind};
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-ending-plan-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("work.pdf");
+    let original = crate::support::fixtures::pdf_pages(2);
+    std::fs::write(&file, &original).unwrap();
+    let (path, bytes) = (file.to_string_lossy().into_owned(), original.clone());
+    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
+        crate::support::install_runtime(&cc.egui_ctx);
+        let mut app = crate::control::new_app();
+        let ctx = egui::Context::default();
+        app.set_option(&ctx, "language", "en").unwrap();
+        app.open_bytes(&ctx, "work.pdf", Some(path), bytes).unwrap();
+        app.install_gate(running_trial(&CLOCK, 10));
+        app
+    });
+    h.run_steps(4);
+    let ctx = h.ctx.clone();
+    h.state_mut().open_extract(&ctx);
+    let note = Composer { page: 0, at: [60.0, 200.0], kind: ComposerKind::Note, text: "Check the total".into(), focus: false };
+    h.state_mut().views[0].session.comments.composer = Some(note);
+    h.run_steps(2);
+    assert!(!h.state().licence_read_only && !h.state().dialogs.is_empty());
+    assert!(comments(h.state()).is_empty(), "not posted yet");
+
+    h.state_mut().gate = Some(ended_trial(&CLOCK));
+    h.run_steps(4);
+    assert!(h.state().licence_read_only, "locked");
+    assert!(h.state().dialogs.is_empty(), "the dialog that makes a file is closed");
+    assert_eq!(comments(h.state()), ["Check the total"], "the comment is in the document");
+    assert!(h.state().views[0].session.comments.composer.is_none());
+    assert!(!h.state_mut().execute(&ctx, "page.rotate"), "nothing more is edited");
+    assert!(h.state_mut().save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace), "the last save");
+    assert_ne!(std::fs::read(&file).unwrap(), original);
+    assert!(!h.state_mut().save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace), "once");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Text being added to a page, text added before and being retyped, and a comment written in the
+/// panel: all of it is in the document when the lock closes.
+#[test]
+fn text_and_comments_being_written_go_into_the_last_save() {
+    use pdfwaraq_engine::{AddedContent, AddedText, Edit};
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let ctx = egui::Context::default();
+    let texts = |app: &pdfwaraq_ui_egui::PdfWaraqApp| -> Vec<String> {
+        let doc = app.session.get(app.views[0].id).unwrap();
+        doc.added().iter().filter_map(|a| if let AddedContent::Text(t) = &a.content { Some(t.text.clone()) } else { None }).collect()
+    };
+    let end = |app: &mut pdfwaraq_ui_egui::PdfWaraqApp| {
+        app.finish_open_work(&ctx);
+        take_gate(app, ended_trial(&CLOCK));
+        assert!(enabled(app, "file.save"), "there is a last save");
+    };
+    let rect = [40.0, 195.0, 140.0, 210.0];
+
+    let mut app = app_with(running_trial(&CLOCK, 10));
+    app.views[0].session.content.draft = Some(pdfwaraq_ui_egui::TextDraft::new(0, None, rect, "New words".into(), Default::default()));
+    app.views[0].session.comments.panel.new_comment = "From the panel".into();
+    end(&mut app);
+    assert_eq!(texts(&app), ["New words"]);
+    assert_eq!(comments(&app), ["From the panel"]);
+    assert!(app.views[0].session.content.draft.is_none() && app.views[0].session.comments.panel.new_comment.is_empty());
+
+    let mut app = app_with(running_trial(&CLOCK, 10));
+    let before = AddedText { rect, text: "Before".into(), ..Default::default() };
+    assert!(app.apply_edit(&ctx, Edit::AddText { page: 0, text: before.clone() }));
+    app.views[0].session.content.draft = Some(pdfwaraq_ui_egui::TextDraft::new(0, Some(0), rect, "After".into(), before));
+    end(&mut app);
+    assert_eq!(texts(&app), ["After"]);
+}

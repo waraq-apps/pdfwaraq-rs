@@ -180,9 +180,20 @@ impl PdfWaraqApp {
         }
         let ended = gate.is_read_only();
         if ended && !self.licence_read_only {
-            // A dialog opened before the licence ended would still make or change a file.
-            self.cancel_dialogs(ui.ctx());
+            // A comment's window gives what was typed in it when its box loses the keyboard, so it
+            // loses it for one frame before the lock.
+            if !std::mem::replace(&mut self.licence_ending, true) {
+                ui.ctx().memory_mut(|m| {
+                    if let Some(id) = m.focused() {
+                        m.surrender_focus(id);
+                    }
+                });
+                ui.ctx().request_repaint();
+                return false;
+            }
+            self.finish_open_work(ui.ctx());
         }
+        self.licence_ending = false;
         self.set_licence_read_only(ended);
         false
     }
@@ -474,6 +485,8 @@ impl PdfWaraqApp {
             gate: None,
             licence_read_only: false,
             last_saves: Default::default(),
+            last_review: None,
+            licence_ending: false,
             licence_requested: false,
             #[cfg(target_os = "macos")]
             metal_fullscreen: MetalFullscreen::default(),

@@ -125,11 +125,83 @@ impl PdfWaraqApp {
         self.active.is_some_and(|i| self.last_save_open_for(i))
     }
 
+    /// The licence is ending while the program is open, and what was begun must not be lost or go
+    /// around the lock: dialogs and file pickers close, and what is being typed on the pages and in
+    /// comments goes into its document now, while it still can. The last save then has it.
+    pub fn finish_open_work(&mut self, ctx: &egui::Context) {
+        self.cancel_dialogs(ctx);
+        self.cancel_picks(ctx);
+        let front = self.active.and_then(|i| self.views.get(i)).map(|v| v.pane.key);
+        self.last_review = self.views.iter().map(|v| v.id).find(|id| self.ocr_verify.holds_reading_of(*id));
+        // Typing changes no page's picture, so the words read from it still fit it afterwards.
+        let review_fits = self.last_review.filter(|_| self.ocr_verify.guard.as_ref().is_some_and(|g| self.session.stale_reason(g).is_none()));
+        let pages = |app: &Self| review_fits.and_then(|id| app.session.get(id)).map(|d| d.info.pages.len());
+        let pages_before = pages(self);
+        self.post_open_comments(ctx);
+        let mut done = Vec::new();
+        for id in self.views.iter().map(|v| v.id).collect::<Vec<_>>() {
+            if !done.contains(&id) {
+                self.commit_typing_in(ctx, id);
+                done.push(id);
+            }
+        }
+        if let Some(i) = front.and_then(|key| self.tab_with_key(key)) {
+            self.active = Some(i);
+        }
+        if let Some(id) = review_fits
+            && pages(self) == pages_before
+        {
+            self.ocr_verify.guard = self.session.ocr_guard(id);
+        }
+        self.quick_tool = crate::QuickTool::Select;
+    }
+
+    /// Adds the comments being written, in the card on the page and in the Comments panel, to their
+    /// documents. One the document refuses stays where it is.
+    fn post_open_comments(&mut self, ctx: &egui::Context) {
+        for i in 0..self.views.len() {
+            let Some(view) = self.views.get_mut(i) else { continue };
+            let Some(doc) = self.session.get(view.id) else { continue };
+            let panel = crate::comments_panel::draft_edits(doc, view, &self.comment_prefs);
+            let (card, quads) = (view.session.comments.composer.clone(), view.session.comments.replace.clone());
+            let written = crate::comments::post_open(view, &doc.info, &self.comment_prefs);
+            self.active = Some(i);
+            if !panel.is_empty()
+                && self.apply_edit(ctx, pdfwaraq_engine::Edit::Batch { label: "Edit comment".into(), edits: panel })
+                && let Some(view) = self.views.get_mut(i)
+            {
+                let panel = &mut view.session.comments.panel;
+                panel.editing = None;
+                panel.reply.clear();
+                panel.new_comment.clear();
+            }
+            if let Some(edit) = written
+                && !self.apply_edit(ctx, edit)
+                && let Some(view) = self.views.get_mut(i)
+            {
+                (view.session.comments.composer, view.session.comments.replace) = (card, quads);
+            }
+        }
+    }
+
+    /// Runs `write` for the OCR review of `doc`. The review that was open when the licence ended may
+    /// still be accepted, and what it adds to the document may be saved once.
+    pub(crate) fn accepting_review<R>(&mut self, doc: Option<DocId>, write: impl FnOnce(&mut Self) -> R) -> R {
+        let Some(id) = doc.filter(|id| self.licence_read_only && self.last_review == Some(*id)) else { return write(self) };
+        let before = self.session.get(id).map(|d| d.edit_generation());
+        let done = self.with_licence_lock_lifted(write);
+        if self.session.get(id).map(|d| d.edit_generation()) != before {
+            self.last_saves.insert(id);
+        }
+        done
+    }
+
     /// Locks the program because its licence ended, or opens it again. The documents with unsaved
     /// work at that moment may each be saved once more; nothing opened or made later may.
     pub fn set_licence_read_only(&mut self, ended: bool) {
         if !ended {
             self.last_saves.clear();
+            self.last_review = None;
         } else if !self.licence_read_only {
             self.last_saves = self.dirty_documents().into_iter().collect();
         }
@@ -467,6 +539,15 @@ impl PdfWaraqApp {
     /// The flow's Write step: write document `id` to `path`, then run what waited on the save.
     #[cfg(not(target_arch = "wasm32"))]
     fn write_step(&mut self, ctx: &egui::Context, id: DocId, path: &Path, target: SaveTarget) -> bool {
+        // The licence can end while the picker is open: only a last save is still written.
+        if self.licence_read_only && !self.last_saves.contains(&id) {
+            self.licence_refuses();
+            self.save_flow.failed(&id);
+            if let Some(failed) = self.pending_save.take_if(|p| p.key == id).and_then(|p| p.failed) {
+                failed(self, ctx);
+            }
+            return false;
+        }
         // An Apply redactions or an Undo of one while the picker was open makes the name it
         // proposed wrong: ask again with the name for the current content.
         let asked = self.pending_save.as_ref().filter(|p| p.key == id).map(|p| p.redactions);

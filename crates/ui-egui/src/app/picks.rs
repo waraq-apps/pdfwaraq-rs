@@ -88,8 +88,43 @@ impl PdfWaraqApp {
         }
     }
 
+    /// Answers every waiting pick as cancelled: what the pickers on screen choose later goes nowhere.
+    pub(crate) fn cancel_picks(&mut self, ctx: &egui::Context) {
+        for (_, then) in std::mem::take(&mut self.picks.waiting).into_values() {
+            if let Err(m) = pdfwaraq_engine::guard(|| then(self, ctx, Picked::Cancelled)) {
+                self.notify_fmt("That didn't work: an internal error stopped it ({m}).", &[("m", m.as_str())]);
+            }
+        }
+    }
+
     /// A picker is on screen or waiting: opens and full-screen prompts hold back meanwhile.
     pub(crate) fn picks_pending(&self) -> bool {
         !self.picks.waiting.is_empty() || self.host.files().pending_pick().is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    use super::*;
+
+    /// A picker open as the licence ended: its answer is a cancel, and a file chosen in it later
+    /// reaches nothing.
+    #[test]
+    fn a_picker_open_when_the_licence_ended_is_cancelled() {
+        let files = Arc::new(waraq::host::ScriptedFiles::answering([Picked::Paths(vec!["late.pdf".into()])]));
+        let host = waraq::host::Host::builder(crate::APP_INFO).files(files).build();
+        let mut app = PdfWaraqApp::for_unit_tests_on(Arc::new(host));
+        let ctx = egui::Context::default();
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let told = seen.clone();
+        app.pick_file(PickRequest::save("export"), None, move |_, _, picked| told.borrow_mut().push(picked));
+        app.finish_open_work(&ctx);
+        app.set_licence_read_only(true);
+        app.process_picks(&ctx);
+        assert_eq!(*seen.borrow(), [Picked::Cancelled]);
     }
 }

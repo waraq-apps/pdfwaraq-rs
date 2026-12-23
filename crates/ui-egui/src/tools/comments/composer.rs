@@ -62,8 +62,29 @@ pub(crate) fn composer(ui: &mut egui::Ui, view: &mut DocView, info: &DocInfo, pr
         view.session.comments.composer = None;
         return None;
     }
-    let text = output.posted?;
+    posted(view, info, prefs, output.posted?)
+}
+
+/// The card's comment as an edit, as if Post had been pressed: `None`, with the card kept, when
+/// nothing is written in it or the text it edits is unchanged.
+pub(crate) fn post_open(view: &mut DocView, info: &DocInfo, prefs: &CommentPrefs) -> Option<Edit> {
+    let c = view.session.comments.composer.as_ref()?;
+    let text = c.text.clone();
+    let edited = match c.kind {
+        ComposerKind::Edit(index) => info.annotations.iter().find(|a| (a.page, a.index) == (c.page, index)),
+        _ => None,
+    };
+    let unchanged = edited.is_some_and(|a| a.contents.as_deref().unwrap_or_default() == text);
+    if unchanged || text.trim().is_empty() {
+        return None;
+    }
+    posted(view, info, prefs, text)
+}
+
+/// Takes the card and gives the edit that writes `text` as its comment.
+fn posted(view: &mut DocView, info: &DocInfo, prefs: &CommentPrefs, text: String) -> Option<Edit> {
     let c = view.session.comments.composer.take()?;
+    let page = c.page;
     match c.kind {
         ComposerKind::Edit(index) => {
             info.annotations.iter().any(|a| a.page == page && a.index == index).then_some(Edit::SetAnnotationContents { page, index, text })

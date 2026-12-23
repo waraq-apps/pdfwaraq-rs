@@ -69,6 +69,47 @@ pub fn reply_count(info: &DocInfo) -> usize {
     info.annotations.iter().filter(|a| a.is_reply() && a.state.is_none() && !a.is_group_member()).count()
 }
 
+/// A note with `text` on the page shown, as the panel's "Add a comment" box adds it.
+fn new_note(info: &DocInfo, view: &DocView, prefs: &CommentPrefs, text: &str) -> Option<Edit> {
+    let page = view.current().min(info.pages.len().saturating_sub(1));
+    let p = info.pages.get(page)?;
+    let at = p.view_to_user(p.width - NOTE_FROM_RIGHT, NOTE_FROM_TOP);
+    Some(Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
+        page,
+        shape: Shape::Note { at: [at[0] as f64, at[1] as f64], icon: NoteIcon::Comment },
+        style: prefs.style(CommentTool::Note),
+        contents: text.trim().to_string(),
+        author: prefs.author.clone(),
+    }))
+}
+
+/// What is typed in the panel and not posted, as edits: a comment being changed, a reply and a new
+/// comment.
+pub(crate) fn draft_edits(doc: &pdfwaraq_engine::Document, view: &DocView, prefs: &CommentPrefs) -> Vec<Edit> {
+    let panel = &view.session.comments.panel;
+    let typed = |text: &str| !text.trim().is_empty();
+    let mut edits = Vec::new();
+    if panel.editing.is_none() && !typed(&panel.reply) && !typed(&panel.new_comment) {
+        return edits;
+    }
+    let (_, map) = threads(doc, prefs);
+    if let Some((thread, index, text)) = &panel.editing
+        && let Some((page, index)) = map.key(*thread, *index)
+        && annotation_at(&doc.info, (page, index)).is_some_and(|a| a.contents.as_deref().unwrap_or_default() != text)
+    {
+        edits.push(Edit::SetAnnotationContents { page, index, text: text.clone() });
+    }
+    if typed(&panel.reply)
+        && let Some((page, index)) = panel.selected.lead.and_then(|thread| map.key(thread, 0))
+    {
+        edits.push(Edit::ReplyToAnnotation { page, index, text: panel.reply.trim().to_string(), author: prefs.author.clone() });
+    }
+    if typed(&panel.new_comment) {
+        edits.extend(new_note(&doc.info, view, prefs, &panel.new_comment));
+    }
+    edits
+}
+
 /// The items a card's menu adds after the framework's own rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CardRow {
@@ -327,17 +368,7 @@ pub(crate) fn show(
     for e in output.edits {
         match e {
             CommentEdit::Add { text, .. } => {
-                let page = view.current().min(info.pages.len().saturating_sub(1));
-                if let Some(p) = info.pages.get(page) {
-                    let at = p.view_to_user(p.width - NOTE_FROM_RIGHT, NOTE_FROM_TOP);
-                    applied.push(Edit::AddAnnotation(pdfwaraq_engine::NewAnnotation {
-                        page,
-                        shape: Shape::Note { at: [at[0] as f64, at[1] as f64], icon: NoteIcon::Comment },
-                        style: prefs.style(CommentTool::Note),
-                        contents: text.trim().to_string(),
-                        author: prefs.author.clone(),
-                    }));
-                }
+                applied.extend(new_note(info, view, prefs, &text));
             }
             CommentEdit::Reply { thread, text, .. } => {
                 if let Some((page, index)) = map.key(thread, 0) {

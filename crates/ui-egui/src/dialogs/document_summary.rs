@@ -373,12 +373,12 @@ mod tests {
         let before = h.state().session.docs().len();
         let made = summary(&h);
         for button in ["Create PDF", "Save as text…"] {
-            assert!(h.get_by_role_and_label(Role::Button, button).is_disabled(), "{button} is off");
+            assert!(h.get_by_role_and_label(Role::Button, button).accesskit_node().is_disabled(), "{button} is off");
         }
         let ctx = h.ctx.clone();
         h.state_mut().create_summary_pdf(&ctx, "tender", &made);
         assert_eq!(h.state().session.docs().len(), before, "nothing is made whichever way it is asked");
-        assert!(!h.get_by_role_and_label(Role::Button, "Copy").is_disabled(), "copying stays");
+        assert!(!h.get_by_role_and_label(Role::Button, "Copy").accesskit_node().is_disabled(), "copying stays");
     }
 
     #[test]
@@ -386,6 +386,6 @@ mod tests {
         let jobs = Arc::new(ManualJobs::new());
         let h = open_on(&jobs, " ");
         assert!(h.query_by_label_contains("Recognize text (OCR) first").is_some());
-        assert!(h.get_by_role_and_label(Role::Button, "Create PDF").is_disabled());
+        assert!(h.get_by_role_and_label(Role::Button, "Create PDF").accesskit_node().is_disabled());
     }
 }

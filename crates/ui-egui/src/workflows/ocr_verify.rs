@@ -1363,7 +1363,7 @@ fn apply(app: &mut PdfWaraqApp, ctx: &egui::Context, n: Intents) {
         }
         if n.accept_page {
             let page = v.current;
-            match v.accept_page(&mut app.session, page) {
+            match app.accepting_review(v.doc, |app| v.accept_page(&mut app.session, page)) {
                 Ok(count) if count > 0 => {
                     if let Some(doc) = v.doc {
                         refresh_view(app, ctx, doc);
@@ -1380,7 +1380,7 @@ fn apply(app: &mut PdfWaraqApp, ctx: &egui::Context, n: Intents) {
                 app.notify_tr("The page's words were cleared (undo in the panel)");
             }
         }
-        if n.run {
+        if n.run && !app.licence_refuses() {
             v.start_run(app);
         }
         if n.cancel {
@@ -1401,8 +1401,9 @@ fn apply(app: &mut PdfWaraqApp, ctx: &egui::Context, n: Intents) {
 fn do_accept(v: &mut OcrVerify, app: &mut PdfWaraqApp, ctx: &egui::Context) {
     let doc = v.doc;
     match app.ocr_draft.output_mode {
-        OutputMode::Searchable => match v.accept(&mut app.session) {
+        OutputMode::Searchable => match app.accepting_review(doc, |app| v.accept(&mut app.session)) {
             Ok(count) => {
+                app.last_review = None;
                 if let Some(doc) = doc {
                     refresh_view(app, ctx, doc);
                 }
@@ -1412,7 +1413,7 @@ fn do_accept(v: &mut OcrVerify, app: &mut PdfWaraqApp, ctx: &egui::Context) {
             }
             Err(why) => app.notify_error(why),
         },
-        OutputMode::EditableText => match v.editable_output(&app.session) {
+        OutputMode::EditableText => match app.accepting_review(doc, |app| v.editable_output(&app.session)) {
             Ok((bytes, name)) => save_editable(app, bytes, name, doc),
             Err(why) => app.notify_error(why),
         },
@@ -1482,6 +1483,7 @@ fn write_editable(app: &mut PdfWaraqApp, target: &std::path::Path, bytes: Arc<Ve
     match app.host.files().write(target, &bytes, waraq::host::WriteIntent::SaveAs) {
         Ok(_) => {
             with_state(app, |v, _| v.finish());
+            app.last_review = None;
             app.notify(crate::i18n::fmt(tl!("Wrote {name}"), &[("name", &target.to_string_lossy())]));
         }
         Err(e) => {
@@ -2010,6 +2012,41 @@ mod tests {
         s.apply(id, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }).expect("an edit");
         let err = v.editable_output(&s).expect_err("a changed document is refused");
         assert!(err.contains("changed since recognition started"), "{err}");
+    }
+
+    /// The review open when the licence ended is work already done: it is accepted once, saved
+    /// once, and nothing is read after it.
+    #[test]
+    fn the_review_open_when_the_licence_ended_is_still_accepted() {
+        let ctx = egui::Context::default();
+        let (mut app, id) = app_review(vec![vec![word("one", Some(95.0))]]);
+        app.ocr_draft.output_mode = OutputMode::Searchable;
+        app.finish_open_work(&ctx);
+        app.set_licence_read_only(true);
+        assert!(app.last_saves.is_empty(), "nothing to save before it is accepted");
+        with_state(&mut app, |v, app| do_accept(v, app, &ctx));
+        assert_eq!(app.ocr_verify.phase, Phase::Idle, "accepted");
+        assert_eq!(app.session.get(id).expect("open").can_undo(), Some("Recognize text"), "the words are in the document");
+        assert!(app.last_saves.contains(&id) && app.last_save_open(), "and it can be saved");
+        assert!(app.session.get(id).expect("open").licence_ended(), "the lock is closed again");
+        apply(&mut app, &ctx, Intents { run: true, ..Default::default() });
+        assert_ne!(app.ocr_verify.phase, Phase::Running, "no new reading");
+    }
+
+    /// Text typed on the page while a review is open goes into the document as the licence ends,
+    /// and the review still fits it.
+    #[test]
+    fn typing_kept_as_the_licence_ended_leaves_the_review_valid() {
+        let ctx = egui::Context::default();
+        let (mut app, id) = app_review(vec![vec![word("one", Some(95.0))]]);
+        app.ocr_draft.output_mode = OutputMode::Searchable;
+        let draft = crate::TextDraft::new(0, None, [40.0, 195.0, 140.0, 210.0], "Typed".into(), Default::default());
+        app.views[0].session.content.draft = Some(draft);
+        app.finish_open_work(&ctx);
+        app.set_licence_read_only(true);
+        assert_eq!(app.session.get(id).expect("open").added().len(), 1, "the typed text is in");
+        with_state(&mut app, |v, app| do_accept(v, app, &ctx));
+        assert_eq!(app.ocr_verify.phase, Phase::Idle, "and the review is accepted");
     }
 
     /// The editable save is the Saving state: the file lands and the review ends (Idle); a

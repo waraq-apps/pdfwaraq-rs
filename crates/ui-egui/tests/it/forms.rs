@@ -1423,6 +1423,26 @@ fn a_value_being_typed_when_the_licence_ended_is_in_the_last_save() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A Save As whose picker was open when the licence ended writes no copy of an unchanged document.
+#[test]
+fn a_save_as_open_when_the_licence_ended_writes_nothing() {
+    let dir = scratch("licence-ended-save-as");
+    let out = dir.join("copy.pdf");
+    for ended in [false, true] {
+        let (mut h, files) = scripted_harness("order.pdf", validated_form_with_note(), "150", &out);
+        let ctx = h.ctx.clone();
+        h.state_mut().save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::As);
+        assert!(files.file(&out).is_none(), "the picker is still open");
+        if ended {
+            h.state_mut().finish_open_work(&ctx);
+            h.state_mut().set_licence_read_only(true);
+        }
+        h.run_steps(6);
+        assert_eq!(files.file(&out).is_some(), !ended, "licence ended: {ended}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn pdf_from_objects(objs: &[&str]) -> Vec<u8> {
     let mut out = b"%PDF-1.7\n".to_vec();
     let mut offsets = Vec::new();
