@@ -308,6 +308,9 @@ impl PdfWaraqApp {
     /// Start signing: the rectangle (or field) is known; show Sign with a Digital ID, after a
     /// dynamic form's preSign scripts for the field.
     pub fn start_signing(&mut self, ctx: &egui::Context, page: usize, rect: Option<[f64; 4]>, field: Option<String>, certify: Option<u8>) {
+        if self.licence_refuses() {
+            return;
+        }
         // A repaired file that must be saved before it is signed says so now, before the signer
         // picks an ID, types a password and chooses where to save (#6759).
         if let Some((_, doc)) = self.active_ids()

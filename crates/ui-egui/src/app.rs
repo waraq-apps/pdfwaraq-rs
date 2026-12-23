@@ -150,11 +150,12 @@ fn in_theme<R>(ui: &mut egui::Ui, dark: bool, draw: impl FnOnce(&mut egui::Ui) -
     };
     ctx.all_styles_mut(|style| themed(&mut style.visuals));
     themed(ui.visuals_mut());
-    let out = draw(ui);
+    // A panic is caught further up and the program keeps running, so the styles come back first.
+    let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| draw(ui)));
     ui.set_style(kept.0);
     ctx.set_style_of(Theme::Light, kept.1);
     ctx.set_style_of(Theme::Dark, kept.2);
-    out
+    out.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
 }
 
 impl PdfWaraqApp {
@@ -177,9 +178,22 @@ impl PdfWaraqApp {
         if in_theme(ui, dark, |ui| gate.show(ui, lang)) == waraq_licence::ui::Access::Blocked {
             return true;
         }
-        self.licence_read_only = gate.is_read_only();
-        self.session.set_licence_ended(self.licence_read_only);
+        let ended = gate.is_read_only();
+        if ended && !self.licence_read_only {
+            // A dialog opened before the licence ended would still make or change a file.
+            self.cancel_dialogs(ui.ctx());
+        }
+        self.set_licence_read_only(ended);
         false
+    }
+
+    /// Takes the licence gate and what it says now, so files opened as the program starts are
+    /// already under it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn install_gate(&mut self, gate: waraq_licence::ui::Gate) {
+        let ended = gate.is_read_only();
+        self.gate = Some(gate);
+        self.set_licence_read_only(ended);
     }
 
     /// The language the licence screens use: Arabic when the interface is Arabic.

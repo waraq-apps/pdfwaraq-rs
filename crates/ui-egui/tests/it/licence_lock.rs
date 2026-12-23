@@ -71,11 +71,9 @@ fn app_with(gate: Gate) -> pdfwaraq_ui_egui::PdfWaraqApp {
     app
 }
 
-/// What a frame does with the gate's answer (`PdfWaraqApp::licence_gate`), without drawing its card.
+/// Gives the program `gate`, as the host does when it starts, without drawing its card.
 fn take_gate(app: &mut pdfwaraq_ui_egui::PdfWaraqApp, gate: Gate) {
-    app.licence_read_only = gate.is_read_only();
-    app.session.set_licence_ended(app.licence_read_only);
-    app.gate = Some(gate);
+    app.install_gate(gate);
 }
 
 /// A trial with `left` days to go.
@@ -179,6 +177,79 @@ fn an_ended_plan_leaves_one_last_save_for_unsaved_work() {
     assert!(!app.save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace));
     assert!(!app.execute(&ctx, "page.rotate"));
     assert_eq!(std::fs::read(&file).unwrap(), saved, "nothing more is written");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Opening a picture or a text file makes a PDF, and so do the page menus and the dialogs opened by name:
+/// none of them pass through a command, and none works after the plan ended.
+#[test]
+fn an_ended_plan_makes_no_pdf_from_another_file_or_from_its_pages() {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let ctx = egui::Context::default();
+    // While the plan runs every one of these works, so the refusals below come from the lock.
+    let mut app = app_with(running_trial(&CLOCK, 10));
+    app.open_extract(&ctx);
+    assert!(!app.dialogs.is_empty(), "Extract opens during the trial");
+    app.open_bytes(&ctx, "notes.txt", None, b"a line".to_vec()).expect("a text file opens as a new PDF");
+    assert!(app.session.extract(app.session.docs()[0].id, &[0]).is_ok());
+
+    let mut app = app_with(ended_trial(&CLOCK));
+    assert!(app.open_bytes(&ctx, "notes.txt", None, b"a line".to_vec()).is_err(), "no new PDF from a text file");
+    assert_eq!(app.session.docs().len(), 1);
+    app.open_extract(&ctx);
+    app.open_split(&ctx, false);
+    app.open_split(&ctx, true);
+    assert!(app.dialogs.is_empty(), "the page menus' Extract and Split open nothing");
+    for dialog in ["split", "action-wizard", "sign", "certify", "protect", "watermark", "export-image", "optimize", "recognize-text"] {
+        assert!(app.set_option(&ctx, "dialog", dialog).is_err(), "`{dialog}` stays closed");
+    }
+    assert!(app.dialogs.is_empty() && app.sign_draft.is_none());
+    app.set_option(&ctx, "dialog", "properties").expect("reading dialogs still open");
+
+    let id = app.session.docs()[0].id;
+    let bytes = Arc::new(crate::support::fixtures::pdf_pages(1));
+    assert!(app.session.extract(id, &[0]).is_err());
+    assert!(app.session.split_by_size(id, 1).is_err());
+    assert!(app.session.combine(&[("a".into(), bytes.clone()), ("b".into(), bytes)]).is_err());
+    assert!(app.session.create_from_text("t", "words").is_err());
+    assert!(app.session.create_blank(200.0, 300.0, 1).is_err());
+}
+
+/// The one last save is for work that was there when the plan ended, not for a document opened later.
+#[test]
+fn a_document_opened_after_the_plan_ended_has_no_last_save() {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let ctx = egui::Context::default();
+    let mut app = app_with(ended_trial(&CLOCK));
+    app.open_bytes(&ctx, "later.pdf", None, crate::support::fixtures::pdf_pages(2)).expect("a PDF still opens for reading");
+    let id = app.session.docs()[1].id;
+    assert!(app.session.get(id).unwrap().licence_ended(), "locked as it opens, before a frame is drawn");
+    assert!(app.session.apply(id, pdfwaraq_engine::Edit::DeletePages { pages: vec![0] }).is_err());
+    assert!(!enabled(&app, "file.save") && !enabled(&app, "file.save_as"));
+    assert!(!app.save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace));
+}
+
+/// Work done after a renewal is safe too: if that plan ends in its turn, it gets a last save of its own.
+#[test]
+fn work_done_after_a_renewal_gets_its_own_last_save() {
+    static CLOCK: AtomicU64 = AtomicU64::new(NOW as u64);
+    let dir = std::env::temp_dir().join(format!("pdfwaraq-renewed-save-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("work.pdf");
+    let original = crate::support::fixtures::pdf_pages(2);
+    std::fs::write(&file, &original).unwrap();
+    let mut app = crate::control::new_app();
+    let ctx = egui::Context::default();
+    app.open_bytes(&ctx, "work.pdf", Some(file.to_string_lossy().into_owned()), original).unwrap();
+    for round in ["the first plan", "the renewed plan"] {
+        take_gate(&mut app, running_trial(&CLOCK, 10));
+        assert!(app.execute(&ctx, "page.rotate"), "{round}: edited");
+        let before = std::fs::read(&file).unwrap();
+        take_gate(&mut app, ended_trial(&CLOCK));
+        assert!(app.save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace), "{round}: its last save is written");
+        assert_ne!(std::fs::read(&file).unwrap(), before, "{round}: with the work in it");
+        assert!(!app.save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace), "{round}: once");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

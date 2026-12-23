@@ -844,7 +844,7 @@ fn app_creator<'a>(
             }
             let mut gate = waraq_licence::ui::Gate::start(waraq_licence::Config::new("pdf", env!("CARGO_PKG_VERSION")), name);
             gate.show_expired_card();
-            app.gate = Some(gate);
+            app.install_gate(gate);
         }
         if let Some(state) = &cc.wgpu_render_state {
             let adapter = state.adapter.get_info();

@@ -129,7 +129,7 @@ impl PdfWaraqApp {
     }
 
     /// The documents with unsaved changes, in tab order, each once (split view shows one twice).
-    fn dirty_documents(&self) -> Vec<DocId> {
+    pub(crate) fn dirty_documents(&self) -> Vec<DocId> {
         let mut out = Vec::new();
         for (i, view) in self.views.iter().enumerate() {
             if self.has_unsaved_work(i) && !out.contains(&view.id) {

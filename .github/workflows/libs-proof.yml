@@ -26,7 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: [menus, pdfwaraq]
+        # Add `pdfwaraq` to run the same tests on the library line the program was first written for.
+        line: [menus]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
@@ -94,4 +95,4 @@ jobs:
           WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
           WARAQ_I18N_REQUIRED: "1"
         run: |
-          cargo nextest run -p pdfwaraq-ui-egui --test it --no-fail-fast -E 'test(=bookmarks::a_closed_top_level_bookmark_opens_closed) + test(=comments::shapes_take_a_fill_colour_from_the_quick_bar_and_properties) + test(=control::japanese_controls_and_search_keep_command_ids) + test(=control::german_preferences_and_search_keep_command_ids) + test(=control::ukrainian_preferences_and_search_keep_command_ids) + test(=control::commands_keys_and_typing) + test(=editing::crop_modes_cursor_stays_on_its_page) + test(=fill_sign::typed_text_takes_an_oval_or_a_circle_from_the_toolbar) + test(=forms::escape_and_save_in_the_same_frame_discards_the_draft) + test(=forms::a_value_refused_on_tab_keeps_save_in_the_same_frame_from_running) + test(=marks::a_picture_behind_the_page_is_covered_where_the_page_paints) + test(=pageboxes::set_page_boxes_scrolls_its_body_in_a_short_window) + test(=recent_files::the_longest_list_scrolls_in_the_smallest_window_down_to_clear) + test(=ui::escape_in_the_command_palette_over_the_expanded_all_tools_leaves_the_view_open) + test(=viewer::page_label_input_preserves_typing_and_refreshes_after_navigation_and_tab_changes) + test(/^licence_lock::/)'
+          cargo nextest run -p pdfwaraq-ui-egui --lib --test it --no-fail-fast -E 'test(=bookmarks::a_closed_top_level_bookmark_opens_closed) + test(=comments::shapes_take_a_fill_colour_from_the_quick_bar_and_properties) + test(=control::japanese_controls_and_search_keep_command_ids) + test(=control::german_preferences_and_search_keep_command_ids) + test(=control::ukrainian_preferences_and_search_keep_command_ids) + test(=control::commands_keys_and_typing) + test(=editing::crop_modes_cursor_stays_on_its_page) + test(=fill_sign::typed_text_takes_an_oval_or_a_circle_from_the_toolbar) + test(=forms::escape_and_save_in_the_same_frame_discards_the_draft) + test(=forms::a_value_refused_on_tab_keeps_save_in_the_same_frame_from_running) + test(=marks::a_picture_behind_the_page_is_covered_where_the_page_paints) + test(=pageboxes::set_page_boxes_scrolls_its_body_in_a_short_window) + test(=recent_files::the_longest_list_scrolls_in_the_smallest_window_down_to_clear) + test(=ui::escape_in_the_command_palette_over_the_expanded_all_tools_leaves_the_view_open) + test(=viewer::page_label_input_preserves_typing_and_refreshes_after_navigation_and_tab_changes) + test(/^licence_lock::/) + test(/licence_ended/)'

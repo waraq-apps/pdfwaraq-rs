@@ -1246,6 +1246,31 @@ fn the_signatures_panel_offers_no_signing_for_a_read_only_field() {
     assert_eq!(h.query_all_by_label("Sign this field…").count(), 0, "no sign action for a read-only field");
 }
 
+/// The Signatures panel's button starts signing while the licence runs, and nothing signs after it ended.
+#[test]
+fn after_the_licence_ended_nothing_signs() {
+    let press = |h: &mut Harness<'static, PdfWaraqApp>| {
+        h.query_all_by_label("Sign this field…").next().expect("the panel's button").click();
+        h.run_steps(3);
+    };
+    let mut h = unsigned_entry(WITH_FIELD);
+    press(&mut h);
+    assert!(h.state().sign_draft.is_some(), "the button starts signing");
+
+    let mut h = unsigned_entry(WITH_FIELD);
+    h.state_mut().set_licence_read_only(true);
+    press(&mut h);
+    assert!(h.state().sign_draft.is_none(), "and doesn't after the licence ended");
+    // Signing already under way when the licence ended is refused by the engine.
+    let p12 = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../sign/tests/data/ec-p256.p12")).unwrap();
+    let digital_id = pdfwaraq_engine::sign::pkcs12::open(&p12, "test").unwrap();
+    let app = h.state_mut();
+    let id = app.views[0].id;
+    assert!(app.session.sign(id, &digital_id, pdfwaraq_engine::SignOptions::default()).is_err());
+    app.set_licence_read_only(false);
+    assert!(app.session.sign(id, &digital_id, pdfwaraq_engine::SignOptions::default()).is_ok(), "a renewed licence signs again");
+}
+
 /// Clicking a read-only signature field asks for no Digital ID: it says the field is read-only.
 #[test]
 fn clicking_a_read_only_signature_field_does_not_start_signing() {

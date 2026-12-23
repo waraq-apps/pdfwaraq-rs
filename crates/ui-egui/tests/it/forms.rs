@@ -1372,6 +1372,57 @@ fn a_value_the_validate_action_rejects_reverts_and_tab_moves_on() {
     assert!(h.state().session.get(h.state().views[0].id).unwrap().can_undo().is_none(), "and nothing else is left to undo");
 }
 
+/// After the licence ended no field opens for typing, however the focus reaches it: Tab opened the next one.
+#[test]
+fn after_the_licence_ended_no_field_takes_typing() {
+    // While the licence runs, Tab opens the next field.
+    let mut h = harness_with_bytes("order.pdf", validated_form_with_note());
+    click_field(&mut h, "qty", 0);
+    h.key_press(egui::Key::Tab);
+    h.run_steps(3);
+    assert_eq!(focused(&h), Some(("note".into(), 0)));
+
+    let mut h = harness_with_bytes("order.pdf", validated_form_with_note());
+    click_field(&mut h, "qty", 0);
+    assert_eq!(focused(&h), Some(("qty".into(), 0)));
+    h.state_mut().set_licence_read_only(true);
+    for _ in 0..12 {
+        h.key_press(egui::Key::Tab);
+        h.run_steps(2);
+        assert_eq!(focused(&h), None, "no field stays open");
+        h.event(egui::Event::Text("7".into()));
+        h.run_steps(1);
+    }
+    click_field(&mut h, "note", 0);
+    h.event(egui::Event::Text("typed".into()));
+    h.run_steps(2);
+    assert_eq!(focused(&h), None);
+    assert!(value(&h, "note").is_empty() && value(&h, "qty") == ["4"]);
+    assert!(!h.state().command_runs("file.save"), "and there is nothing to save");
+}
+
+/// What was being typed when the licence ended is part of the last save.
+#[test]
+fn a_value_being_typed_when_the_licence_ended_is_in_the_last_save() {
+    let dir = scratch("licence-ended-typing");
+    let out = dir.join("saved.pdf");
+    let (mut h, files) = scripted_harness("order.pdf", validated_form_with_note(), "150", &out);
+    click_field(&mut h, "note", 0);
+    h.event(egui::Event::Text("Ada".into()));
+    h.run_steps(2);
+    h.state_mut().set_licence_read_only(true);
+    h.run_steps(3);
+    assert_eq!(h.state().views[0].session.forms.focus.as_ref().map(|f| f.text.as_str()), Some("Ada"), "the typed text stays");
+    assert!(h.state().command_runs("file.save"));
+    let ctx = h.ctx.clone();
+    h.state_mut().save_active(&ctx, pdfwaraq_ui_egui::SaveTarget::InPlace);
+    h.run_steps(6);
+    assert!(files.file(&out).is_some(), "the last save is written");
+    assert_eq!(value(&h, "note"), ["Ada"], "with the typed value");
+    assert!(!h.state().command_runs("file.save"), "then saving is off");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn pdf_from_objects(objs: &[&str]) -> Vec<u8> {
     let mut out = b"%PDF-1.7\n".to_vec();
     let mut offsets = Vec::new();

@@ -125,11 +125,32 @@ impl PdfWaraqApp {
         self.active.is_some_and(|i| self.last_save_open_for(i))
     }
 
-    /// After the licence ends, work done before it is never lost: each document with unsaved work
-    /// may be written once more. A cancelled or failed save doesn't count.
+    /// Locks the program because its licence ended, or opens it again. The documents with unsaved
+    /// work at that moment may each be saved once more; nothing opened or made later may.
+    pub fn set_licence_read_only(&mut self, ended: bool) {
+        if !ended {
+            self.last_saves.clear();
+        } else if !self.licence_read_only {
+            self.last_saves = self.dirty_documents().into_iter().collect();
+        }
+        self.licence_read_only = ended;
+        self.session.set_licence_ended(ended);
+    }
+
+    /// Whether the ended licence refuses what was asked for; the user is told so. For the ways to
+    /// make or change a file that don't run as a command.
+    pub(crate) fn licence_refuses(&mut self) -> bool {
+        if self.licence_read_only {
+            self.notify_tr("Your licence has ended. Renew it to edit and save.");
+        }
+        self.licence_read_only
+    }
+
+    /// After the licence ends, work done before it is never lost: each document that had unsaved
+    /// work then may be written once more. A cancelled or failed save doesn't count.
     pub(crate) fn last_save_open_for(&self, index: usize) -> bool {
         let Some(id) = self.views.get(index).map(|v| v.id) else { return false };
-        self.has_unsaved_work(index) && !self.last_saves.contains(&id)
+        self.has_unsaved_work(index) && self.last_saves.contains(&id)
     }
 
     /// Runs `write`, part of a document's last save, without the lock on changes: what was typed
@@ -496,7 +517,16 @@ impl PdfWaraqApp {
     /// succeeds, so a save that fails or is cancelled asks again too.
     pub(crate) fn answer_lock_signatures(&mut self, ctx: &egui::Context, lock: bool, remember: bool) {
         let Some(p) = self.pending_lock.take() else { return };
-        if lock && !self.flatten_fill_sign_on_save && !self.flatten_fill_sign_in(ctx, p.id) {
+        // Locking them is part of the save, the last one after the licence ended included.
+        let last_save = self.licence_read_only && self.last_saves.contains(&p.id);
+        let locked = !lock
+            || self.flatten_fill_sign_on_save
+            || if last_save {
+                self.with_licence_lock_lifted(|app| app.flatten_fill_sign_in(ctx, p.id))
+            } else {
+                self.flatten_fill_sign_in(ctx, p.id)
+            };
+        if !locked {
             (p.failed)(self, ctx);
             return;
         }
@@ -694,11 +724,10 @@ impl PdfWaraqApp {
     /// The document `id` was written as `bytes`: it is saved now, under `path` when it takes a new
     /// file. Returns `true` unless reopening the written bytes failed.
     fn finish_save(&mut self, ctx: &egui::Context, id: DocId, bytes: Arc<Vec<u8>>, path: Option<String>) -> bool {
+        // The file is written, whatever reopening it says: that was its last save, if the licence ended.
+        self.last_saves.remove(&id);
         match self.session.mark_saved(id, bytes, path) {
             Ok(()) => {
-                if self.licence_read_only {
-                    self.last_saves.insert(id);
-                }
                 self.forget_recovery(id);
                 self.placed_signatures.remove(&id);
                 // The tab in use: `sync_views` brings any other tab of the document up to date.

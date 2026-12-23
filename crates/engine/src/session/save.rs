@@ -385,6 +385,7 @@ impl Session {
     /// the signed file; the caller saves it and then calls [`Session::mark_signed`]. An empty
     /// `opts.date` takes the session clock.
     pub fn sign(&self, doc: DocId, id: &pdfwaraq_sign::DigitalId, mut opts: SignOptions) -> Result<Arc<Vec<u8>>, EditError> {
+        self.check_licence()?;
         let d = self.get(doc).ok_or(EditError::NoDocument)?;
         // Encrypted documents are signed under their permissions (the signer checks them).
         let editor = d.editor.as_ref().ok_or_else(|| EditError::ReadOnly(d.read_only_reason.clone().unwrap_or_default()))?;
@@ -406,6 +407,7 @@ impl Session {
         mut opts: SignOptions,
         tsa: &dyn pdfwaraq_sign::TimestampAuthority,
     ) -> Result<Arc<Vec<u8>>, EditError> {
+        self.check_licence()?;
         let d = self.get(doc).ok_or(EditError::NoDocument)?;
         let editor = d.editor.as_ref().ok_or_else(|| EditError::ReadOnly(d.read_only_reason.clone().unwrap_or_default()))?;
         shows_what_is_signed(d, &editor.cos)?;
@@ -422,6 +424,7 @@ impl Session {
     /// Append a standalone document timestamp (RFC 3161, `/ETSI.RFC3161`) covering the file's
     /// current state. An empty `date` takes the session clock; the transport is the caller's.
     pub fn timestamp_document(&self, doc: DocId, tsa: &dyn pdfwaraq_sign::TimestampAuthority, date: String) -> Result<Arc<Vec<u8>>, EditError> {
+        self.check_licence()?;
         let d = self.get(doc).ok_or(EditError::NoDocument)?;
         let editor = d.editor.as_ref().ok_or_else(|| EditError::ReadOnly(d.read_only_reason.clone().unwrap_or_default()))?;
         shows_what_is_signed(d, &editor.cos)?;
@@ -435,6 +438,7 @@ impl Session {
     /// Embed revocation evidence into the catalog's `/DSS` with `/VRI` entries per signature
     /// (PAdES B-LT): an incremental update that never rewrites signed bytes.
     pub fn embed_ltv(&self, doc: DocId, evidence: &pdfwaraq_sign::dss::Evidence) -> Result<Arc<Vec<u8>>, EditError> {
+        self.check_licence()?;
         let d = self.get(doc).ok_or(EditError::NoDocument)?;
         let editor = d.editor.as_ref().ok_or_else(|| EditError::ReadOnly(d.read_only_reason.clone().unwrap_or_default()))?;
         // It writes the rebuilt graph too, so it is held to what the page shows, as signing is.

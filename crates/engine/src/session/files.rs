@@ -665,6 +665,7 @@ impl Session {
     /// A new file (Combine, Extract, Split, Create) as bytes, checked like a save before anyone
     /// writes it (#1698, #2166): it reopens, and shows the pages it was built from.
     pub(crate) fn write_new(&self, doc: &pdfwaraq_cos::Document) -> Result<Arc<Vec<u8>>, EditError> {
+        self.check_licence()?;
         let bytes = self.write_unchecked(doc)?;
         let expected = pdfwaraq_organize::page_count(doc)?;
         check_reopens(&bytes, None, None, Some(expected))?;

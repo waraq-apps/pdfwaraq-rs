@@ -257,6 +257,9 @@ impl PdfWaraqApp {
 
     /// Run `action` on files, writing the results into a folder the user picks, in the background.
     pub fn run_action_on(&mut self, action: Action, files: Vec<(String, Vec<u8>)>) {
+        if self.licence_refuses() {
+            return;
+        }
         if self.action_run.is_some() {
             self.notify_tr("An action is already running");
             return;
@@ -272,6 +275,9 @@ impl PdfWaraqApp {
 
     /// [`Self::run_action_on`] once the folder for the results is known (empty on the web).
     fn run_action_into(&mut self, action: Action, files: Vec<(String, Vec<u8>)>, dir: PathBuf) {
+        if self.licence_refuses() {
+            return;
+        }
         // Another run may have started while the folder picker was open.
         if self.action_run.is_some() {
             self.notify_tr("An action is already running");

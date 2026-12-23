@@ -110,6 +110,9 @@ impl PdfWaraqApp {
 
     /// Open `bytes`, a PDF the app just made, as a new, unsaved tab called `name`.
     pub(crate) fn open_new_document(&mut self, name: &str, bytes: Arc<Vec<u8>>) -> Result<(), String> {
+        if self.licence_read_only {
+            return Err(tl!("Your licence has ended. Renew it to edit and save.").to_string());
+        }
         let id = self.session.open_new(name, bytes).map_err(|e| e.to_string())?;
         // The reading-colours preference is app-wide: the newly created document starts with it.
         self.session.set_reading_colors(id, self.reading_colors);
@@ -242,6 +245,9 @@ impl PdfWaraqApp {
 
     /// Stage selected images for the DPI chooser; no document is created until confirmed.
     pub fn begin_image_import(&mut self, ctx: &egui::Context, images: Vec<(String, Vec<u8>)>) {
+        if self.licence_refuses() {
+            return;
+        }
         if images.is_empty() {
             return;
         }

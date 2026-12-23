@@ -60,4 +60,6 @@ pub struct Session {
     /// The answers the next XFA event takes for its message boxes, set by the caller running it
     /// (`js_run`'s answers, an app's button click) and taken by that event's edit.
     pub(crate) xfa_answers: Option<crate::xfa::XfaAnswers>,
+    /// The program's licence has ended ([`Session::set_licence_ended`]): nothing is made, changed or signed.
+    pub(crate) licence_ended: bool,
 }

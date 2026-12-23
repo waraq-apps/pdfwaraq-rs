@@ -117,6 +117,9 @@ impl PdfWaraqApp {
     /// Rename… for document `id` (tab menu, double-click on the tab): the dialog opens with the
     /// name, without its extension. Nothing happens for a document that has no file.
     pub(crate) fn start_rename(&mut self, ctx: &egui::Context, id: DocId) {
+        if self.licence_refuses() {
+            return;
+        }
         let Some(path) = self.session.get(id).and_then(|d| d.path.clone()) else { return };
         let name = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         self.open_rename(ctx, RenameDraft { id, name });
@@ -331,6 +334,16 @@ mod tests {
         assert_eq!(shown_name(&h).as_deref(), Some("second"), "the dialog is back with the name that was typed");
         assert!(h.state().session.get(id).unwrap().dirty, "nothing was saved");
         assert!(dir.join("first.pdf").is_dir() && !dir.join("second.pdf").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn after_the_licence_ended_a_file_is_not_renamed() {
+        let dir = scratch("licence");
+        let mut h = harness(Some(&dir.join("first.pdf")), "first.pdf");
+        h.state_mut().set_licence_read_only(true);
+        open_rename(&mut h, "first.pdf");
+        assert_eq!(shown_name(&h), None, "the dialog doesn't open");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

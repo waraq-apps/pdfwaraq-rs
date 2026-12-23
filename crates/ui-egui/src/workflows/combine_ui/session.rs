@@ -520,6 +520,9 @@ impl PdfWaraqApp {
     /// Combine the listed files into a new, unsaved document; the tab makes way for it.
     /// Files that can't be read are left out (the user was asked).
     pub fn combine_staged(&mut self, ctx: &egui::Context) {
+        if self.licence_refuses() {
+            return;
+        }
         let files: Vec<&CombineFile> = self.combine_draft.iter().filter(|f| !f.unreadable()).collect();
         if files.is_empty() {
             return;

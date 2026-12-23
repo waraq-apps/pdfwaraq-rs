@@ -374,9 +374,16 @@ impl Session {
     /// Locks (or unlocks) every open document against changes, because the program's licence ended (or
     /// opened again). What is already in a document stays, and it can still be written.
     pub fn set_licence_ended(&mut self, ended: bool) {
+        // Kept here too: a document opened later is locked before its own scripts run.
+        self.licence_ended = ended;
         for doc in &mut self.docs {
             doc.licence_ended = ended;
         }
+    }
+
+    /// Refuses to make or sign a file after the licence ended.
+    pub(crate) fn check_licence(&self) -> Result<(), EditError> {
+        if self.licence_ended { Err(EditError::ReadOnly("the licence has ended".into())) } else { Ok(()) }
     }
 
     pub fn docs(&self) -> &[Document] {

@@ -567,6 +567,25 @@ impl PdfWaraqApp {
             Some((value, field)) => (value, Some(field)),
             None => (value, None),
         };
+        // After the licence ended only the dialogs that change no file open, as with the commands.
+        const READING: &[&str] = &[
+            "properties",
+            "security",
+            "fonts",
+            "custom",
+            "advanced",
+            "space-audit",
+            "shortcuts",
+            "word-count",
+            "accessibility-options",
+            "preferences",
+            "compare-files",
+            "none",
+            "about",
+        ];
+        if self.licence_read_only && !READING.contains(&value) {
+            return Err(tl!("Your licence has ended. Renew it to edit and save.").to_string());
+        }
         match value {
             "properties" => self.open_properties(ctx, PropsTab::Description),
             "security" => self.open_properties(ctx, PropsTab::Security),

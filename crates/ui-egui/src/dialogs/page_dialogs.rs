@@ -360,6 +360,9 @@ impl PdfWaraqApp {
 
     /// Show Split; `before_selected` opens it on the cuts before the selected pages when there are any.
     pub fn open_split(&mut self, ctx: &egui::Context, before_selected: bool) {
+        if self.licence_refuses() {
+            return;
+        }
         let Some(facts) = self.split_facts() else { return };
         let mut seeds = Vec::new();
         if before_selected && !facts.cuts.is_empty() {
@@ -371,6 +374,9 @@ impl PdfWaraqApp {
     /// Show Extract pages, its file name the document's (#737) and no page ranges typed, so it takes the selected
     /// pages until some are (#3593).
     pub fn open_extract(&mut self, ctx: &egui::Context) {
+        if self.licence_refuses() {
+            return;
+        }
         let Some((i, id)) = self.active_ids() else { return };
         let name = self.session.get(id).map(|d| strip_pdf(&d.name).to_string()).unwrap_or_default();
         let facts = ExtractFacts { selected: self.views[i].target_pages(), count: self.views[i].page_count() };

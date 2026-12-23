@@ -505,7 +505,7 @@ pub struct PdfWaraqApp {
     /// The licence has ended: nothing changes, converts or signs until it opens again. Work done
     /// before that can still be saved, once per document.
     pub licence_read_only: bool,
-    /// Documents written since the licence ended: each had its last save.
+    /// Documents that had unsaved work when the licence ended: each may be written once more.
     pub(crate) last_saves: std::collections::HashSet<DocId>,
     /// Set by Help ▸ Licence; the next frame opens the licence account window.
     pub licence_requested: bool,

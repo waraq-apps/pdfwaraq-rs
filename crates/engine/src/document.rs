@@ -679,6 +679,11 @@ impl Document {
         self.editor.is_some()
     }
 
+    /// The program's licence has ended: the document is only read.
+    pub fn licence_ended(&self) -> bool {
+        self.licence_ended
+    }
+
     /// The document can be changed: it is editable and the program's licence allows changes.
     fn changeable(&self) -> bool {
         self.editable() && !self.licence_ended

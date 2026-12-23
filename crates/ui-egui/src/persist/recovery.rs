@@ -255,6 +255,10 @@ impl PdfWaraqApp {
         let Some(id) = self.views.last().map(|v| v.id) else { return };
         let path = entry.meta.original.as_ref().map(|p| p.to_string_lossy().into_owned());
         self.session.mark_recovered(id, path.clone());
+        // Work done before the licence ended: it may be saved once, as if it had stayed open.
+        if self.licence_read_only {
+            self.last_saves.insert(id);
+        }
         if path.is_some() {
             self.recovered_paths.insert(id);
         }
@@ -496,6 +500,41 @@ mod sidecar_tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
     use std::time::Duration;
+
+    /// Work recovered after a crash was done before the licence ended, so it may still be saved once.
+    #[test]
+    fn recovered_work_can_be_saved_once_after_the_licence_ended() {
+        let ctx = &egui::Context::default();
+        let dir = TestDir::new();
+        let folder = dir.path().join("recovery");
+        {
+            let (mut crashed, ..) = app_in(Some(&folder));
+            let bytes = crashed.session.create_blank(200.0, 300.0, 1).unwrap();
+            crashed.open_bytes(ctx, "work.pdf", None, bytes.to_vec()).unwrap();
+            assert!(crashed.apply_edit(ctx, pdfwaraq_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+            crashed.autosave_now();
+        }
+        let (mut app, _files, jobs) = app_in(Some(&folder));
+        app.set_licence_read_only(true);
+        let keys: Vec<String> = app.recovered.iter().map(|e| e.key.clone()).collect();
+        assert_eq!(keys.len(), 1);
+        let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
+            crate::PdfWaraqApp::install_runtime(&cc.egui_ctx);
+            app
+        });
+        h.state_mut().recover(&keys);
+        for _ in 0..200 {
+            jobs.run_all();
+            h.step();
+            if h.state().views.len() == 1 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(h.state().views.len(), 1);
+        assert!(h.state().command_runs("file.save"), "the recovered work can be saved");
+        assert!(!h.state().command_runs("page.rotate"), "but not changed");
+    }
 
     /// #3923: a sidecar names a file the user can write (here, one that is not the document's).
     /// After Recover, Save asks where instead of writing that file; the file the user picks is

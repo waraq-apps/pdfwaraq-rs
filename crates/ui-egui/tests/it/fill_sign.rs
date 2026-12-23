@@ -2775,6 +2775,30 @@ fn cancelling_the_lock_question_saves_nothing() {
     let _ = std::fs::remove_file(&out);
 }
 
+/// A signature placed before the licence ended can still be locked into the page by the last save.
+#[test]
+fn the_last_save_after_the_licence_ended_can_lock_a_placed_signature() {
+    let out = std::env::temp_dir().join(format!("pdfwaraq-lock-last-save-{}.pdf", std::process::id()));
+    let _ = std::fs::remove_file(&out);
+    let files = Arc::new(ScriptedFiles::new());
+    let mut h = harness_saving(&files, &out);
+    h.state_mut().signature = Some(SavedSig::Typed("Ada Lovelace".into()));
+    h.execute("sign.fill.signature");
+    h.run_steps(2);
+    click(&mut h, 40.0, 300.0);
+    h.state_mut().set_licence_read_only(true);
+    let ctx_h = h.ctx.clone();
+    assert!(!h.state_mut().save_active(&ctx_h, SaveTarget::InPlace), "asks about the signature first");
+    let id = h.state().views[0].id;
+    h.run_steps(2);
+    h.get_by_label("Lock and save").click();
+    h.run_steps(3);
+    assert!(files.file(&out).is_some(), "the last save is written");
+    assert!(h.state().session.get(id).unwrap().info.annotations.iter().all(|a| !a.fill_sign), "with the signature locked in");
+    assert!(!h.state().command_runs("file.save"), "and it was the last");
+    let _ = std::fs::remove_file(&out);
+}
+
 /// Where a mode bar tab is, by its label.
 fn mode_tab(h: &Harness<'static, PdfWaraqApp>, label: &str) -> egui::Rect {
     h.get_by_role_and_label(egui::accesskit::Role::Tab, label).rect()

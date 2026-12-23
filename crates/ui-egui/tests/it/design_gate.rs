@@ -144,8 +144,7 @@ fn harness(language: &str, theme: &str, scale: f32, shot: &Shot) -> Harness<'sta
         };
         if let Some(kind) = licence {
             let gate = crate::licence_lock::gate_for(kind);
-            app.licence_read_only = gate.is_read_only();
-            app.gate = Some(gate);
+            app.install_gate(gate);
         }
         let ctx = egui::Context::default();
         app.set_option(&ctx, "language", &language).unwrap();

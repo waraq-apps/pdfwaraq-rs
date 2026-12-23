@@ -764,6 +764,14 @@ pub(crate) fn draft_edit(focus: &Focus, form: &[FormField]) -> Option<Edit> {
     Some(Edit::SetFieldValue { name: f.name.clone(), value })
 }
 
+/// After the licence ended (`locked`) no field takes typing: one that opened, however the focus got there, closes
+/// before it is given any. A draft typed before that stays, for the document's last save.
+pub(crate) fn close_when_locked(session: &mut PageSession, form: &[FormField], locked: bool) {
+    if locked && session.forms.focus.as_ref().is_some_and(|focus| draft_edit(focus, form).is_none()) {
+        session.forms.focus = None;
+    }
+}
+
 /// Close the focused field's editor, queueing the edit for its draft if it differs from the
 /// field's value.
 pub(crate) fn commit(session: &mut PageSession, form: &[FormField]) {
