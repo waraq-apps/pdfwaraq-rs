@@ -562,3 +562,20 @@
 	Do you want to save the changes you made to “{name}” before quitting?	هل تريد حفظ التغييرات التي أجريتها على «{name}» قبل إنهاء البرنامج؟
 	Revert “{name}” to the last saved version? Your changes will be lost.	هل تريد استعادة آخر نسخة محفوظة من «{name}»؟ ستفقد تغييراتك.
 	Advanced Options	خيارات متقدمة
+	Summarize document…	تلخيص المستند…
+	Summarize document	تلخيص المستند
+	Summarize a document	تلخيص مستند
+	Summary length	طول الملخص
+	Short (5 sentences)	قصير (5 جمل)
+	Medium (10 sentences)	متوسط (10 جمل)
+	Long (20 sentences)	طويل (20 جملة)
+	Key facts	المعلومات الرئيسية
+	Main headings	العناوين الرئيسية
+	Page by page	صفحة بصفحة
+	Some pages have no text. Recognize text (OCR) first to include scanned pages.	بعض الصفحات بلا نص. تعرّف على النص (OCR) أولًا لتشمل الصفحات الممسوحة ضوئيًا.
+	Reading the document… {n} pages read	جارٍ قراءة المستند… قُرئت {n} صفحات
+	The sentences are taken from the document itself. Nothing leaves this computer.	الجمل مأخوذة من المستند نفسه، ولا يخرج شيء من هذا الجهاز.
+	Save as text…	حفظ كنص…
+	Copied the summary	نُسخ الملخص
+	Created the summary	أُنشئ الملخص
+	Couldn't create the summary: {e}	تعذّر إنشاء الملخص: {e}

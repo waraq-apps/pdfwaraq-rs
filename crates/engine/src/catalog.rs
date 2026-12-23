@@ -449,6 +449,15 @@ pub static TOOL_GROUPS: &[ToolGroup] = &[
         sections: &[ToolSection { title: "Compare", items: &[item("Select files to compare", "git-compare", "doc.compare", Ready)] }],
     },
     ToolGroup {
+        id: "summary",
+        label: "Summarize a document",
+        icon: "file-text",
+        hue: PINK,
+        badge: None,
+        availability: Ready,
+        sections: &[ToolSection { title: "Summary", items: &[item("Summarize document…", "file-text", "file.summary", Ready)] }],
+    },
+    ToolGroup {
         id: "actions",
         label: "Use guided actions",
         icon: "list-checks",
@@ -563,7 +572,7 @@ pub struct ToolCategory {
 
 pub static TOOL_CATEGORIES: &[ToolCategory] = &[
     ToolCategory { label: "Create & Edit", groups: &["create", "edit", "export", "combine", "organize", "scan", "compress"] },
-    ToolCategory { label: "Review & Compare", groups: &["comment", "stamp", "compare", "measure"] },
+    ToolCategory { label: "Review & Compare", groups: &["comment", "stamp", "compare", "summary", "measure"] },
     ToolCategory { label: "Forms & Signatures", groups: &["fill_sign", "form", "certificate"] },
     ToolCategory { label: "Protect & Standardize", groups: &["protect", "redact", "accessibility", "standards", "print_production"] },
     ToolCategory { label: "Customize & Automate", groups: &["actions", "javascript", "search_index", "ai"] },

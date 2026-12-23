@@ -116,6 +116,7 @@ const FILE: &[&str] = &[
     SEP,
     "file.properties",
     "file.word_count",
+    "file.summary",
     SEP,
     "print.dialog",
     QUIT,
@@ -711,7 +712,7 @@ mod tests {
                 vec!["optimize.reduce", "optimize.advanced", ">Export"],
                 vec![">Protect"],
                 vec!["file.revert", "file.close", "file.close_all"],
-                vec!["file.properties", "file.word_count"],
+                vec!["file.properties", "file.word_count", "file.summary"],
                 vec!["print.dialog", QUIT],
             ]
         );

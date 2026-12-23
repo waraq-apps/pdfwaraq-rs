@@ -22,6 +22,42 @@ struct Shot {
 
 fn nothing(_: &mut PdfWaraqApp, _: &egui::Context) {}
 
+const TENDER: [&str; 5] = [
+    "منافسة تصميم مبنى المواقف",
+    "يلتزم المقاول بإنجاز مبنى المواقف في مدينة الرياض خلال 18 شهرا من تاريخ استلام الموقع.",
+    "آخر موعد لتقديم العروض هو 15 يناير 2027 في مقر الشركة.",
+    "قيمة عقد مبنى المواقف هي 45,000,000 ريال شاملة ضريبة القيمة المضافة بنسبة 15%.",
+    "للاستفسار عن المنافسة يرجى التواصل عبر البريد info@example.com خلال أوقات العمل الرسمية.",
+];
+
+/// An Arabic page to summarize.
+fn tender() -> std::sync::Arc<Vec<u8>> {
+    let mut session = pdfwaraq_engine::Session::new();
+    let blank = session.create_blank(595.0, 842.0, 1).unwrap();
+    let id = session.open("tender.pdf", None, blank, None).unwrap();
+    for (i, line) in TENDER.iter().enumerate() {
+        let top = 780.0 - 60.0 * i as f64;
+        let text = pdfwaraq_engine::AddedText {
+            rect: [60.0, top - 40.0, 535.0, top],
+            text: (*line).to_string(),
+            size: if i == 0 { 22.0 } else { 13.0 },
+            align: pdfwaraq_engine::TextAlign::Right,
+            ..Default::default()
+        };
+        session.apply(id, pdfwaraq_engine::Edit::AddText { page: 0, text }).unwrap();
+    }
+    session.get(id).unwrap().bytes.clone()
+}
+
+/// The PDF the summary of [`tender`] becomes.
+fn tender_summary() -> std::sync::Arc<Vec<u8>> {
+    use pdfwaraq_engine::doc_summary::{Options, read, summarize};
+    let mut session = pdfwaraq_engine::Session::new();
+    let id = session.open("tender.pdf", None, tender(), None).unwrap();
+    let text = read("منافسة المواقف.pdf", session.get(id).unwrap().export_source(), |_| true).unwrap();
+    session.create_summary(&summarize(&text, Options { keywords: true, pages: true, ..Options::default() })).unwrap()
+}
+
 const SHOTS: &[Shot] = &[
     Shot { name: "home", document: false, setup: nothing, licence: None, update: false, steps: 6 },
     Shot { name: "document", document: true, setup: nothing, licence: None, update: false, steps: 6 },
@@ -64,6 +100,25 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+    },
+    Shot {
+        name: "summary",
+        document: false,
+        setup: |app, ctx| {
+            app.open_bytes(ctx, "tender.pdf", None, tender().as_ref().clone()).unwrap();
+            app.execute(ctx, "file.summary");
+        },
+        licence: None,
+        update: false,
+        steps: 40,
+    },
+    Shot {
+        name: "summary-pdf",
+        document: false,
+        setup: |app, ctx| app.open_bytes(ctx, "tender-summary.pdf", None, tender_summary().as_ref().clone()).unwrap(),
+        licence: None,
+        update: false,
+        steps: 20,
     },
     Shot {
         name: "protect",

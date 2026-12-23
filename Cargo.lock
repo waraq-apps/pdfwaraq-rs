@@ -6531,6 +6531,7 @@ dependencies = [
  "pdfwaraq-testkit",
  "pdfwaraq-xfa",
  "pdfwaraq-xfdf",
+ "regex",
  "rustix 1.1.6",
  "thiserror 2.0.21",
  "unicode-segmentation",

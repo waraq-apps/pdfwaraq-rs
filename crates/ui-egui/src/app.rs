@@ -609,6 +609,7 @@ impl PdfWaraqApp {
             agent_input: None,
             bookmark_clipboard: None,
             word_count_options: Default::default(),
+            document_summary_options: Default::default(),
             printer_marks_draft: Default::default(),
             convert_colours_draft: Default::default(),
             hairlines_draft: Default::default(),

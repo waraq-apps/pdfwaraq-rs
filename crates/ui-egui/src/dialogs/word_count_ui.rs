@@ -209,13 +209,13 @@ impl PdfWaraqApp {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use waraq::host::ManualJobs;
     use egui_kittest::{Harness, kittest::Queryable};
 
     /// An app whose background jobs wait on `jobs` until the test runs them.
-    fn app_on(jobs: Arc<ManualJobs>) -> PdfWaraqApp {
+    pub(in crate::dialogs) fn app_on(jobs: Arc<ManualJobs>) -> PdfWaraqApp {
         let info = waraq::host::AppInfo { id: "pdfwaraq", name: "PDFWaraq", version: env!("CARGO_PKG_VERSION") };
         let host = waraq::host::Host::builder(info).jobs(jobs).build();
         let (intake, _) = waraq::platform::open::FileIntake::new(Wake::none());

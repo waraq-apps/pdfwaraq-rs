@@ -266,7 +266,7 @@ fn assert_only_reads(app: &pdfwaraq_ui_egui::PdfWaraqApp) {
         assert!(pdfwaraq_engine::commands::command(id).is_some(), "{id} is a command");
         assert!(!enabled(app, id), "{id} is off without a licence");
     }
-    for id in ["file.open", "file.close", "file.properties", "print.dialog", "edit.find", "view.zoom.in", "view.next_page", "help.licence", "help.about"] {
+    for id in ["file.open", "file.close", "file.properties", "file.summary", "print.dialog", "edit.find", "view.zoom.in", "view.next_page", "help.licence", "help.about"] {
         assert!(enabled(app, id), "{id} stays on");
     }
 }

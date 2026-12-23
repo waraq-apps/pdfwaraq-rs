@@ -63,6 +63,12 @@ impl Session {
         self.write_new(&doc)
     }
 
+    /// A document summary ([`crate::doc_summary`]) as a new PDF, dated today. A summary with letters
+    /// no font here draws is refused, naming the letter.
+    pub fn create_summary(&self, summary: &crate::doc_summary::Summary) -> Result<Arc<Vec<u8>>, EditError> {
+        self.write_new(&crate::doc_summary::paper::document(summary, self.today())?)
+    }
+
     /// Convert a file Create understands (an image, plain text or an Office document) to PDF
     /// bytes; a PDF is checked (it must open and allow copying pages) and returned as it is.
     /// An Office document runs LibreOffice ([`office_to_pdf`]), which takes seconds: keep it off

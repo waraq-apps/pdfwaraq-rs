@@ -797,6 +797,8 @@ pub struct PdfWaraqApp {
     pub bookmark_clipboard: Option<Vec<pdfwaraq_engine::OutlineNode>>,
     /// Word Count's options, kept between showings.
     pub(crate) word_count_options: word_count_ui::WordCountOptions,
+    /// Summarize document's options, kept between showings.
+    pub(crate) document_summary_options: pdfwaraq_engine::doc_summary::Options,
     pub printer_marks_draft: printer_marks_ui::PrinterMarksDraft,
     pub convert_colours_draft: convert_colours_ui::ConvertColoursDraft,
     pub hairlines_draft: hairlines_ui::HairlinesDraft,

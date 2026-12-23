@@ -125,6 +125,17 @@ fn word_count_refusal_hides_options_when_copying_is_forbidden() {
     assert!(h.query_by_label_contains("security settings don't allow copying").is_some(), "the refusal explains why");
 }
 
+#[test]
+fn a_document_that_forbids_copying_is_not_summarized() {
+    let mut h = harness(egui::vec2(1200.0, 900.0));
+    let ctx = h.ctx.clone();
+    h.state_mut().open_bytes(&ctx, "locked.pdf", None, protected("", "owner", 0b0100)).unwrap();
+    h.state_mut().run_command(&ctx, "file.summary");
+    h.run_steps(4);
+    assert!(h.query_by_label("Key facts").is_none(), "there is nothing to choose");
+    assert!(h.query_by_label_contains("security settings don't allow copying").is_some(), "the refusal explains why");
+}
+
 /// A narrow window: the stacked notice bar keeps both buttons inside the window and apart.
 #[test]
 fn the_stacked_notice_keeps_its_buttons_in_view() {

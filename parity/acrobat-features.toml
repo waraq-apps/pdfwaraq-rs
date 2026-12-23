@@ -9995,11 +9995,11 @@ title = "Summarize a document"
 area = "N"
 tier = "P2"
 milestone = "M13"
-status = "planned"
-commands = []
+status = "shipped"
+commands = ["file.summary"]
 tools = []
-evidence = []
-notes = ""
+evidence = ["crates/engine/src/doc_summary/tests.rs::the_summary_reads_a_pdf_and_becomes_one", "crates/ui-egui/src/dialogs/document_summary.rs::the_document_summary_follows_its_options_and_becomes_a_pdf"]
+notes = "The document's own sentences picked by word frequency on this computer, with deadlines, dates, amounts, durations, contacts, headings, keywords and a line for each page, in Arabic or English after the document. Copied, saved as text or made into a PDF. Nothing is reworded and nothing is sent anywhere. See docs/document-summary.md."
 
 [[feature]]
 id = "misc.ai-ask"
