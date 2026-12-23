@@ -135,18 +135,18 @@ fn queue<K: Clone + Eq + Hash + Send + 'static, R: Send + 'static>(host: &Host, 
 }
 
 /// Runs `draw` with egui's own colours in the interface's theme. The licence screens draw with those colours, which
-/// otherwise follow the system's theme and not the one chosen in the program.
+/// otherwise follow the system's theme and not the one chosen in the program. egui draws a text field without a
+/// border, which leaves a white field on the white card invisible, so the fields get one here.
 #[cfg(not(target_arch = "wasm32"))]
 fn in_theme<R>(ui: &mut egui::Ui, dark: bool, draw: impl FnOnce(&mut egui::Ui) -> R) -> R {
     use egui::{Theme, Visuals};
     let ctx = ui.ctx().clone();
-    if ctx.style_of(ctx.theme()).visuals.dark_mode == dark && ui.visuals().dark_mode == dark {
-        return draw(ui);
-    }
+    let border = egui::Stroke::new(1.0, egui::Color32::from_gray(if dark { 130 } else { 135 }));
     let kept = (ui.style().clone(), ctx.style_of(Theme::Light), ctx.style_of(Theme::Dark));
     let themed = |visuals: &mut Visuals| {
         let text_options = visuals.text_options.clone();
         *visuals = Visuals { text_options, ..if dark { Visuals::dark() } else { Visuals::light() } };
+        visuals.widgets.inactive.bg_stroke = border;
     };
     ctx.all_styles_mut(|style| themed(&mut style.visuals));
     themed(ui.visuals_mut());
