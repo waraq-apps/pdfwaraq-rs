@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 # The framework facade with the crates the UI uses (owed by pdf-hub-w1, which owns this manifest).
-waraq = { workspace = true, features = ["ui", "ui-app","draw", "pages", "print", "review", "docpath", "font-catalog", "text", "text-font-picker", "text-find", "font-manager", "theme-store", "imaging", "window", "settings", "platform", "platform-clipboard", "atomic", "automation", "keymap", "menu", "quit", "web-host"] }
+waraq = { workspace = true, features = ["ui", "ui-app","draw", "pages", "print", "review", "docpath", "font-catalog", "text", "text-font-picker", "text-find", "font-manager", "theme-store", "imaging", "window", "settings", "platform", "platform-clipboard", "atomic", "automation", "keymap", "menu", "quit", "web-host", "svg-draw"] }
 edit-session = { workspace = true }
 waraq-ui = { workspace = true }
 # The menus: native on macOS, an egui bar elsewhere, from one definition (menus.rs).
@@ -113,6 +113,8 @@ skrifa = "0.44"
 proptest = { workspace = true }
 
 [build-dependencies]
+# The shared Waraq icon set: `build.rs` embeds the drawings this app uses.
+waraq-icons = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.7.3", version = "=0.1.0" }
 serde_json = { workspace = true }
 toml = "1"
 

@@ -2,7 +2,7 @@
 //! stepping, history and the page box) for the active document.
 
 use waraq::behavior::kurbo::Size;
-use waraq::behavior::{DockSide, IconId};
+use waraq::behavior::DockSide;
 use waraq::pages::PageDisplay;
 use waraq::theme::TypeRole;
 use waraq::ui::buttons::{IconButton, ToggleButton};
@@ -47,7 +47,7 @@ fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
     if top {
         // Keep the way back in the visible start of the row even at a narrow window width.
         let icon = if rail_on_right { "panel_right" } else { "panel_left" };
-        IconButton::command(IconId::new(icon), "view.rail.in_rail").show(ui);
+        IconButton::command(crate::icons::tool(icon), "view.rail.in_rail").show(ui);
     }
 
     let (field_size, caption_size) = {
@@ -100,10 +100,10 @@ fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
         ui.vertical_centered(|ui| Text::new(position).role(TypeRole::Caption).tooltip(of).show(ui));
     }
 
-    IconButton::command(IconId::new("chevron_left"), "view.previous_view").show(ui);
-    IconButton::command(IconId::new("chevron_right"), "view.next_view").show(ui);
-    IconButton::command(IconId::new("chevron_up"), "view.previous_page").show(ui);
-    IconButton::command(IconId::new("chevron_down"), "view.next_page").show(ui);
+    IconButton::command(crate::icons::tool("chevron_left"), "view.previous_view").show(ui);
+    IconButton::command(crate::icons::tool("chevron_right"), "view.next_view").show(ui);
+    IconButton::command(crate::icons::tool("chevron_up"), "view.previous_page").show(ui);
+    IconButton::command(crate::icons::tool("chevron_down"), "view.next_page").show(ui);
 
     // The percent suffix and three digits need the rail's full width, not an icon button's width.
     // In a row the field takes a fixed width, not what is left.
@@ -115,15 +115,15 @@ fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
         view.apply_canvas_view(edited);
     }
 
-    IconButton::command(IconId::new("zoom_in"), "view.zoom.in").show(ui);
-    IconButton::command(IconId::new("zoom_out"), "view.zoom.out").show(ui);
-    ToggleButton::command("view.full_screen").icon(IconId::new("monitor")).icon_only().show(ui);
-    IconButton::command(IconId::new("maximize_2"), "view.fit_toggle").label(crate::commands::control_label("view.fit_toggle")).show(ui);
-    IconButton::command(IconId::new("rotate_cw"), "view.rotate.cw").show(ui);
+    IconButton::command(crate::icons::tool("zoom_in"), "view.zoom.in").show(ui);
+    IconButton::command(crate::icons::tool("zoom_out"), "view.zoom.out").show(ui);
+    ToggleButton::command("view.full_screen").icon(crate::icons::tool("monitor")).icon_only().show(ui);
+    IconButton::command(crate::icons::tool("maximize_2"), "view.fit_toggle").label(crate::commands::control_label("view.fit_toggle")).show(ui);
+    IconButton::command(crate::icons::tool("rotate_cw"), "view.rotate.cw").show(ui);
 
     // The rows' marks come from the commands' checked state (the catalog), not from here.
     let display_icon = if view.view.display == PageDisplay::Single { "file-text" } else { "columns-2" };
-    let display = IconButton::new(IconId::new(display_icon)).label("Page display").popup(PopupKind::Menu).show(ui);
+    let display = IconButton::new(crate::icons::tool(display_icon)).label("Page display").popup(PopupKind::Menu).show(ui);
     Menu::new("Page display").opened_by(&display.response, Trigger::Press).show(ui, |ui, _| {
         for command in [
             "view.layout.single",
@@ -150,7 +150,7 @@ fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
         let (row, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), row_height), egui::Sense::hover());
         let left = egui::Rect::from_min_max(row.min, egui::pos2(row.center().x, row.bottom()));
         let right = egui::Rect::from_min_max(egui::pos2(row.center().x, row.top()), row.max);
-        IconButton::command(IconId::new(icon), side_command).show_at(ui, left);
-        IconButton::command(IconId::new("rows-3"), "view.rail.top").show_at(ui, right);
+        IconButton::command(crate::icons::tool(icon), side_command).show_at(ui, left);
+        IconButton::command(crate::icons::tool("rows-3"), "view.rail.top").show_at(ui, right);
     }
 }

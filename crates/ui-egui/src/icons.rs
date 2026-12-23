@@ -2,7 +2,10 @@
 //! built-in catalogue has no icon for. Names the catalogue serves are drawn by the catalogue, so none of them is
 //! listed here (`register_app_icons` refuses a clashing name and only logs it).
 
-use waraq::ui::primitives::{AppIcons, register_app_icons};
+use waraq::behavior::IconId;
+use waraq::ui::primitives::{AppIcons, IconSpec, register_app_icons};
+
+mod shared;
 
 // PLAN: the writer round's file deletion removed every assets/icons/*.svg; the 83 files listed in `ICONS` and
 // circle-check, triangle-alert and circle-x (the source of crates/sign/src/status_layers.rs's path data, entries kept
@@ -117,6 +120,17 @@ pub(crate) fn register() {
     register_app_icons(&PDFWARAQ);
 }
 
+/// The icon a tool or button named `name` shows: the shared Waraq drawing when the set has it, else the app's
+/// own one-ink icon.
+pub(crate) fn tool(name: &'static str) -> IconSpec<'static> {
+    shared::find(name).map_or_else(|| IconSpec::svg(IconId::new(name)), |glyph| IconSpec::glyph(glyph))
+}
+
+/// [`tool`] for the item that runs `command`: some items share an icon name but not a drawing.
+pub(crate) fn tool_item(command: &str, name: &'static str) -> IconSpec<'static> {
+    shared::find(&format!("command:{command}")).map_or_else(|| tool(name), |glyph| IconSpec::glyph(glyph))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,8 +166,8 @@ mod tests {
         catalog.defs().iter().filter_map(|def| Some((format!("command {}", def.command.id), def.icon.clone()?))).collect()
     }
 
-    /// Every `IconId::new("…")` literal in the UI source outside inline test modules, with its file. A name that
-    /// reaches `IconId::new` in a variable isn't seen.
+    /// Every `IconId::new("…")` and `icons::tool("…")` literal in the UI source outside inline test modules, with
+    /// its file. A name that reaches them in a variable isn't seen.
     fn literal_icons() -> Vec<(String, Cow<'static, str>)> {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut stack = vec![root.clone()];
@@ -167,7 +181,7 @@ mod tests {
                     let source = std::fs::read_to_string(&path).expect("UI source file").replace("\r\n", "\n");
                     let code = source.split("#[cfg(test)]\nmod ").next().unwrap_or_default();
                     let file = path.strip_prefix(&root).unwrap_or(&path).display().to_string();
-                    for call in code.split("IconId::new(").skip(1) {
+                    for call in code.split("IconId::new(").skip(1).chain(code.split("icons::tool(").skip(1)) {
                         if let Some((name, _)) = call.trim_start().strip_prefix('"').and_then(|rest| rest.split_once('"')) {
                             names.push((file.clone(), Cow::Owned(name.to_owned())));
                         }

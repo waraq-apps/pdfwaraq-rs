@@ -8,7 +8,6 @@ use waraq::behavior::{IconId, Selection};
 use waraq::i18n::matcher::Matcher;
 use waraq::keymap::CommandRef;
 use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::focus::FocusRequest;
 use waraq::ui::sections::{HeaderCommand, Panel};
 use waraq::ui::style::DataColor;
@@ -57,7 +56,7 @@ fn works(g: &ToolGroup) -> bool {
 /// none, its availability. A tool none of whose items works yet is dimmed and says so.
 fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
     let mut tile = Tile::new(tl!(g.label).to_owned())
-        .icon(IconSpec::svg(IconId::new(g.icon)))
+        .icon(crate::icons::tool(g.icon))
         .hue(DataColor::new(Color32::from_rgb(g.hue[0], g.hue[1], g.hue[2])));
     // What found the tool, or else whether it works today.
     let note = if items.is_empty() {

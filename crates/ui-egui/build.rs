@@ -30,10 +30,51 @@ fn main() {
     if let Err(e) = std::fs::write(&out, generate(&json, &people)) {
         println!("cargo::warning=writing {}: {e}", out.display());
     }
+    let icons = out.with_file_name("shared_icons.rs");
+    match shared_icons().and_then(|text| std::fs::write(&icons, text).map_err(|e| e.to_string())) {
+        Ok(()) => {}
+        Err(e) => println!("cargo::error=the shared icons: {e}"),
+    }
     let out = out.with_file_name("waraq_i18n.rs");
     if let Err(e) = std::fs::write(&out, waraq_i18n()) {
         println!("cargo::error=writing {}: {e}", out.display());
     }
+}
+
+/// The tables `src/icons/shared.rs` includes: the drawings of the icons `src/icons/shared.tsv` names, and
+/// which one each name takes. Only these are embedded; the whole set is several megabytes.
+fn shared_icons() -> Result<String, String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/icons/shared.tsv");
+    println!("cargo::rerun-if-changed={}", path.display());
+    let rows = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut ids: Vec<&str> = Vec::new();
+    let mut map = String::new();
+    for row in rows.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let (own, id) = row.split_once('\t').ok_or_else(|| format!("no tab in `{row}`"))?;
+        let at = ids.iter().position(|i| *i == id).unwrap_or_else(|| {
+            ids.push(id);
+            ids.len() - 1
+        });
+        let _ = writeln!(map, "    ({own:?}, {at}),");
+    }
+    let (mut icons, mut glyphs) = (String::new(), String::new());
+    for id in ids {
+        let info = waraq_icons::info(id).ok_or_else(|| format!("`{id}` is not in the set"))?;
+        let _ = writeln!(glyphs, "    Shared {{ id: {id:?} }},");
+        let _ = writeln!(icons, "    Icon {{ id: {id:?}, directional: {}, drawings: &[", info.directional);
+        for side in [16, 20, 24, 32].into_iter().filter(|s| waraq_icons::native_size(id, *s) == Some(*s)) {
+            for (theme, dark) in [(waraq_icons::Theme::Light, false), (waraq_icons::Theme::Dark, true)] {
+                for mirrored in [false, true].into_iter().filter(|m| !m || info.directional) {
+                    let svg = waraq_icons::svg(id, side, theme, mirrored).ok_or_else(|| format!("`{id}` has no drawing at {side}"))?;
+                    let _ = writeln!(icons, "        Drawing {{ side: {side}, dark: {dark}, mirrored: {mirrored}, svg: {svg:?} }},");
+                }
+            }
+        }
+        icons.push_str("    ] },\n");
+    }
+    Ok(format!(
+        "static ICONS: &[Icon] = &[\n{icons}];\n\nstatic GLYPHS: &[Shared] = &[\n{glyphs}];\n\nstatic MAP: &[(&str, usize)] = &[\n{map}];\n"
+    ))
 }
 
 /// The catalog this app reads in each locale: `locales/<locale>/pdfwaraq.tsv`.

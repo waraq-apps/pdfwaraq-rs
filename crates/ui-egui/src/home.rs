@@ -54,7 +54,7 @@ fn recommended_grid(ui: &mut egui::Ui, groups: &[&'static ToolGroup], asked: &Re
                     g.sections.first().map(|s| s.items.iter().take(3).map(|i| tl!(i.label)).collect::<Vec<_>>().join(" · ")).unwrap_or_default();
                 tool_tile(g, false).accessible_name(tl!(g.label).to_string()).detail(description).summary_action(tl!("Use now").to_string())
             } else {
-                Tile::new(tl!("Open file").to_string()).icon(IconId::new("folder_open")).summary_action("")
+                Tile::new(tl!("Open file").to_string()).icon(crate::icons::tool("folder_open")).summary_action("")
             }
         });
     for event in out.response.events {
@@ -94,7 +94,7 @@ impl ItemSource<usize> for Tools {
 /// The tile of tool group `g`; `unpinnable` adds the hover action that takes it off Home.
 fn tool_tile(g: &'static ToolGroup, unpinnable: bool) -> Tile<'static> {
     let hue = DataColor::new(egui::Color32::from_rgb(g.hue[0], g.hue[1], g.hue[2]));
-    let tile = Tile::new(tl!(g.label).to_string()).icon(IconId::new(g.icon)).hue(hue);
+    let tile = Tile::new(tl!(g.label).to_string()).icon(crate::icons::tool(g.icon)).hue(hue);
     if unpinnable { tile.action(IconId::new("close"), CommandRef::new("home.unpin_tool")) } else { tile }
 }
 
@@ -221,7 +221,7 @@ pub fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
                     .controls(|ui, _| {
                         Button::command("file.pin_folder")
                             .label(tl!("Pin a folder…"))
-                            .icon(IconId::new("folder-plus"))
+                            .icon(crate::icons::tool("folder-plus"))
                             .variant(Variant::GHOST)
                             .show(ui);
                     })

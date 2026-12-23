@@ -8,7 +8,7 @@
 //! The page actions queue on the view (`pending_edit`, `pending_action`) exactly as the grid's
 //! toolbar did, so they run, refuse and undo the same way.
 
-use waraq::behavior::{IconId, Selection};
+use waraq::behavior::Selection;
 use waraq::pages::ui::PageRangeField;
 use waraq::ui::buttons::IconButton;
 use waraq::ui::contract::overlay::Anchor;
@@ -16,7 +16,6 @@ use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Entry, Props as _, 
 use waraq::ui::layout_components::Row;
 use waraq::ui::list::{List, ListRow, RowInk};
 use waraq::ui::menu::Menu;
-use waraq::ui::primitives::IconSpec;
 use pdfwaraq_engine::Edit;
 
 use super::tools::{Rows, caption_row};
@@ -108,10 +107,10 @@ pub(crate) fn panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let can_delete = editable && targets.len() < n;
     Row::new().show(ui, |ui, _| {
         let buttons = [
-            (IconId::new("rotate_ccw"), "Rotate counterclockwise", editable),
-            (IconId::new("rotate_cw"), "Rotate clockwise", editable),
-            (IconId::new("trash-2"), "Delete pages (Delete)", can_delete),
-            (IconId::new("file-output"), "Extract pages to a new document", editable),
+            (crate::icons::tool("rotate_ccw"), "Rotate counterclockwise", editable),
+            (crate::icons::tool("rotate_cw"), "Rotate clockwise", editable),
+            (crate::icons::tool("trash-2"), "Delete pages (Delete)", can_delete),
+            (crate::icons::tool("file-output"), "Extract pages to a new document", editable),
         ];
         for (at, (icon, label, enabled)) in buttons.into_iter().enumerate() {
             if !IconButton::new(icon).label(tl!(label).to_owned()).enabled(enabled).show(ui).clicked() {
@@ -151,7 +150,7 @@ pub(crate) fn panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
         .selection(Bind::given(Selection::default()))
         .show_items(ui, &Rows(lines.len()), &mut |at, _| match lines.get(*at) {
             Some(Line::Row { icon, label, enabled, later, space, .. }) => {
-                let mut row = ListRow::new(tl!(label).to_owned()).icon(IconSpec::svg(IconId::new(icon))).enabled(*enabled).space_above(*space);
+                let mut row = ListRow::new(tl!(label).to_owned()).icon(crate::icons::tool(icon)).enabled(*enabled).space_above(*space);
                 if *label == "Insert" {
                     row = row.row_menu();
                 }

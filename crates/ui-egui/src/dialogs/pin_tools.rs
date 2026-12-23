@@ -2,14 +2,13 @@
 
 use std::cell::Cell;
 
-use waraq::behavior::{DisplayOrder, IconId, ItemSource};
+use waraq::behavior::{DisplayOrder, ItemSource};
 use waraq::ui::buttons::ToggleButton;
 use waraq::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
 use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
 use waraq::ui::display::Text;
 use waraq::ui::layout_components::Stack;
 use waraq::ui::list::{HueTarget, List, ListRow};
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::env::Label;
 use waraq::ui::sections::{DialogRole, FooterButton};
 use waraq::ui::style::DataColor;
@@ -115,7 +114,7 @@ impl StackDialog for PinTools {
                         let at = *key;
                         let pressed = &pressed;
                         ListRow::new(row.label.clone())
-                            .icon(IconSpec::svg(IconId::new(row.icon)))
+                            .icon(crate::icons::tool(row.icon))
                             .hue(DataColor::new(Color32::from_rgb(r, g, b)), HueTarget::Icon)
                             .detail(row.detail.clone())
                             .trailing_field(ToggleButton::new(button, Bind::given(on)), move |out| {

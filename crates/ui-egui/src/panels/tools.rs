@@ -85,7 +85,7 @@ pub fn left_panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
 
 /// One tool-group row: its icon, label, badge and the pin part.
 fn tool_row(g: &'static ToolGroup, pinned: bool) -> ListRow<'static> {
-    let mut row = ListRow::new(tl!(g.label).to_owned()).space_above(true).icon(IconSpec::svg(IconId::new(g.icon)));
+    let mut row = ListRow::new(tl!(g.label).to_owned()).space_above(true).icon(crate::icons::tool(g.icon));
     row = row.hue(data_hue(g), HueTarget::Icon);
     if let Some(b) = g.badge {
         let badge = Badge::new(tl!(b).to_owned()).variant(Variant::look(Emphasis::Soft, Tone::Info));
@@ -171,7 +171,7 @@ enum Line {
 /// One item row: its icon, label and the availability chip, if it has one.
 fn item_row(g: &'static ToolGroup, item: &'static ToolItem) -> ListRow<'static> {
     let ready = item.availability == Availability::Ready;
-    let mut row = ListRow::new(tl!(item.label).to_owned()).space_above(true).icon(IconSpec::svg(IconId::new(item.icon)));
+    let mut row = ListRow::new(tl!(item.label).to_owned()).space_above(true).icon(crate::icons::tool_item(item.command, item.icon));
     if let Some(chip) = availability_chip(item.availability) {
         row = row.trailing_field(Badge::new(chip).variant(Variant::look(Emphasis::Soft, Tone::Neutral)), |_| {});
     }

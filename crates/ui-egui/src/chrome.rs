@@ -1,6 +1,6 @@
 //! Window composition: the shell's title bar, mode bar, view rail, dock and page area.
 
-use waraq::behavior::{Cursor, CursorIcon, CursorPriority, IconId};
+use waraq::behavior::{Cursor, CursorIcon, CursorPriority};
 use waraq::keymap::CommandRef;
 use waraq::menu::ThemeChoice;
 use waraq::theme::{ModeChoice, Variant};
@@ -126,18 +126,18 @@ fn title_bar(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
     let embedded = app.embedded;
     let out = TitleBar::new()
         .trailing(|ui, _| {
-            IconButton::command(IconId::new("circle-help"), "help.shortcuts").show(ui);
-            let theme_button = IconButton::command(IconId::new(theme_icon), ThemeChoice::NextMode.command()).label(theme_label.clone()).show(ui);
+            IconButton::command(crate::icons::tool("circle-help"), "help.shortcuts").show(ui);
+            let theme_button = IconButton::command(crate::icons::tool(theme_icon), ThemeChoice::NextMode.command()).label(theme_label.clone()).show(ui);
             let opener = theme_button.response().clone();
             Menu::context(tl!("Appearance"), &opener).show(ui, |ui, _| {
                 let appearance = CommandRef::with_params("app.preferences", serde_json::json!({ "tab": "appearance" }));
                 MenuItem::command(appearance).label(tl!("Appearance settings…")).show(ui);
             });
-            IconButton::command(IconId::new("settings"), "app.preferences").show(ui);
+            IconButton::command(crate::icons::tool("settings"), "app.preferences").show(ui);
         })
         .show(ui, |ui, _| {
             let home = app.active.is_none() && !app.combine_showing();
-            if IconButton::new(IconId::new(HOME_ICON)).label(tl!("Home")).selected(home).show(ui).clicked() {
+            if IconButton::new(crate::icons::tool(HOME_ICON)).label(tl!("Home")).selected(home).show(ui).clicked() {
                 app.active = None;
                 app.combine_tab.focused = false;
             }

@@ -1807,6 +1807,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "waraq-icons"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.7.3#89105291036c24303739446c412df9d6b691d0f2"
+
+[[package]]
 name = "waraq-image-codecs"
 version = "0.1.0"
 dependencies = [
@@ -6836,6 +6841,7 @@ dependencies = [
  "chrono",
  "waraq",
  "waraq-i18n",
+ "waraq-icons",
  "waraq-image-codecs",
  "waraq-keymap",
  "waraq-menu",

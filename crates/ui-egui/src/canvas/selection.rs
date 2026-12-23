@@ -1,7 +1,7 @@
 use super::{Arc, DocInfo, DocView, Edit, PageGeometry, PageSession, PageText, Pos2, Range, Rect, comments};
 use crate::QuickTool;
 use waraq::behavior::kurbo::{self, Point};
-use waraq::behavior::{IconId, Selection};
+use waraq::behavior::Selection;
 use waraq::pages::ui::{PageBody, PageTextSource, PageTexts, TextSelection, TextSpan as FwSpan};
 use waraq::ui::buttons::IconButton;
 use waraq::ui::canvas_controls::TaskBar;
@@ -590,11 +590,11 @@ pub(super) fn selection_bar(
         ] {
             let one_page_only = matches!(action, SelectionAction::Note | SelectionAction::Replace);
             let enabled = can_comment && !(across_pages && one_page_only);
-            if IconButton::new(IconId::new(icon)).label(label).enabled(enabled).show(ui).clicked() {
+            if IconButton::new(crate::icons::tool(icon)).label(label).enabled(enabled).show(ui).clicked() {
                 chosen = Some(action);
             }
         }
-        if IconButton::new(IconId::new("copy")).label(tl!("Copy")).enabled(can_copy).show(ui).clicked() {
+        if IconButton::new(crate::icons::tool("copy")).label(tl!("Copy")).enabled(can_copy).show(ui).clicked() {
             chosen = Some(SelectionAction::Copy);
         }
     });
