@@ -473,7 +473,7 @@ pub(crate) fn header(
         ui.add_space(room - action_width);
     }
     let state = &mut view.session.comments.panel;
-    let search = IconButton::new(IconSpec::svg(IconId::new("search")))
+    let search = IconButton::new(crate::icons::tool("search"))
         .label(tl!("Search comments").to_string())
         .size(ControlSize::Sm)
         .selected(state.search_open)
@@ -484,7 +484,7 @@ pub(crate) fn header(
             state.search.clear();
         }
     }
-    let filter = IconButton::new(IconSpec::svg(IconId::new("funnel")))
+    let filter = IconButton::new(crate::icons::tool("funnel"))
         .size(ControlSize::Sm)
         .label(tl!("Filter comments").to_string())
         .selected(state.filter.is_active())

@@ -1,4 +1,4 @@
-use waraq::behavior::{IconId, Selection};
+use waraq::behavior::Selection;
 use waraq::ui::buttons::IconButton;
 use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, Gap, Outcome as _, Pad, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
@@ -50,12 +50,12 @@ pub(super) fn edit_panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui, g: &'static T
             Row::new().show(ui, |ui, _| {
                 for i in EDIT_PAGE_BUTTONS.iter().filter_map(|c| item(c)) {
                     // Enabled as the command itself is: a document that forbids page assembly refuses these.
-                    IconButton::command(IconSpec::svg(IconId::new(i.icon)), i.command).show(ui);
+                    IconButton::command(crate::icons::tool_item(i.command, i.icon), i.command).show(ui);
                 }
             });
             // Organize pages is a workspace of its own: its panel replaces this one, with the grid.
             if let Some(i) = item("page.organize")
-                && clicked(&tool_row(ui, i.icon, tl!(i.label), i.availability, false))
+                && clicked(&tool_row(ui, crate::icons::tool_item(i.command, i.icon), tl!(i.label), i.availability, false))
             {
                 // With no document there is no grid to open: the command asks for a file first.
                 if app.active.is_some() {
@@ -76,7 +76,7 @@ pub(super) fn edit_panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui, g: &'static T
                 .collect();
             let shown = if app.edit_more { content.len() } else { EDIT_CONTENT_SHOWN.min(content.len()) };
             for i in content.iter().take(shown) {
-                let resp = tool_row(ui, i.icon, tl!(i.label), i.availability, !i.actions.is_empty());
+                let resp = tool_row(ui, crate::icons::tool_item(i.command, i.icon), tl!(i.label), i.availability, !i.actions.is_empty());
                 // Header and footer, Watermark and Background open their Add / Update / Remove menu.
                 if i.actions.is_empty() {
                     if clicked(&resp) {
@@ -96,7 +96,7 @@ pub(super) fn edit_panel(app: &mut PdfWaraqApp, ui: &mut egui::Ui, g: &'static T
 
         Section::fixed(tl!("Other options").to_string()).strength(HeaderStrength::Overline).show(ui, |ui, _| {
             for other in EDIT_OTHER_TOOLS.iter().filter_map(|id| catalog::group(id)) {
-                if clicked(&tool_row(ui, other.icon, tl!(other.label), other.availability, false)) {
+                if clicked(&tool_row(ui, crate::icons::tool(other.icon), tl!(other.label), other.availability, false)) {
                     tool = Some(other.id);
                 }
             }
@@ -128,10 +128,10 @@ pub(super) fn actions_menu(app: &PdfWaraqApp, ui: &mut egui::Ui, opener: &egui::
     item.actions.get(picked).and_then(|id| pdfwaraq_engine::commands::command(id)).map(|spec| spec.id)
 }
 
-/// One row of the Edit panel: a monochrome icon and the label, as Acrobat draws them. A planned
+/// One row of the Edit panel: the tool's icon and its label. A planned
 /// item is dimmed and says it is coming when hovered; `menu` adds the row's More button.
-fn tool_row(ui: &mut egui::Ui, icon: &'static str, label: &str, availability: Availability, menu: bool) -> egui::Response {
-    let mut row = ListRow::new(label.to_string()).icon(IconSpec::svg(IconId::new(icon)));
+fn tool_row(ui: &mut egui::Ui, icon: IconSpec<'static>, label: &str, availability: Availability, menu: bool) -> egui::Response {
+    let mut row = ListRow::new(label.to_string()).icon(icon);
     row = match availability {
         Availability::Ready => row,
         Availability::Planned(_) => row.ink(RowInk::Dimmed).tooltip(tl!("Coming soon").to_string()),

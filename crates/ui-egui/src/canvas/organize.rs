@@ -164,7 +164,7 @@ pub(super) fn organize_grid(view: &mut DocView, doc: &pdfwaraq_engine::Document,
     Bar::new(tl!("Organize pages"), BarKind::Tool)
         .trailing(|ui, _| {
             let smaller = ORGANIZE_ZOOM.step(*zoom, ZoomStep::Out);
-            if IconButton::new(IconId::new("zoom_out")).label(tl!("Smaller Thumbnails")).enabled(smaller < *zoom).show(ui).clicked() {
+            if IconButton::new(crate::icons::tool("zoom_out")).label(tl!("Smaller Thumbnails")).enabled(smaller < *zoom).show(ui).clicked() {
                 *zoom = smaller;
             }
             if Button::new(format!("{:.0}%", *zoom * 100.0))
@@ -178,7 +178,7 @@ pub(super) fn organize_grid(view: &mut DocView, doc: &pdfwaraq_engine::Document,
                 *zoom = ORGANIZE_ZOOM.default_value();
             }
             let larger = ORGANIZE_ZOOM.step(*zoom, ZoomStep::In);
-            if IconButton::new(IconId::new("zoom_in")).label(tl!("Larger Thumbnails")).enabled(larger > *zoom).show(ui).clicked() {
+            if IconButton::new(crate::icons::tool("zoom_in")).label(tl!("Larger Thumbnails")).enabled(larger > *zoom).show(ui).clicked() {
                 *zoom = larger;
             }
             // What the grid shows is what is saved.

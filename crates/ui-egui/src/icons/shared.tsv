@@ -3,6 +3,8 @@
 command:edit.edit_text	edit
 command:page.delete	delete_slide
 command:edit.watermark	watermark
+command:form.add.combo	cc_drop_down
+command:form.add.date	cc_date
 accessibility	accessibility
 book-open	read_mode
 bookmark	bookmark
@@ -32,12 +34,13 @@ file-symlink	export_html
 file-text	file
 files	combine
 filter	filter
-flip-horizontal-2	flip_h
-flip-vertical-2	flip_v
+flip-horizontal-2	flip_v
+flip-vertical-2	flip_h
 folder	folder
 folder-plus	new_folder
 folder_open	open
 freehand-highlighter	highlighter_pen
+funnel	filter
 git-compare	compare
 grid	grid
 hash	page_number
@@ -72,6 +75,7 @@ pencil	pencil
 pin	pin
 presentation	slide
 printer	print
+redo	redo
 rename	rename
 replace	replace
 rotate_ccw	rotate_left
@@ -95,6 +99,7 @@ text_strikethrough	strike
 text_underline	underline
 trash-2	delete
 type	textbox
+undo	undo
 user-round	user
 zoom_in	zoom_in
 zoom_out	zoom_out

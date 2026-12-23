@@ -99,3 +99,11 @@ jobs:
       - name: The document summary in the engine
         if: ${{ !cancelled() }}
         run: cargo nextest run -p pdfwaraq-engine --lib --no-fail-fast -E 'test(/^doc_summary::/)'
+      - name: The timing program works on a real file
+        if: ${{ !cancelled() }}
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: cargo run -p pdfwaraq-ui-egui --example speed -- bench/pdfs/en_normal.pdf

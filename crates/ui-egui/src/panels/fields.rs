@@ -97,15 +97,15 @@ fn heading(info: &DocInfo, page: Option<usize>) -> String {
 }
 
 /// The icon a field kind shows.
-fn kind_icon(kind: &FieldKind) -> IconId {
+fn kind_icon(kind: &FieldKind) -> IconSpec<'static> {
     match kind {
-        FieldKind::Text => IconId::new("text-cursor-input"),
-        FieldKind::CheckBox => IconId::new("check-circle-2"),
-        FieldKind::Radio => IconId::new("circle"),
-        FieldKind::PushButton | FieldKind::Unknown => IconId::new("square"),
-        FieldKind::Combo => IconId::new("chevron_down"),
-        FieldKind::List => IconId::new("list"),
-        FieldKind::Signature => IconId::new("signature"),
+        FieldKind::Text => crate::icons::tool("text-cursor-input"),
+        FieldKind::CheckBox => crate::icons::tool("check-circle-2"),
+        FieldKind::Radio => crate::icons::tool("circle"),
+        FieldKind::PushButton | FieldKind::Unknown => crate::icons::tool("square"),
+        FieldKind::Combo => crate::icons::tool_item("form.add.combo", "chevron_down"),
+        FieldKind::List => crate::icons::tool("list"),
+        FieldKind::Signature => crate::icons::tool("signature"),
     }
 }
 
@@ -178,7 +178,7 @@ pub(crate) fn show(app: &mut PdfWaraqApp, ui: &mut egui::Ui) -> PanelResult {
                 let page = if let FieldRow::Page(p) = &row.key { *p } else { None };
                 return ListRow::new(heading(info, page)).section_heading();
             };
-            let mut list_row = ListRow::new(field.name.clone()).icon(IconSpec::svg(kind_icon(&field.kind))).tooltip(field_tip(field));
+            let mut list_row = ListRow::new(field.name.clone()).icon(kind_icon(&field.kind)).tooltip(field_tip(field));
             if let Some(value) = &field.value {
                 list_row = list_row.optional(fit_width(&value_preview(value), room(preparing && field.page.is_some()), &width));
             }

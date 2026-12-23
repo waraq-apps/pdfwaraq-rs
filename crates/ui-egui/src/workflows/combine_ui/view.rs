@@ -112,15 +112,15 @@ pub(crate) fn page(app: &mut PdfWaraqApp, ui: &mut egui::Ui) {
             if IconButton::new(IconId::new("chevron_down")).label(tl!("Move down")).enabled(can_down).show(ui).clicked() {
                 action = Some(RowAction::MoveDown);
             }
-            if IconButton::new(IconId::new("trash-2")).label(remove).enabled(count > 0 || pages_picked > 0).show(ui).clicked() {
+            if IconButton::new(crate::icons::tool("trash-2")).label(remove).enabled(count > 0 || pages_picked > 0).show(ui).clicked() {
                 action = Some(RowAction::Remove);
             }
             let locked = app.combine_draft.iter().zip(&selected).any(|(f, s)| *s && f.lock.is_some());
-            if Button::new(tl!("Unlock…")).icon(IconId::new("lock_open")).enabled(locked).show(ui).clicked() {
+            if Button::new(tl!("Unlock…")).icon(crate::icons::tool("lock_open")).enabled(locked).show(ui).clicked() {
                 action = Some(RowAction::Unlock(None));
             }
-            IconButton::command(IconId::new("undo"), "edit.undo").enabled(app.combine_can_undo(true)).show(ui);
-            IconButton::command(IconId::new("redo"), "edit.redo").enabled(app.combine_can_undo(false)).show(ui);
+            IconButton::command(crate::icons::tool("undo"), "edit.undo").enabled(app.combine_can_undo(true)).show(ui);
+            IconButton::command(crate::icons::tool("redo"), "edit.redo").enabled(app.combine_can_undo(false)).show(ui);
             let views = [
                 Entry::new(CombineView::Grid, tl!("Grid view")).icon(IconId::new("layout_grid")),
                 Entry::new(CombineView::List, tl!("List view")).icon(IconId::new("list")),
