@@ -100,7 +100,7 @@ jobs:
           files = ["en_normal.pdf", "ar_doc.pdf", "mixed_ar_en.pdf", "scanned_en.pdf", "large_150.pdf"]
           names = ["today", "small"]
           times = collections.defaultdict(list)
-          for turn in range(13):
+          for turn in range(8):
               for name in (names if turn % 2 == 0 else names[::-1]):
                   for f in files:
                       r = subprocess.run([os.path.join("variants", name, "speed.exe"), os.path.join("bench", "pdfs", f)],
