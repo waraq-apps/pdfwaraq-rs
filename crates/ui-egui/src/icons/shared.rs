@@ -112,7 +112,8 @@ impl Glyph for Shared {
 mod tests {
     use super::*;
 
-    /// Every icon draws in both themes, and one that points is mirrored for Arabic, once.
+    /// Every icon draws in both themes, and only one that points is mirrored for Arabic. Some of those read the
+    /// same both ways, so the pointing ones are not all different.
     #[test]
     fn shared_icons_draw_light_dark_and_mirrored() {
         assert!(!ICONS.is_empty());
@@ -122,7 +123,10 @@ mod tests {
             assert!(light.pixels.iter().any(|p| p.a() > 0), "{} is empty", icon.id);
             assert_ne!(light.pixels, dark.pixels, "{} is the same in both themes", icon.id);
             let arabic = raster(icon.id, 20, 20, false, true).expect("right to left");
-            assert_eq!(arabic.pixels != light.pixels, icon.directional, "{}", icon.id);
+            assert!(icon.directional || arabic.pixels == light.pixels, "{} is mirrored", icon.id);
+        }
+        for id in ["export", "combine", "slide"] {
+            assert_ne!(raster(id, 20, 20, false, false), raster(id, 20, 20, false, true), "{id} is not mirrored");
         }
     }
 

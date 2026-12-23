@@ -57,6 +57,8 @@ pub(crate) struct SummaryDialog {
     /// Pages the running job has read.
     done: Arc<AtomicUsize>,
     shown: Option<Result<Summary, String>>,
+    /// `shown` is the summary of the last options, on screen until the new one arrives.
+    stale: bool,
     /// The licence has ended: the summary can be read and copied, not written to a file.
     locked: bool,
     /// The button pressed since the last pass.
@@ -75,19 +77,22 @@ impl SummaryDialog {
             wake,
             done: Arc::new(AtomicUsize::new(0)),
             shown: None,
+            stale: false,
             locked: false,
             pressed: None,
         }
     }
 
+    /// The summary of the chosen options, once it is made.
     fn summary(&self) -> Option<&Summary> {
-        self.shown.as_ref().and_then(|shown| shown.as_ref().ok())
+        if self.stale { None } else { self.shown.as_ref().and_then(|shown| shown.as_ref().ok()) }
     }
 
     /// Shows `message` in place of a summary and cancels any running job.
     fn refuse(&mut self, message: String) {
         self.queue.reprioritize(|_, _| None);
         self.key = None;
+        self.stale = false;
         self.shown = Some(Err(message));
     }
 
@@ -97,8 +102,13 @@ impl SummaryDialog {
         let options = self.options;
         if self.key != Some((snapshot, options)) {
             self.queue.reprioritize(|_, _| None);
+            // With other options the summary stays until the new one is there: without it the dialog would shrink
+            // and move, and the next click would miss its option.
+            self.stale = self.key.is_some_and(|(of, _)| of == snapshot) && matches!(self.shown, Some(Ok(_)));
+            if !self.stale {
+                self.shown = None;
+            }
             self.key = Some((snapshot, options));
-            self.shown = None;
             self.serial += 1;
             let read = self.text.as_ref().filter(|(of, _)| *of == snapshot).map(|(_, text)| text.clone());
             let source = if read.is_none() { Some(source()) } else { None };
@@ -123,6 +133,7 @@ impl SummaryDialog {
             if finished.key != self.serial {
                 continue;
             }
+            self.stale = false;
             self.shown = Some(finished.result.map(|(text, summary)| {
                 self.text = Some((snapshot, text));
                 summary
