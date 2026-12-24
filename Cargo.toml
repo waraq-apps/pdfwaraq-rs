@@ -13,57 +13,57 @@ repository = "https://github.com/waraq-apps/pdfwaraq-rs"
 
 [workspace.dependencies]
 # The framework facade: every framework crate is reached through it (contract head); its features pick the crates.
-waraq = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus", default-features = false }
-waraq-markdown = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus", default-features = false }
+waraq-markdown = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
 # Small, revision-bound UI drafts; the existing engine remains the owner of PDF edits/history.
 edit-session = { path = "vendor/edit-session", version = "=0.1.0-alpha.2" }
 # Shared frontend components; engines remain independent of egui.
-waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # Quit the macOS way (#1136): ⌘Q asks about unsaved changes, and closing quits through `terminate:`.
-waraq-quit = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-quit = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # One menu definition for the native macOS menu bar and the in-window bar elsewhere.
-waraq-menu = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus", default-features = false }
+waraq-menu = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus", default-features = false }
 # Interface translations: lookup, fallback, CLDR plurals and language names over the waraq-i18n
 # catalogs that `crates/ui-egui/build.rs` embeds from `WARAQ_I18N_DIR` (waraq-apps/waraq-i18n, at
 # the commit in `waraq-i18n.rev`). Already in the tree through waraq-ui.
-waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # Shared system spooler; document composition remains in pdfwaraq-print.
-waraq-print = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-print = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # ICC transforms for app-managed print colour; at waraq-print's commit, so one waraq-libs checkout.
-waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # Whether a path stored in a document may be opened (GoToR link targets).
-waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
 # The installed-font catalog the engine reads faces from (Edit ▸ Add text, font embedding).
-waraq-font-catalog = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus", default-features = false }
+waraq-font-catalog = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", default-features = false }
 # The waraq-fonts manifest parser and `EmbeddedFace`, the face table the interface font stack takes; already in the
 # tree through waraq-ui.
-waraq-fonts-build = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
+waraq-fonts-build = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
 # waraq-update: app-specific pretend versions apply to startup and manual checks.
-waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.35-menus", features = ["ui"] }
-waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus", features = ["cos", "crypt", "filters", "fonts"] }
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.36-menus", features = ["ui"] }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus", features = ["cos", "crypt", "filters", "fonts"] }
 # The writers the Word and RTF exports map onto (waraq-apps/waraq-libs#793), at waraq-apps/waraq-libs#1467:
 # its font and colour lookups take constant time, as PDFWaraq's own writer did. waraq-rtf, waraq-wordmodel and
 # waraq-docx move together: waraq_rtf::doc::export takes its own revision's Document.
-waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-rtf = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # Shared Base64 encoder; use the existing RTF revision to reuse its codepage dependency.
-waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-csv = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-docx = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-wordmodel = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-drawingml = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-csv = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-docx = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-wordmodel = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-pptx = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-drawingml = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-opc = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # Shared MCP stdio framing and JSON-RPC 2.0 envelopes (waraq-apps/waraq-libs#778).
-waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-jsonrpc = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-mcp-server = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-jsonrpc = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # Nightly profile isolation, launch protocol, and security fence.
-waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 # internal
 pdfwaraq-geom = { path = "crates/geom", version = "0.23.1" }
 pdfwaraq-filters = { path = "crates/filters", version = "0.23.1" }
@@ -98,8 +98,8 @@ pdfwaraq-engine = { path = "crates/engine", version = "0.23.1" }
 pdfwaraq-platform = { path = "crates/platform", version = "0.23.1" }
 pdfwaraq-ui-egui = { path = "crates/ui-egui", version = "0.23.1" }
 pdfwaraq-automation = { path = "crates/automation", version = "0.23.1", default-features = false }
-pdfwaraq-prc = { package = "waraq-prc", git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
-waraq-prc = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.35-menus" }
+pdfwaraq-prc = { package = "waraq-prc", git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
+waraq-prc = { git = "https://github.com/waraq-apps/waraq-libs", version = "0.1.0", tag = "v1.0.36-menus" }
 pdfwaraq-prc-render = { path = "crates/prc-render", version = "0.23.1" }
 
 # pdf
@@ -198,14 +198,14 @@ unset_env = ["WARAQ_FONTS_DIR", "WARAQ_FONTS_REQUIRED", "WARAQ_I18N_DIR", "WARAQ
 
 # BEGIN port-kit framework patch
 [patch.crates-io]
-krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
-linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.35-menus" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+hayro = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }

@@ -27,7 +27,7 @@ jobs:
       matrix:
         include:
           - { name: before, tag: v1.0.1-pdfwaraq }
-          - { name: after, tag: v1.0.35-menus }
+          - { name: after, tag: v1.0.36-menus }
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
