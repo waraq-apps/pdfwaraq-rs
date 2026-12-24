@@ -648,8 +648,10 @@ fn typed_text_takes_an_oval_or_a_circle_from_the_toolbar() {
     h.get_by_label("Circle").click();
     h.run_steps(2);
     assert_eq!(h.state().fill_text_border_shape, BorderShape::Circle);
+    crate::support::library_shot(&mut h, "text-1-choices-open");
     // The first press on the page only closes the open Border choices; the next one places the text.
     click(&mut h, 50.0, 250.0);
+    crate::support::library_shot(&mut h, "text-2-after-first-click");
     assert_eq!(h.query_all_by_label("Border shape").count(), 0, "a press on the page closes the choices");
     click(&mut h, 50.0, 250.0);
     h.event(egui::Event::Text("12".into()));

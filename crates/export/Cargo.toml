@@ -16,7 +16,7 @@ waraq-mime.workspace = true
 waraq-rtf = { workspace = true, features = ["doc"] }
 waraq-wordmodel.workspace = true
 waraq-docx.workspace = true
-waraq-html = { git = "https://github.com/waraq-apps/waraq-libs", rev = "bd0c48ef4e3d2cfe97e92c9952bd396f7aa360df", version = "0.1.0", features = ["standalone"] }
+waraq-html = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.34-menus", version = "0.1.0", features = ["standalone"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 waraq-pptx.workspace = true
 waraq-xml.workspace = true

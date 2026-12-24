@@ -1,0 +1,112 @@
+# Pictures of the same steps on the library version before the merge and after it. Side branch only.
+name: Before and after pictures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [before-after]
+
+concurrency:
+  group: before-after-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  FONTS_OWNER: storytold
+  FONTS_REPO_A: cr
+  FONTS_REPO_B: aft-fonts
+  FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  shots:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: before, tag: v1.0.1-pdfwaraq }
+          - { name: after, tag: v1.0.34-menus }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Let git fetch the private licence library over SSH
+        shell: bash
+        env:
+          WARAQ_LICENCE_KEY: ${{ secrets.WARAQ_LICENCE_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$WARAQ_LICENCE_KEY" | tr -d '\r' > "$HOME/.ssh/waraq_licence"
+          chmod 600 "$HOME/.ssh/waraq_licence"
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/waraq_licence -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Free disk space and install system libraries
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            mesa-vulkan-drivers libgl1-mesa-dev
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - name: The old brand word is nowhere in the sources
+        run: bash tools/no-craft.sh
+      - name: Use the library version of this side
+        shell: bash
+        run: |
+          grep -rl 'waraq-libs' --include=Cargo.toml . | xargs sed -i 's/tag = "v1\.0\.34-menus"/tag = "${{ matrix.tag }}"/g'
+          if [ "${{ matrix.name }}" = before ]; then
+            # The older unsaved-changes window has no line of its own for this.
+            sed -i 's/dialog\.note(tl!("Your changes/dialog.message(tl!("Your changes/' crates/ui-egui/src/editing/close.rs
+          fi
+          git diff --stat
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pdfwaraq
+          key: shots-${{ matrix.name }}
+          cache-on-failure: true
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
+      - name: Take the pictures
+        # A test may fail on the version it was not written for; its pictures are saved before that.
+        continue-on-error: true
+        env:
+          PDFWARAQ_LIBRARY_SHOTS: ${{ github.workspace }}/shots
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: |
+          mkdir -p shots
+          cargo nextest run -p pdfwaraq-ui-egui --test it --no-fail-fast -E 'test(=comments::shapes_take_a_fill_colour_from_the_quick_bar_and_properties) + test(=fill_sign::typed_text_takes_an_oval_or_a_circle_from_the_toolbar) + test(=pageboxes::set_page_boxes_scrolls_its_body_in_a_short_window) + test(=pageboxes::set_page_boxes_preview_fills_the_dialog_at_its_default_size) + test(=editing::crop_modes_cursor_stays_on_its_page)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots
+          retention-days: 3
+          if-no-files-found: error

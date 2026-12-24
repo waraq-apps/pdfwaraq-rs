@@ -417,3 +417,12 @@ impl AppHarness for Harness<'_, PdfWaraqApp> {
         self.state_mut().start_signing(&ctx, page, rect, field, certify);
     }
 }
+
+/// Saves a picture of the app as `name`.png in the folder `PDFWARAQ_LIBRARY_SHOTS` names, when it is set: the same step
+/// on two library versions, side by side.
+pub fn library_shot(h: &mut Harness<'static, PdfWaraqApp>, name: &str) {
+    if let Ok(dir) = std::env::var("PDFWARAQ_LIBRARY_SHOTS") {
+        let _gpu = crate::gpu();
+        h.render().unwrap().save(std::path::Path::new(&dir).join(format!("{name}.png"))).unwrap();
+    }
+}
