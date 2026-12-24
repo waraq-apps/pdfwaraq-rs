@@ -16,4 +16,6 @@ mod page_templates;
 mod private_image_resize;
 mod private_text_glyphs;
 mod rename_name_length;
+#[cfg(windows)]
+mod windows_print;
 mod xfa_repeat;

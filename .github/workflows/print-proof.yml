@@ -1,0 +1,94 @@
+# Printing proof: the program's own print calls send the fixed PDFs in bench/pdfs through the Windows spooler to a
+# printer whose port is a file, and the shared Waraq check compares every printed page with the page sent. Manual;
+# nothing is released from here.
+name: Print proof
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [print-proof]
+
+concurrency:
+  group: print-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  FONTS_OWNER: storytold
+  FONTS_REPO_A: cr
+  FONTS_REPO_B: aft-fonts
+  FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  print:
+    name: print through the Windows spooler
+    runs-on: windows-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Let git fetch the private licence library over SSH
+        shell: bash
+        env:
+          WARAQ_LICENCE_KEY: ${{ secrets.WARAQ_LICENCE_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$WARAQ_LICENCE_KEY" | tr -d '\r' > "$HOME/.ssh/waraq_licence"
+          chmod 600 "$HOME/.ssh/waraq_licence"
+          git config --global core.sshCommand "ssh -i $HOME/.ssh/waraq_licence -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pdfwaraq-print
+      - name: Print to a file printer
+        shell: pwsh
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}\waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}\waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./ci/print-check/setup-file-printer.ps1
+          $proof = Join-Path $env:RUNNER_TEMP 'print-check'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          $env:WARAQ_PRINT_MANIFEST = Join-Path $proof 'manifest.json'
+          cargo test -p pdfwaraq-engine --test it windows_print -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'printing failed' }
+          if (-not (Test-Path $env:WARAQ_PRINT_MANIFEST)) { throw 'the print test did not run' }
+          python -m pip install --quiet pypdf pypdfium2 numpy scipy pillow
+          python -X utf8 ci/print-check/check-pdf.py $env:WARAQ_PRINT_MANIFEST --pictures $proof --self-test ci/print-check/fixtures
+          if ($LASTEXITCODE -ne 0) { throw 'the printed pages are not the pages sent' }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: print-check
+          path: ${{ runner.temp }}/print-check
+          if-no-files-found: warn
+          retention-days: 7
