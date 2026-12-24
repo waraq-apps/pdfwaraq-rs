@@ -6899,6 +6899,18 @@ fn redact_mark_respects_single_page_and_rejects_conflicting_selectors() {
     assert!(text[1].contains("Private"));
 }
 
+/// The file without its two identifiers: random hex digits, where a few digits of the redacted text can turn up by
+/// chance. Each must be exactly the 32 digits the writer makes, so nothing else is left out of the search.
+fn without_file_id(bytes: &[u8]) -> Vec<u8> {
+    let starts: Vec<usize> = (0..bytes.len()).filter(|&at| bytes[at..].starts_with(b"/ID")).collect();
+    assert_eq!(starts.len(), 1, "one file identifier");
+    let open = starts[0] + 3 + bytes[starts[0] + 3..].iter().position(|&b| b == b'[').unwrap();
+    let close = open + bytes[open..].iter().position(|&b| b == b']').unwrap();
+    let ids: Vec<&[u8]> = bytes[open + 1..close].split(|b| b"<> ".contains(b)).filter(|id| !id.is_empty()).collect();
+    assert!(ids.len() == 2 && ids.iter().all(|id| id.len() == 32 && id.iter().all(u8::is_ascii_hexdigit)), "{ids:?}");
+    [&bytes[..open], &bytes[close..]].concat()
+}
+
 #[test]
 fn redacting_through_tools() {
     let dir = workdir("redact");
@@ -6917,7 +6929,7 @@ fn redacting_through_tools() {
     assert!(text.contains("Call") && text.contains("today") && text.contains("Public line"), "{text}");
     ok(&mut a, "doc_save", json!({ "doc": doc, "path": "memo.pdf" }));
     let bytes = std::fs::read(dir.join("memo.pdf")).unwrap();
-    assert!(!bytes.windows(4).any(|w| w == b"4567"), "the saved file has no trace of the number");
+    assert!(!without_file_id(&bytes).windows(4).any(|w| w == b"4567"), "the saved file has no trace of the number");
     assert!(matches!(a.call("redact_apply", &json!({ "doc": doc })), Err(ToolError::Failed(_))));
     assert!(matches!(a.call("redact_mark", &json!({ "doc": doc, "find": "nowhere to be found" })), Err(ToolError::Failed(_))));
     assert!(matches!(a.call("redact_mark", &json!({ "doc": doc })), Err(ToolError::InvalidArgs(_))));
@@ -7080,7 +7092,7 @@ fn applying_redactions_proposes_the_name_with_redacted() {
     ok(&mut a, "doc_save", json!({ "doc": doc, "path": r["save_as"] }));
     assert_eq!(std::fs::read(dir.join("contract.pdf")).unwrap(), original, "the opened file is left as it was");
     let bytes = std::fs::read(dir.join("contract_Redacted.pdf")).unwrap();
-    assert!(!bytes.windows(4).any(|w| w == b"4567"), "the copy has no trace of the number");
+    assert!(!without_file_id(&bytes).windows(4).any(|w| w == b"4567"), "the copy has no trace of the number");
     // Redacting the redacted copy again proposes the same name, with one suffix.
     let copy = ok(&mut a, "doc_open", json!({ "path": "contract_Redacted.pdf" }))["doc"].as_u64().unwrap();
     ok(&mut a, "redact_mark", json!({ "doc": copy, "find": "today" }));

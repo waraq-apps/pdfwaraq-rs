@@ -32,6 +32,12 @@ fn one_page(content: &[u8], extra_res: &str, extra: Vec<Vec<u8>>) -> Document {
     pdf(objs)
 }
 
+/// A save whose new file identifier is the same on every run. The identifier is written as random hex digits, so a
+/// search of the whole file for a few digits could otherwise find them there by chance.
+fn pinned_id(object_streams: bool) -> SaveOptions {
+    SaveOptions { object_streams, id_entropy: Some([7; 16]), ..SaveOptions::default() }
+}
+
 fn mark(doc: &mut Document, page: usize, rects: &[[f64; 4]], overlay: &str) {
     let shape = Shape::Redact { quads: rects.iter().map(|r| rect_quad(*r)).collect(), overlay: overlay.into(), look: Default::default() };
     let style = Style::default_for(&shape);
@@ -751,7 +757,7 @@ fn added_text_parameters_do_not_keep_redacted_text() {
     mark(&mut doc, 0, &[[20.0, 95.0, 40.0, 110.0]], "");
     apply(&mut doc, None).unwrap();
     assert!(!content(&doc, 0).contains("1234"));
-    let bytes = write_full(&doc, &SaveOptions::default()).unwrap();
+    let bytes = write_full(&doc, &pinned_id(true)).unwrap();
     assert!(!bytes.windows(4).any(|w| w == b"1234"), "redacted text left in the saved file");
 }
 
@@ -8009,7 +8015,7 @@ fn a_redacted_form_xobject_drops_the_source_text_of_added_content() {
     let mut doc = one_page(b"/X Do", "/XObject << /X 7 0 R >>", vec![form]);
     mark(&mut doc, 0, &[[20.0, 95.0, 40.0, 110.0]], "");
     apply(&mut doc, None).unwrap();
-    let bytes = write_full(&doc, &SaveOptions { object_streams: false, ..SaveOptions::default() }).unwrap();
+    let bytes = write_full(&doc, &pinned_id(false)).unwrap();
     assert!(!bytes.windows(4).any(|w| w == b"1234"), "redacted text left in the saved file");
 }
 
