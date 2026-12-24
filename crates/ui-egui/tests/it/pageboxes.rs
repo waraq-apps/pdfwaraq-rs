@@ -261,10 +261,11 @@ fn set_page_boxes_scrolls_its_body_in_a_short_window() {
     assert!(egui::Rect::from_min_size(egui::Pos2::ZERO, window).contains_rect(dialog), "the dialog fits the window: {dialog:?}");
     assert!(dialog.contains_rect(ok), "OK shows: {ok:?} in {dialog:?}");
     // The preview keeps its least height beneath the body's end, and the platform reports a node as shown: the part
-    // the body's view cuts off has no bounds, so the preview is read at the view's edge until it scrolls in.
+    // the body's view cuts off has no bounds. The buttons take a row under the body, so in a window this short the
+    // preview starts below the body's end and has no bounds at all until it scrolls in.
     let end = ok.top() - FOOTER_GAP;
-    assert!(preview.height() > 0.0 && preview.height() < 120.0, "the body's end cuts the preview short: {preview:?}, OK {ok:?}");
-    assert!((preview.bottom() - end).abs() <= 1.0, "the preview is cut at the body's end: {preview:?}, OK {ok:?}");
+    assert!(preview.height() < 120.0, "the body's end cuts the preview short: {preview:?}, OK {ok:?}");
+    assert!(preview.bottom() >= end - 1.0, "no part of the preview shows above a gap at the body's end: {preview:?}, OK {ok:?}");
     // The scroll bar runs down the body's right side; its thumb starts at the body's top.
     drag_edge(&mut h, egui::pos2(dialog.right() - 14.0, dialog.top() + 220.0), egui::vec2(0.0, 150.0));
     h.run_steps(4);

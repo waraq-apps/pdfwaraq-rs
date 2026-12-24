@@ -1863,7 +1863,13 @@ fn shapes_take_a_fill_colour_from_the_quick_bar_and_properties() {
     h.get_by_label("No fill").click();
     h.run_steps(2);
     assert_eq!(h.state().comment_prefs.style(CommentTool::Rectangle).fill, None);
+    // The press beside the open picker only closes it, so nothing is drawn by accident; the next one draws.
     drag_pt(&mut h, (160.0, 100.0), (260.0, 40.0));
+    assert!(h.query_by_label("No fill").is_none(), "a press on the page closes the picker");
+    let drawn = |h: &Harness<'static, PdfWaraqApp>| h.state().session.get(h.state().views[0].id).unwrap().info.annotations.len();
+    assert_eq!(drawn(&h), 1, "the press that closes the picker draws nothing");
+    drag_pt(&mut h, (160.0, 100.0), (260.0, 40.0));
+    assert_eq!(drawn(&h), 2);
     assert_eq!(fill_of(&h, 1), None);
 
     // Properties ▸ Fill colour changes an existing one, as one undo step.

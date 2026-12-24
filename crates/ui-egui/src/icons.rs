@@ -28,7 +28,6 @@ const ICONS: &[(&str, &[u8])] = &[
     icon!("book-open"),
     icon!("bookmark-plus"),
     icon!("braces"),
-    icon!("camera"),
     icon!("check-circle-2"),
     icon!("chevrons-down"),
     icon!("chevrons-up"),
@@ -108,7 +107,6 @@ const ICONS: &[(&str, &[u8])] = &[
     icon!("triangle-alert"),
     icon!("type"),
     icon!("user-round"),
-    icon!("wrench"),
 ];
 
 /// The app's set, registered beside the catalogue by [`register`]. Its documents are drawn as drawn: they carry

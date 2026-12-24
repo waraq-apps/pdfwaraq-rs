@@ -14,7 +14,7 @@ use waraq::ui::list::{List, ListRow, ThumbAspect};
 use waraq::ui::patterns::panels::Inspector;
 use waraq::ui::primitives::textures::TextureState;
 use waraq::ui::runtime::focus::FocusRequest;
-use waraq::ui::text::{RunWord, TextField, WordRun, WordState};
+use waraq::ui::text::{RunWord, TextField, WordRange, WordRun, WordState};
 
 /// A recognized word's key, `(page, word)`. The word run orders and names its words by key, so the
 /// key shows as `page:word`.
@@ -128,7 +128,7 @@ pub(super) fn text(app: &PdfWaraqApp, ui: &mut egui::Ui, n: &mut Intents) {
     // A long page scrolls inside the pane, as production capped it, so the inspector under it stays in view.
     Stack::new().scroll(waraq::ui::contract::Scroll::vertical()).room_height(TEXT_ROOM).show(ui, |ui, _| {
         if let Some(key) =
-            WordRun::new(tl!("Recognized text"), &words, Bind::given(v.selected.map(|k| WordKey(k.0, k.1)))).show(ui).picked
+            WordRun::new(tl!("Recognized text"), &words, Bind::given(v.selected.map(|k| WordRange::one(WordKey(k.0, k.1))))).show(ui).picked
         {
             n.select_word = Some((key.0, key.1));
         }

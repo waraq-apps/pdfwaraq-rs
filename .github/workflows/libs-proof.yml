@@ -1,5 +1,5 @@
-# The tests that fail on the menus line, run on two library lines, to tell a library fault from one of ours.
-# Also runs the licence lock tests. No zip.
+# Every test on a side branch, before a full build: first the ones a library change broke and the licence lock, for an
+# early answer, then the rest. No zip.
 name: Library proof
 
 on:
@@ -13,7 +13,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: never
-  MERGED: f1114ccb8db0f9a902e7d1399f49fe49591832c3
   CARGO_INCREMENTAL: "0"
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   FONTS_OWNER: storytold
@@ -23,13 +22,7 @@ env:
 
 jobs:
   check:
-    name: ${{ matrix.line }} line
-    strategy:
-      fail-fast: false
-      matrix:
-        # `menus` is the tag the program is pinned to, `pdfwaraq` the line it was first written for and
-        # `merged` the commit that joins both, before it gets a tag.
-        line: [merged]
+    name: every test
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
@@ -76,24 +69,11 @@ jobs:
         run: bash .github/waraq-fonts.sh waraq-fonts
       - name: The old brand word is nowhere in the sources
         run: bash tools/no-craft.sh
-      - name: Use the pdfwaraq line of the libraries
-        if: matrix.line == 'pdfwaraq'
-        run: |
-          grep -rl 'v1.0.31-menus' --include=Cargo.toml . | xargs sed -i 's/v1\.0\.31-menus/v1.0.1-pdfwaraq/g'
-          git apply -R tools/proof/menus-fits.patch
-      - name: Use the merged libraries
-        if: matrix.line == 'merged'
-        run: |
-          grep -rl 'tag = "v1.0.31-menus"' --include=Cargo.toml . | xargs sed -i "s/tag = \"v1\.0\.31-menus\"/rev = \"$MERGED\"/g"
-          grep -c "$MERGED" Cargo.toml
-          # The merged line has the pager keys and the word ranges of the pdfwaraq line, and the unsaved dialog
-          # of the menus line.
-          git apply -R --exclude='*/close.rs' tools/proof/menus-fits.patch
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: pdfwaraq
-          key: proof-${{ matrix.line }}
+          key: proof-merged
           cache-on-failure: true
       - uses: taiki-e/install-action@v2
         with:
@@ -118,7 +98,7 @@ jobs:
           WARAQ_I18N_REQUIRED: "1"
         run: cargo run -p pdfwaraq-ui-egui --example speed -- bench/pdfs/en_normal.pdf
       - name: Every test
-        if: ${{ !cancelled() && matrix.line == 'merged' }}
+        if: ${{ !cancelled() }}
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
           WARAQ_FONTS_REQUIRED: "1"

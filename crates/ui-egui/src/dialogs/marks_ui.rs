@@ -1401,6 +1401,7 @@ impl PdfWaraqApp {
             back: false,
             next: false,
             unit: PagerUnit::Page,
+            keys: None,
         }));
         self.dialogs.open(dialog);
         self.marks_preview = Some(MarksPreview::new(kind, self.host.jobs_shared().clone(), self.wake.clone()));
@@ -1526,7 +1527,7 @@ impl PdfWaraqApp {
             (kind == MarkKind::Background && !d.use_file).then(|| DataColor::new(background_tint(d, d.backdrops.found(doc, target).flatten())));
 
         let pager =
-            PanePager { shown: target + 1, count, shown_label: None, back: back.is_some(), next: next.is_some(), unit: PagerUnit::Page };
+            PanePager { shown: target + 1, count, shown_label: None, back: back.is_some(), next: next.is_some(), unit: PagerUnit::Page, keys: None };
         // A background, or a watermark that appears behind the page, shows where the page paints
         // nothing, unless the page's own backdrop will hide it; a watermark on top covers the page.
         let behind = if kind == MarkKind::Background { !backdrop_hides(d, d.backdrops.found(doc, target).flatten()) } else { d.wm.behind };
