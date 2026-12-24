@@ -8712,3 +8712,28 @@ fn an_image_on_data_in_another_file_is_removed_whole() {
         assert!(content(&doc, 0).contains("/Im Do"), "{dict}: {}", content(&doc, 0));
     }
 }
+
+/// Proof for one run: every "1234" in 60 000 saves lies inside the random identifier, and there are some.
+#[test]
+fn proof_the_digits_only_turn_up_in_the_identifier() {
+    let form = stream(
+        "/Type /XObject /Subtype /Form /BBox [0 0 300 300] /Resources << /Font << /F1 5 0 R >> >> /PCMark /Added /PCAdded << /Kind /Text /Text (AB1234CD) >>",
+        b"BT /F1 10 Tf 10 100 Td (AB1234CD) Tj ET",
+    );
+    let mut doc = one_page(b"/X Do", "/XObject << /X 7 0 R >>", vec![form]);
+    mark(&mut doc, 0, &[[20.0, 95.0, 40.0, 110.0]], "");
+    apply(&mut doc, None).unwrap();
+    let (mut inside, mut outside) = (0, 0);
+    for _ in 0..60_000 {
+        let bytes = write_full(&doc, &SaveOptions { object_streams: false, ..SaveOptions::default() }).unwrap();
+        let id = bytes.windows(3).position(|w| w == b"/ID").unwrap();
+        let end = id + bytes[id..].iter().position(|&b| b == b']').unwrap();
+        let hits: Vec<usize> = bytes.windows(4).enumerate().filter(|(_, w)| *w == b"1234").map(|(at, _)| at).collect();
+        if hits.is_empty() {
+            continue;
+        }
+        if hits.iter().all(|at| (id..end).contains(at)) { inside += 1 } else { outside += 1 }
+    }
+    println!("PROOF saves=60000 only-in-identifier={inside} anywhere-else={outside}");
+    assert!(inside > 0 && outside == 0);
+}
