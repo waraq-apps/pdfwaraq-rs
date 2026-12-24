@@ -27,7 +27,7 @@ jobs:
       matrix:
         include:
           - { name: before, tag: v1.0.1-pdfwaraq }
-          - { name: after, tag: v1.0.34-menus }
+          - { name: after, tag: v1.0.35-menus }
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
@@ -77,7 +77,7 @@ jobs:
       - name: Use the library version of this side
         shell: bash
         run: |
-          grep -rl 'waraq-libs' --include=Cargo.toml . | xargs sed -i 's/tag = "v1\.0\.34-menus"/tag = "${{ matrix.tag }}"/g'
+          grep -rl 'waraq-libs' --include=Cargo.toml . | xargs sed -i 's/tag = "v1\.0\.35-menus"/tag = "${{ matrix.tag }}"/g'
           if [ "${{ matrix.name }}" = before ]; then
             # The older unsaved-changes window has no line of its own for this.
             sed -i 's/dialog\.note(tl!("Your changes/dialog.message(tl!("Your changes/' crates/ui-egui/src/editing/close.rs
