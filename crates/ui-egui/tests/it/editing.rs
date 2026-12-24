@@ -8316,12 +8316,23 @@ fn cursor_over(h: &mut Harness<'static, PdfWaraqApp>, p: egui::Pos2) -> egui::Cu
 #[test]
 fn crop_modes_cursor_stays_on_its_page() {
     let mut h = picture_pages(true);
+    // The crop bar hangs over the middle of the paragraph under the picture; its buttons have a cursor of their own. The
+    // paragraph's start, x 30..40, stays clear of it.
+    let start = page_at(&h, 0, 34.0, 134.0);
+    let cancel = h.get_by_role_and_label(Role::Button, "Cancel").rect();
+    assert!(start.x < cancel.left() - 1.0, "the crop bar covers the paragraph's start: {start:?}, Cancel {cancel:?}");
+    let middle = page_at(&h, 0, 65.0, 134.0);
+    cursor_over(&mut h, middle);
+    crate::support::library_shot(&mut h, "crop-pointer-on-bar");
+    cursor_over(&mut h, start);
+    crate::support::library_shot(&mut h, "crop-pointer-on-paragraph");
+    assert_eq!(cursor_over(&mut h, cancel.center()), egui::CursorIcon::PointingHand, "the bar's own button");
     // The visible picture is x 30..160, y 170..250.
     for (page, x, y, cursor, what) in [
         (0, 160.0, 170.0, egui::CursorIcon::ResizeNwSe, "a corner grip"),
         (0, 95.0, 210.0, egui::CursorIcon::Grab, "the box kept"),
-        (0, 65.0, 134.0, egui::CursorIcon::Default, "crop mode holds its page's paragraphs"),
-        (1, 65.0, 134.0, egui::CursorIcon::Move, "the next page's paragraph"),
+        (0, 34.0, 134.0, egui::CursorIcon::Default, "crop mode holds its page's paragraphs"),
+        (1, 34.0, 134.0, egui::CursorIcon::Move, "the next page's paragraph"),
     ] {
         let p = page_at(&h, page, x, y);
         assert_eq!(cursor_over(&mut h, p), cursor, "{what}");

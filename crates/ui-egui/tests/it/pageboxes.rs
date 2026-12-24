@@ -243,7 +243,7 @@ fn set_page_boxes_preview_follows_the_dialog_down_to_its_least_size() {
     let (narrow, ..) = preview_rects(&h);
     drag_edge(&mut h, egui::pos2(narrow.center().x, narrow.bottom() - 1.0), egui::vec2(0.0, -600.0));
     let (least, ..) = preview_rects(&h);
-    assert!(least.width() < 430.0 && least.height() < 650.0, "the edges pull the dialog in to its least size: {least:?}");
+    assert!(least.width() < 430.0 && least.height() < 670.0, "the edges pull the dialog in to its least size: {least:?}");
     assert_preview_fills_the_room(&mut h);
     // "Pages from" enables the From and To fields on the range's line.
     h.get_by_role_and_label(Role::RadioButton, "Pages from").click();
@@ -256,7 +256,8 @@ fn set_page_boxes_preview_follows_the_dialog_down_to_its_least_size() {
 /// above the footer.
 #[test]
 fn set_page_boxes_scrolls_its_body_in_a_short_window() {
-    let window = egui::vec2(1920.0, 560.0);
+    // Short enough that the body ends a little below the preview's top: the dialog's margins are 22 on each side.
+    let window = egui::vec2(1920.0, 580.0);
     let mut h = open_page_boxes(window, None);
     crate::support::library_shot(&mut h, "boxes-short-window");
     let (dialog, preview, ok) = preview_rects(&h);

@@ -187,10 +187,10 @@ fn paint_preview(cx: &waraq::ui::primitives::ContentPainterCx<'_>, rect: Rect, m
 }
 
 /// The dialog's size when it first opens, and the least it can be resized to; the window may make it smaller, and
-/// then the body scrolls. At 420 wide the title and fields take 445 above the preview and the footer 58 below it, so
-/// 640 leaves the preview its least height with a little to spare.
+/// then the body scrolls. At 420 wide the title and fields take 455 above the preview and the footer 68 below it, so
+/// 660 leaves the preview its least height with a little to spare.
 const DIALOG_SIZE: egui::Vec2 = vec2(560.0, 860.0);
-const DIALOG_LEAST: egui::Vec2 = vec2(420.0, 640.0);
+const DIALOG_LEAST: egui::Vec2 = vec2(420.0, 660.0);
 
 /// The least height of the preview: under it the dialog's body scrolls instead.
 const PREVIEW_LEAST: f32 = 120.0;
