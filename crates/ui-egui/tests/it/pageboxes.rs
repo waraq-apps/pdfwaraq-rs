@@ -269,7 +269,7 @@ fn set_page_boxes_scrolls_its_body_in_a_short_window() {
     assert!(preview.height() > 0.0 && preview.height() < 120.0, "the body's end cuts the preview short: {preview:?}, OK {ok:?}");
     assert!((preview.bottom() - end).abs() <= 1.0, "the preview is cut at the body's end: {preview:?}, OK {ok:?}");
     // The scroll bar runs down the body's right side; its thumb starts at the body's top.
-    drag_edge(&mut h, egui::pos2(dialog.right() - 14.0, dialog.top() + 220.0), egui::vec2(0.0, 150.0));
+    drag_edge(&mut h, egui::pos2(dialog.right() - 23.0, dialog.top() + 220.0), egui::vec2(0.0, 150.0));
     h.run_steps(4);
     let (_, scrolled, _) = preview_rects(&h);
     assert!(scrolled.top() < preview.top() - 20.0, "the body scrolls the preview into view: {preview:?} -> {scrolled:?}");

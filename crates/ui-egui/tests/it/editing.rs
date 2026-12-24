@@ -8332,7 +8332,7 @@ fn crop_modes_cursor_stays_on_its_page() {
         (0, 160.0, 170.0, egui::CursorIcon::ResizeNwSe, "a corner grip"),
         (0, 95.0, 210.0, egui::CursorIcon::Grab, "the box kept"),
         (0, 34.0, 134.0, egui::CursorIcon::Default, "crop mode holds its page's paragraphs"),
-        (1, 34.0, 134.0, egui::CursorIcon::Move, "the next page's paragraph"),
+        (1, 65.0, 134.0, egui::CursorIcon::Move, "the next page's paragraph"),
     ] {
         let p = page_at(&h, page, x, y);
         assert_eq!(cursor_over(&mut h, p), cursor, "{what}");

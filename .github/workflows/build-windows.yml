@@ -1,4 +1,4 @@
-# PDFWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zip, the forbidden-word
+# PDFWaraq: the full run. The tests (built once, run in four parts at the same time), the Windows x64 portable zip, the forbidden-word
 # gate on the zip and the exe, the design-gate screenshots and the start/memory measurement.
 # Nothing is signed and nothing is published from here: the zip is an artifact the coordinator collects.
 name: Build Windows (PDFWaraq)
@@ -26,7 +26,7 @@ env:
 
 jobs:
   tests:
-    name: tests
+    name: build the tests
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
@@ -82,15 +82,117 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@0.9.150
-      - name: Tests
+      - name: Build every test once
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
           WARAQ_FONTS_REQUIRED: "1"
           WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
           WARAQ_I18N_REQUIRED: "1"
-        run: cargo nextest run --workspace --exclude xtask --no-fail-fast
+        run: cargo nextest archive --workspace --exclude xtask --archive-file tests.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tests
+          path: tests.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    name: tests, part ${{ matrix.part }} of 4
+    needs: tests
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Free disk space and install system libraries
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            mesa-vulkan-drivers libgl1-mesa-dev
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
+      - uses: actions/download-artifact@v4
+        with:
+          name: tests
+          path: ${{ runner.temp }}
+      # Unpacked where they were built, so the paths the tests were built with still hold.
+      - name: Run this part
+        env:
+          WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
+          WARAQ_FONTS_REQUIRED: "1"
+          WARAQ_I18N_DIR: ${{ github.workspace }}/waraq-i18n
+          WARAQ_I18N_REQUIRED: "1"
+        run: >-
+          cargo nextest run --archive-file "$RUNNER_TEMP/tests.tar.zst" --extract-to . --workspace-remap .
+          --partition count:${{ matrix.part }}/4 --no-fail-fast
+
+  gate:
+    name: design gate screenshots
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ format('{0}/{1}{2}', env.FONTS_OWNER, env.FONTS_REPO_A, env.FONTS_REPO_B) }}
+          ref: ${{ env.FONTS_REF }}
+          path: waraq-fonts
+          persist-credentials: false
+      - name: Translation catalogs
+        shell: bash
+        run: |
+          ref="$(tr -d '\r\n ' < waraq-i18n.rev)"
+          git clone https://github.com/waraq-apps/waraq-i18n waraq-i18n
+          git -C waraq-i18n checkout "$ref"
+      - name: Free disk space and install system libraries
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            mesa-vulkan-drivers libgl1-mesa-dev
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh waraq-fonts
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
+      - uses: actions/download-artifact@v4
+        with:
+          name: tests
+          path: ${{ runner.temp }}
       - name: Design gate screenshots
-        if: ${{ !cancelled() }}
         env:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
           WARAQ_FONTS_REQUIRED: "1"
@@ -99,13 +201,14 @@ jobs:
           WARAQ_OUT: ${{ runner.temp }}/design-gate
         run: |
           mkdir -p "$WARAQ_OUT"
-          cargo test -p pdfwaraq-ui-egui --test it design_gate -- --ignored --nocapture
+          cargo nextest run --archive-file "$RUNNER_TEMP/tests.tar.zst" --extract-to . --workspace-remap . \
+            --run-ignored only --no-capture -E 'package(pdfwaraq-ui-egui) & binary(it) & test(design_gate)'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: design-gate
           path: ${{ runner.temp }}/design-gate
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
   build:
