@@ -1,11 +1,3 @@
-commit a542c534ce7c365cc88d7090f219a78f05832ebe
-Author: Aaref.Aburowais <Aaref.Aburowais@AEAC.local>
-Date:   Wed Dec 23 08:40:49 2026 +0300
-
-    Fit the menus libs line: no pager keys, word run takes a plain key, unsaved dialog adds only the note
-    
-    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-
 diff --git a/crates/ui-egui/src/dialogs/marks_ui.rs b/crates/ui-egui/src/dialogs/marks_ui.rs
 index 55b4861..624870c 100644
 --- a/crates/ui-egui/src/dialogs/marks_ui.rs

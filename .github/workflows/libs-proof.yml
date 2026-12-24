@@ -86,6 +86,9 @@ jobs:
         run: |
           grep -rl 'tag = "v1.0.31-menus"' --include=Cargo.toml . | xargs sed -i "s/tag = \"v1\.0\.31-menus\"/rev = \"$MERGED\"/g"
           grep -c "$MERGED" Cargo.toml
+          # The merged line has the pager keys and the word ranges of the pdfwaraq line, and the unsaved dialog
+          # of the menus line.
+          git apply -R --exclude='*/close.rs' tools/proof/menus-fits.patch
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
