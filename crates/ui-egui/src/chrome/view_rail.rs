@@ -110,8 +110,17 @@ fn controls(app: &mut PdfWaraqApp, ui: &mut Ui, top: bool) {
     let zoom_width = if top { field_size.x * 1.75 } else { ui.available_width() };
     let zoom_size = egui::vec2(zoom_width, field_size.y);
     let (zoom_rect, _) = ui.allocate_exact_size(zoom_size, egui::Sense::hover());
-    let field = ZoomField::new("Zoom", view.canvas_view(), page_size).scale(ZoomScale::Points).show_at(ui, zoom_rect);
-    if let Some(edited) = field.view.committed() {
+    // The rail has no room for a fraction ("117.48%" was cut), so there the field shows the whole percentage.
+    let shown = view.canvas_view().map(|mut shown| {
+        if !top && shown.zoom >= 0.01 {
+            shown.zoom = (shown.zoom * 100.0).round() / 100.0;
+        }
+        shown
+    });
+    let field = ZoomField::new("Zoom", shown, page_size).scale(ZoomScale::Points).show_at(ui, zoom_rect);
+    // Entering the number shown again keeps the exact zoom behind it.
+    let edited = field.view.committed().filter(|edited| shown.is_none_or(|shown| (edited.zoom - shown.zoom).abs() > 1e-9));
+    if let Some(edited) = edited {
         view.apply_canvas_view(edited);
     }
 

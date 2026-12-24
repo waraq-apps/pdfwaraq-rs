@@ -3302,3 +3302,29 @@ fn a_page_whose_content_was_cut_is_named_in_a_notice() {
     let state = crate::control::ok(&mut h, &client, "ui.state", serde_json::json!({}));
     assert_eq!(state["active"]["cut_pages"], serde_json::json!([1]), "{state}");
 }
+
+#[test]
+fn the_rail_shows_the_whole_zoom_percentage_and_keeps_the_exact_zoom() {
+    use egui::accesskit::Role;
+    let mut h = harness(&[("zoom", "117.48%")]);
+    let zoom = |h: &Harness<'static, PdfWaraqApp>| h.state().views[0].zoom();
+    assert!((zoom(&h) - 1.1748).abs() < 1e-6, "the view keeps the fraction: {}", zoom(&h));
+    assert_eq!(h.get_by_role_and_label(Role::SpinButton, "Zoom").value().as_deref(), Some("117 %"));
+    crate::support::library_shot(&mut h, "rail-zoom");
+
+    // Enter on the number shown changes nothing; a typed number applies.
+    h.get_by_role_and_label(Role::SpinButton, "Zoom").click();
+    h.run_steps(2);
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+    assert!((zoom(&h) - 1.1748).abs() < 1e-6, "Enter alone keeps the exact zoom: {}", zoom(&h));
+    h.get_by_role_and_label(Role::SpinButton, "Zoom").click();
+    h.run_steps(2);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    h.run_steps(1);
+    h.get_by_role_and_label(Role::SpinButton, "Zoom").type_text("150");
+    h.run_steps(1);
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+    assert!((zoom(&h) - 1.5).abs() < 1e-6, "the typed zoom applies: {}", zoom(&h));
+}

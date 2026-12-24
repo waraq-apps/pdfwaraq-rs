@@ -103,7 +103,7 @@ jobs:
           WARAQ_I18N_REQUIRED: "1"
         run: |
           mkdir -p shots
-          cargo nextest run -p pdfwaraq-ui-egui --test it --no-fail-fast -E 'test(=comments::shapes_take_a_fill_colour_from_the_quick_bar_and_properties) + test(=fill_sign::typed_text_takes_an_oval_or_a_circle_from_the_toolbar) + test(=pageboxes::set_page_boxes_scrolls_its_body_in_a_short_window) + test(=pageboxes::set_page_boxes_preview_fills_the_dialog_at_its_default_size) + test(=editing::crop_modes_cursor_stays_on_its_page) + test(/^pageboxes::/)'
+          cargo nextest run -p pdfwaraq-ui-egui --test it --no-fail-fast -E 'test(=comments::shapes_take_a_fill_colour_from_the_quick_bar_and_properties) + test(=fill_sign::typed_text_takes_an_oval_or_a_circle_from_the_toolbar) + test(=pageboxes::set_page_boxes_scrolls_its_body_in_a_short_window) + test(=pageboxes::set_page_boxes_preview_fills_the_dialog_at_its_default_size) + test(=editing::crop_modes_cursor_stays_on_its_page) + test(/^pageboxes::/) + test(/^view::/)'
       - uses: actions/upload-artifact@v4
         with:
           name: shots-${{ matrix.name }}
