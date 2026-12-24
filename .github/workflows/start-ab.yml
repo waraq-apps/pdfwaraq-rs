@@ -1,0 +1,38 @@
+# One-off: start time of finished packages, taken in turns on one machine. Builds nothing. Side branch only.
+name: Start time, versions in turns
+
+on:
+  push:
+    branches: [start-ab]
+
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: packaging/waraq
+      - name: Fetch the packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51540374749 -R $env:GITHUB_REPOSITORY -n PDFWaraq-0.23.1-rs-8706ea46-windows-x64-portable -D pkg/lib35
+          gh run download 51573935915 -R $env:GITHUB_REPOSITORY -n PDFWaraq-0.23.1-rs-dcb23da3-windows-x64-portable -D pkg/lib36
+          Get-ChildItem pkg -Recurse -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName $_.DirectoryName }
+      - name: Measure in turns
+        shell: pwsh
+        run: |
+          $order = @('lib35','lib36','lib36','lib35','lib35','lib36','lib36','lib35')
+          $n = 0
+          foreach ($v in $order) {
+            $n++
+            $exe = (Get-ChildItem "pkg/$v" -Recurse -Filter PDFWaraq.exe | Select-Object -First 1).FullName
+            ./packaging/waraq/measure.ps1 -Exe $exe -Out "$env:RUNNER_TEMP/m$n.txt" | Out-Null
+            Get-Content "$env:RUNNER_TEMP/m$n.txt" | Where-Object { $_ -match '^run' } | ForEach-Object { "AB round $n $v $_" }
+          }
