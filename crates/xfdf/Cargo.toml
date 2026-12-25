@@ -9,7 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-waraq-xfdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.36-menus", version = "0.1.0" }
+waraq-xfdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.37-menus", version = "0.1.0" }
 pdfwaraq-cos = { workspace = true }
 pdfwaraq-annot = { workspace = true }
 pdfwaraq-forms = { workspace = true }
