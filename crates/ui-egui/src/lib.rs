@@ -235,7 +235,7 @@ struct OpeningNotice {
 pub struct PdfWaraqApp {
     /// The app's services: jobs, files, settings sections, commands. Every queue is built from it.
     pub(crate) host: std::sync::Arc<waraq::host::Host>,
-    host_date_language: Option<String>,
+    host_date_language: Option<(String, bool)>,
     ui_font_language: Option<&'static str>,
     /// Asks for a frame from any thread; every queue calls it when a job finishes.
     pub(crate) wake: waraq::host::Wake,

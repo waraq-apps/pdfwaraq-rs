@@ -48,10 +48,13 @@ impl PdfWaraqApp {
     fn sync_host_locale(&mut self) {
         let Some(catalogs) = self.host.i18n() else { return };
         let language = crate::i18n::Lang::from_pref(&self.language);
-        let date_language = self.session.date_language().unwrap_or(language.code());
-        if self.host_date_language.as_deref() != Some(date_language) {
-            catalogs.set_dates(waraq_i18n::DateFormat::new(&waraq_i18n::Region::from_tag(date_language)));
-            self.host_date_language = Some(date_language.to_string());
+        // A date language chosen in the settings keeps its words whatever the interface language is.
+        let chosen = self.session.date_language();
+        let date_language = (chosen.unwrap_or(language.code()).to_string(), chosen.is_some());
+        if self.host_date_language.as_ref() != Some(&date_language) {
+            let dates = waraq_i18n::DateFormat::new(&waraq_i18n::Region::from_tag(&date_language.0));
+            catalogs.set_dates(if date_language.1 { dates.keeping_words() } else { dates });
+            self.host_date_language = Some(date_language);
         }
         let lang = catalogs.from_code(language.code()).unwrap_or(waraq_i18n::Lang::EN);
         if self.host.lang() != lang {

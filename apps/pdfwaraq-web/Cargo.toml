@@ -15,8 +15,8 @@ pdfwaraq-ui-egui = { workspace = true }
 waraq = { workspace = true, features = ["automation", "platform-browser", "ui", "window"] }
 # The host messages (waraq-apps/waraq-libs): one contract and one bridge for the web builds.
 # The page command API (waraq-apps/waraq-libs#413): window.pdfwaraq over the UI control channel.
-waraq-web-api = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.37-menus", version = "0.1.0" }
-waraq-web-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.37-menus", version = "0.1.0" }
+waraq-web-api = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.38-menus", version = "0.1.0" }
+waraq-web-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.38-menus", version = "0.1.0" }
 eframe = { workspace = true, features = ["default_fonts", "glow", "persistence", "accesskit"] }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 serde_json = { workspace = true }

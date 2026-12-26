@@ -1027,6 +1027,31 @@ fn lithuanian_calendar_localizes_months_and_days_without_changing_field_values()
     assert_eq!(value(&h, "due"), saved, "changing the calendar language must not edit the field");
 }
 
+/// A date language chosen while it is also the interface language stays when the interface language changes.
+#[test]
+fn a_chosen_date_language_outlives_a_change_of_interface_language() {
+    if crate::support::skip_without_catalogs("a_chosen_date_language_outlives_a_change_of_interface_language") {
+        return;
+    }
+    use egui_kittest::kittest::Queryable;
+    let mut h = harness();
+    h.set_option("language", "lt").unwrap();
+    let ctx_h = h.ctx.clone();
+    h.state_mut().apply_edit(
+        &ctx_h,
+        pdfwaraq_engine::Edit::AddField { page: 0, rect: [50.0, 40.0, 200.0, 60.0], kind: pdfwaraq_engine::NewField::Date, name: Some("due".into()) },
+    );
+    h.run_steps(4);
+    h.set_option("date-language", "lt").unwrap();
+    h.run_steps(2);
+    h.set_option("language", "en").unwrap();
+    h.run_steps(4);
+    click_field(&mut h, "due", 0);
+    let (y, m, _) = h.state().session.today();
+    let lithuanian = waraq_i18n::DateFormat::new(&waraq_i18n::Region::from_tag("lt"));
+    h.get_by_label(&lithuanian.year_month(y, u8::try_from(m).unwrap()));
+}
+
 /// The value of `name` in the PDF saved at `path` in `files`, read back by opening it in a fresh app.
 fn saved_value(files: &ScriptedFiles, path: &std::path::Path, name: &str) -> Vec<String> {
     let mut app = crate::control::new_app();
