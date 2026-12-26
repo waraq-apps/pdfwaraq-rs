@@ -113,7 +113,7 @@ fn value(h: &Harness<'static, PdfWaraqApp>, name: &str) -> Vec<String> {
 }
 
 /// Click the centre of a field's widget.
-fn click_field(h: &mut Harness<'static, PdfWaraqApp>, name: &str, widget: usize) {
+pub(crate) fn click_field(h: &mut Harness<'static, PdfWaraqApp>, name: &str, widget: usize) {
     let p = {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();

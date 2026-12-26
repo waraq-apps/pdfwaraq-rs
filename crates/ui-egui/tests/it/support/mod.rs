@@ -155,8 +155,14 @@ pub fn install_runtime(ctx: &egui::Context) {
 
 /// Install a runtime with the supplied desktop topology.
 pub fn install_runtime_with(ctx: &egui::Context, windows: Arc<dyn waraq::window::system::WindowSystem>) {
+    install_runtime_in(ctx, windows, i18n::Lang::EN);
+}
+
+/// [`install_runtime_with`], with the interface fonts of `lang` from the first frame, as the program starts when its
+/// saved language is `lang`.
+pub fn install_runtime_in(ctx: &egui::Context, windows: Arc<dyn waraq::window::system::WindowSystem>, lang: i18n::Lang) {
     let spec = InstallSpec::new(ShellInfo::default(), windows);
-    embed::install(ctx, spec, &pdfwaraq_ui_egui::fonts::ui_fonts(i18n::Lang::EN)).expect("the runtime installs on a fresh context");
+    embed::install(ctx, spec, &pdfwaraq_ui_egui::fonts::ui_fonts(lang)).expect("the runtime installs on a fresh context");
     pin_shell_os(ctx);
 }
 

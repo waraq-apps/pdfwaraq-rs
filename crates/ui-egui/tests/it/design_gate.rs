@@ -4,6 +4,7 @@
 
 use egui_kittest::Harness;
 use pdfwaraq_ui_egui::PdfWaraqApp;
+use pdfwaraq_ui_egui::i18n::{Lang, tr};
 
 /// One state of the window to photograph.
 struct Shot {
@@ -18,6 +19,8 @@ struct Shot {
     update: bool,
     /// Frames to run after the setup.
     steps: usize,
+    /// What a person then does in the window, given the interface language.
+    act: Option<fn(&mut Harness<'static, PdfWaraqApp>, Lang)>,
 }
 
 fn nothing(_: &mut PdfWaraqApp, _: &egui::Context) {}
@@ -58,9 +61,17 @@ fn tender_summary() -> std::sync::Arc<Vec<u8>> {
     session.create_summary(&summarize(&text, Options { keywords: true, pages: true, ..Options::default() })).unwrap()
 }
 
+/// Opens the File menu, the longest one.
+fn open_file_menu(h: &mut Harness<'static, PdfWaraqApp>, lang: Lang) {
+    use egui_kittest::kittest::Queryable;
+    let file = tr(lang, "File");
+    h.get_by(|n| n.role() == egui::accesskit::Role::MenuItem && n.label().is_some_and(|l| l.starts_with(file))).click();
+    h.run_steps(4);
+}
+
 const SHOTS: &[Shot] = &[
-    Shot { name: "home", document: false, setup: nothing, licence: None, update: false, steps: 6 },
-    Shot { name: "document", document: true, setup: nothing, licence: None, update: false, steps: 6 },
+    Shot { name: "home", document: false, setup: nothing, licence: None, update: false, steps: 6, act: None },
+    Shot { name: "document", document: true, setup: nothing, licence: None, update: false, steps: 6, act: None },
     Shot {
         name: "tools",
         document: true,
@@ -70,6 +81,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "edit-panel",
@@ -80,6 +92,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "pages-panel",
@@ -90,6 +103,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "settings",
@@ -100,6 +114,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "about",
@@ -110,6 +125,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "summary",
@@ -121,6 +137,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 40,
+        act: None,
     },
     Shot {
         name: "summary-pdf",
@@ -129,6 +146,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 20,
+        act: None,
     },
     Shot {
         name: "protect",
@@ -139,6 +157,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "save-prompt",
@@ -150,6 +169,7 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: false,
         steps: 6,
+        act: None,
     },
     Shot {
         name: "signin",
@@ -158,6 +178,7 @@ const SHOTS: &[Shot] = &[
         licence: Some(crate::licence_lock::Kind::Unsigned),
         update: false,
         steps: 10,
+        act: None,
     },
     Shot {
         name: "account",
@@ -168,6 +189,7 @@ const SHOTS: &[Shot] = &[
         licence: Some(crate::licence_lock::Kind::Owner),
         update: false,
         steps: 10,
+        act: None,
     },
     Shot {
         name: "licence-ended",
@@ -176,6 +198,7 @@ const SHOTS: &[Shot] = &[
         licence: Some(crate::licence_lock::Kind::Ended),
         update: false,
         steps: 10,
+        act: None,
     },
     Shot {
         name: "update",
@@ -186,13 +209,76 @@ const SHOTS: &[Shot] = &[
         licence: None,
         update: true,
         steps: 30,
+        act: None,
+    },
+    Shot { name: "menu", document: true, setup: nothing, licence: None, update: false, steps: 2, act: Some(open_file_menu) },
+    // The same menu in a window too short for it, where it scrolls.
+    Shot {
+        name: "menu-short",
+        document: true,
+        setup: nothing,
+        licence: None,
+        update: false,
+        steps: 2,
+        act: Some(|h, lang| {
+            h.set_size(egui::vec2(1400.0, 480.0));
+            h.run_steps(4);
+            open_file_menu(h, lang);
+        }),
+    },
+    Shot {
+        name: "calendar",
+        document: false,
+        setup: |app, ctx| {
+            app.open_bytes(ctx, "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
+            app.set_option(ctx, "left", "closed").unwrap();
+            app.set_option(ctx, "zoom", "150").unwrap();
+            let field = pdfwaraq_engine::Edit::AddField {
+                page: 0,
+                rect: [50.0, 40.0, 200.0, 60.0],
+                kind: pdfwaraq_engine::NewField::Date,
+                name: Some("due".into()),
+            };
+            app.apply_edit(ctx, field);
+        },
+        licence: None,
+        update: false,
+        steps: 10,
+        act: Some(|h, _| {
+            crate::forms::click_field(h, "due", 0);
+            h.run_steps(4);
+        }),
+    },
+    Shot {
+        name: "shortcuts",
+        document: true,
+        setup: |app, ctx| {
+            app.set_option(ctx, "dialog", "shortcuts").unwrap();
+        },
+        licence: None,
+        update: false,
+        steps: 6,
+        act: None,
+    },
+    Shot {
+        name: "print",
+        document: true,
+        setup: |app, ctx| {
+            app.execute(ctx, "print.dialog");
+        },
+        licence: None,
+        update: false,
+        steps: 30,
+        act: None,
     },
 ];
 
 fn harness(language: &str, theme: &str, scale: f32, shot: &Shot) -> Harness<'static, PdfWaraqApp> {
     let (language, theme, document, licence, update) = (language.to_owned(), theme.to_owned(), shot.document, shot.licence, shot.update);
+    let lang = Lang::from_code(&language).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_pixels_per_point(scale).build_eframe(move |cc| {
-        crate::support::install_runtime(&cc.egui_ctx);
+        // The program installs the fonts of its saved language before its first frame, so the shots start there too.
+        crate::support::install_runtime_in(&cc.egui_ctx, std::sync::Arc::new(waraq::window::system::NoWindows), lang);
         let mut app = if update {
             let tag = "v99.0.0";
             let release = waraq::update::Release {
@@ -223,6 +309,9 @@ fn harness(language: &str, theme: &str, scale: f32, shot: &Shot) -> Harness<'sta
     let ctx = h.ctx.clone();
     (shot.setup)(h.state_mut(), &ctx);
     h.run_steps(shot.steps);
+    if let Some(act) = shot.act {
+        act(&mut h, lang);
+    }
     h
 }
 
