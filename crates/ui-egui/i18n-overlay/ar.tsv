@@ -579,3 +579,189 @@
 	Copied the summary	نُسخ الملخص
 	Created the summary	أُنشئ الملخص
 	Couldn't create the summary: {e}	تعذّر إنشاء الملخص: {e}
+	Print Settings	إعدادات الطباعة
+	Print settings	إعدادات الطباعة
+	Print Settings…	إعدادات الطباعة…
+	Print preview image	معاينة صورة الطباعة
+	Printer Setup	إعداد الطابعة
+	Sections	الأقسام
+	Print Preset	إعداد الطباعة المحفوظ
+	Preset name	اسم الإعداد المحفوظ
+	Save Preset	حفظ الإعداد
+	{n} of {count}	{n} من {count}
+	Select a printer	اختر طابعة
+	Two-sided	على الوجهين
+	One-sided	وجه واحد
+	Long edge	الحافة الطويلة
+	Short edge	الحافة القصيرة
+	set in Print Settings…	يُضبط من إعدادات الطباعة…
+	Setup…	إعداد…
+	(default)	(افتراضي)
+	Finding printers…	جارٍ البحث عن الطابعات…
+	Search printers	البحث في الطابعات
+	No printers match.	لا توجد طابعة مطابقة.
+	There is no default printer; choose a printer.	لا توجد طابعة افتراضية؛ اختر طابعة.
+	The printer {name} is not available. Reopen Print to refresh the list.	الطابعة {name} غير متاحة. افتح «طباعة» مرة أخرى لتحديث القائمة.
+	The printer refused the print job: {reason}	رفضت الطابعة مهمة الطباعة: {reason}
+	The print job was cancelled before anything was sent to the printer.	أُلغيت مهمة الطباعة قبل إرسال أي شيء إلى الطابعة.
+	The print spooler reported: {reason}	أبلغت خدمة الطباعة: {reason}
+	The printer is offline.	الطابعة غير متصلة.
+	The printer is paused.	الطابعة متوقفة مؤقتًا.
+	The printer reports a fault.	تُبلغ الطابعة عن عطل.
+	Rendering preview	جارٍ تجهيز المعاينة
+	Sheet {p} of {n}	الورقة {p} من {n}
+	Preview: sheet {p} of {n}	معاينة: الورقة {p} من {n}
+	No pages	لا توجد صفحات
+	Reset All…	إعادة تعيين الكل…
+	Restore every default shortcut in this set?	هل تريد استعادة كل الاختصارات الافتراضية في هذه المجموعة؟
+	Reset All	إعادة تعيين الكل
+	Filter:	تصفية:
+	Search:	بحث:
+	Search by key	البحث بالمفتاح
+	Match Case	مطابقة حالة الأحرف
+	All Commands	كل الأوامر
+	{menu} Menu	قائمة {menu}
+	{panel} Panel	لوحة {panel}
+	Fixed Keys	مفاتيح ثابتة
+	With Shortcut	لها اختصار
+	Changed	تم تغييرها
+	Conflicts	التعارضات
+	(cycles)	(بالتناوب)
+	{label} (cycles)	{label} (بالتناوب)
+	Shares a shortcut with another command	يشترك في اختصار مع أمر آخر
+	{label} (Changed)	{label} (تم تغييره)
+	Hold Shortcuts	اختصارات الضغط المستمر
+	Hold delay (seconds):	مهلة الضغط المستمر (بالثواني):
+	Hold down a key that types a character to use its command while the key is down; releasing the key goes back.	اضغط باستمرار على مفتاح يكتب حرفًا لاستخدام أمره ما دام المفتاح مضغوطًا؛ وعند تركه تعود إلى ما كنت عليه.
+	Hold	ضغط مستمر
+	Add a hold shortcut to {label}	إضافة اختصار ضغط مستمر إلى {label}
+	{chord}: only a key that types a character, alone or with Shift, can be held	{chord}: لا يصلح للضغط المستمر إلا مفتاح يكتب حرفًا، وحده أو مع Shift
+	Commands	الأوامر
+	Detail pane size	حجم جزء التفاصيل
+	Select a command to see and change its shortcuts	اختر أمرًا لعرض اختصاراته وتغييرها
+	{chord} (Default)	{chord} (افتراضي)
+	{chord} ({scope})	{chord} ({scope})
+	{label} ({scope})	{label} ({scope})
+	Current shortcuts:	الاختصارات الحالية:
+	Current shortcuts	الاختصارات الحالية
+	New shortcut:	اختصار جديد:
+	New shortcut: {chord}	اختصار جديد: {chord}
+	press keys	اضغط المفاتيح
+	{chord} (press again for a double press)	{chord} (اضغط مرة أخرى لضغطة مزدوجة)
+	Context:	السياق:
+	Default: {chord}	الافتراضي: {chord}
+	Currently assigned to:	مستخدم حاليًا في:
+	Not assigned	غير مُسند
+	{label} ({scope}, both work)	{label} ({scope}، وكلاهما يعمل)
+	Add a shortcut to {label}	إضافة اختصار إلى {label}
+	Replace {chord} for {label}	استبدال {chord} في {label}
+	Remove {chord} from {label}	إزالة {chord} من {label}
+	Restore the default for {label}	استعادة الاختصار الافتراضي لـ {label}
+	{label}: {chord}	{label}: {chord}
+	{label}: press keys	{label}: اضغط المفاتيح
+	Now used by {label}	يستخدمه الآن {label}
+	Categories:	الفئات:
+	Now used by {command}	يستخدمه الآن {command}
+	Not used by any command	لا يستخدمه أي أمر
+	{label}: {chord} (Now used by {holder})	{label}: {chord} (يستخدمه الآن {holder})
+	the shortcut has no key	الاختصار بلا مفتاح
+	unknown modifier {key}	مفتاح تعديل غير معروف {key}
+	modifier {key} given twice	تكرر مفتاح التعديل {key}
+	key sequences are not supported	تسلسل المفاتيح غير مدعوم
+	the scope name is not valid	اسم النطاق غير صالح
+	Keyboard	لوحة المفاتيح
+	Panel or context	لوحة أو سياق
+	{chord}: {label}	{chord}: {label}
+	Click a key to see its shortcuts	انقر مفتاحًا لعرض اختصاراته
+	Key: {key}	المفتاح: {key}
+	Assign to Selected	إسناد إلى المحدد
+	Assign {chord} to {label}	إسناد {chord} إلى {label}
+	Select a command first	اختر أمرًا أولًا
+	Nothing uses this key	لا شيء يستخدم هذا المفتاح
+	{chord} is used by {label}	{chord} مستخدم في {label}
+	{chord} was removed from {label}	أُزيل {chord} من {label}
+	Also used by {label}	يستخدمه أيضًا {label}
+	{chord} is reserved by the system	{chord} محجوز للنظام
+	A command can have at most {n} shortcuts	الحد الأقصى لاختصارات الأمر الواحد هو {n}
+	{chord} for {command} cannot be saved in its current scope	لا يمكن حفظ {chord} لـ {command} في نطاقه الحالي
+	The scope {scope} is unknown	النطاق {scope} غير معروف
+	Too many shortcuts are assigned	عدد الاختصارات المُسندة أكبر من المسموح
+	This command is unknown	هذا الأمر غير معروف
+	Take It	أخذ الاختصار
+	Accept and Go to Conflict	قبول والانتقال إلى التعارض
+	Keep Both	الاحتفاظ بكليهما
+	Go to Conflict	الانتقال إلى التعارض
+	Undo Changes	التراجع عن التغييرات
+	Give this command the shortcut you pressed	إسناد الاختصار الذي ضغطته إلى هذا الأمر
+	{chord} is used by {label}. Accept takes it from there.	{chord} مستخدم في {label}. القبول يأخذه منه.
+	{chord} is used by {label}. Accept keeps both.	{chord} مستخدم في {label}. القبول يُبقي كليهما.
+	Replace {old} for {command} with {chord}, which is used by {label}	استبدال {old} في {command} بـ {chord}، وهو مستخدم في {label}
+	The shortcuts changed. Try the replacement again.	تغيرت الاختصارات. حاول الاستبدال مرة أخرى.
+	(modified)	(معدّلة)
+	New Set…	مجموعة جديدة…
+	Revert Set	إرجاع المجموعة
+	Summarize…	تلخيص…
+	{title}: {set}	{title}: {set}
+	Based on:	مبنية على:
+	Save changes to “{set}”?	هل تريد حفظ التغييرات في «{set}»؟
+	Delete the set “{set}”?	هل تريد حذف المجموعة «{set}»؟
+	Keyboard Shortcuts (JSON)	اختصارات لوحة المفاتيح (JSON)
+	The name is empty, too long or has control characters	الاسم فارغ أو أطول من المسموح أو يحتوي على رموز تحكم
+	A set with this name exists	توجد مجموعة بهذا الاسم
+	The set was not found	لم يُعثر على المجموعة
+	Built-in sets cannot be changed	لا يمكن تغيير المجموعات المضمّنة
+	There are too many sets	عدد المجموعات أكبر من المسموح
+	This is not a shortcut set file	هذا ليس ملف مجموعة اختصارات
+	This file is from a newer version (format {n})	هذا الملف من إصدار أحدث (التنسيق {n})
+	The file is too large	الملف أكبر من المسموح
+	Set name:	اسم المجموعة:
+	Copy Report	نسخ التقرير
+	Defaults	الافتراضيات
+	Search settings	البحث في الإعدادات
+	No matching settings	لا توجد إعدادات مطابقة
+	These settings aren't available yet.	هذه الإعدادات غير متاحة بعد.
+	These settings can't be applied yet.	لا يمكن تطبيق هذه الإعدادات بعد.
+	These settings can't be applied: {error}	لا يمكن تطبيق هذه الإعدادات: {error}
+	Applies at next launch.	يُطبّق عند التشغيل التالي.
+	Reset Section	إعادة تعيين القسم
+	Menu bar	شريط القوائم
+	Main menu	القائمة الرئيسية
+	Search menus	البحث في القوائم
+	Move Panel To	نقل اللوحة إلى
+	Collapse to Icons	طي إلى أيقونات
+	Expand Panels	توسيع اللوحات
+	Close Tab Group	إغلاق مجموعة علامات التبويب
+	Preferences saved	حُفظت التفضيلات
+	Preferences can't be saved	تعذّر حفظ التفضيلات
+	Some preferences were reset	أُعيد تعيين بعض التفضيلات
+	Couldn't save preferences: {error}. Retrying…	تعذّر حفظ التفضيلات: {error}. تجري إعادة المحاولة…
+	{app} keeps retrying; until a save succeeds, preference changes are lost when it closes.	يواصل {app} المحاولة؛ وإلى أن ينجح الحفظ تضيع تغييرات التفضيلات عند إغلاقه.
+	Preferences were reset; the unreadable file was kept as {path}.	أُعيد تعيين التفضيلات، واحتُفظ بالملف غير المقروء باسم {path}.
+	Preferences won't be saved: {reason}	لن تُحفظ التفضيلات: {reason}
+	Pick a date	اختر تاريخًا
+	Year	السنة
+	Month	الشهر
+	Day	اليوم
+	Pick by	الاختيار حسب
+	Close {tab}	إغلاق {tab}
+	{tab}, modified	{tab}، معدّل
+	Slider	شريط التمرير
+	An integer between {low} and {high} is required. Closest value inserted.	يجب إدخال عدد صحيح بين {low} و{high}. أُدخلت أقرب قيمة.
+	A value between {low} and {high} is required. Closest value inserted.	يجب إدخال قيمة بين {low} و{high}. أُدخلت أقرب قيمة.
+	A number between {low} and {high} is required. Closest value inserted.	يجب إدخال رقم بين {low} و{high}. أُدخلت أقرب قيمة.
+	Updating preview	جارٍ تحديث المعاينة
+	Preview failed: {error}	فشلت المعاينة: {error}
+	Preview unavailable	المعاينة غير متاحة
+	Move tab group	نقل مجموعة علامات التبويب
+	Move panel column	نقل عمود اللوحات
+	Collapse column to icons	طي العمود إلى أيقونات
+	Expand column	توسيع العمود
+	Show in two columns	عرض في عمودين
+	Show in one column	عرض في عمود واحد
+	Move panel window	نقل نافذة اللوحة
+	Close panel window	إغلاق نافذة اللوحة
+	Panel Menu	قائمة اللوحة
+	Close {name}	إغلاق {name}
+	Undock Panel	فصل اللوحة
+	Undock Panel Group	فصل مجموعة اللوحات
+	Close Panel Group	إغلاق مجموعة اللوحات

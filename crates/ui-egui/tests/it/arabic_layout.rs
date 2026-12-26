@@ -24,17 +24,27 @@ fn harness(code: &'static str) -> Harness<'static, PdfWaraqApp> {
     h
 }
 
+/// What is painted over the widget at `seen` and about its size, each with the room it is cut to. A widget's own
+/// rectangle cannot show a cut: it is only the part of the widget that is in view.
+fn painted(h: &Harness<'static, PdfWaraqApp>, seen: egui::Rect) -> Vec<(egui::Rect, egui::Rect)> {
+    let shapes = h.output().shapes.iter().map(|clipped| (clipped.shape.visual_bounding_rect(), clipped.clip_rect));
+    let its_size = |full: egui::Rect| full.width() <= seen.width() + 24.0 && full.height() <= seen.height() + 24.0;
+    shapes.filter(|(full, _)| full.expand(1.5).contains_rect(seen) && its_size(*full)).collect()
+}
+
 #[test]
 fn the_mode_bar_holds_its_search_box_whole() {
     if crate::support::skip_without_catalogs("the_mode_bar_holds_its_search_box_whole") {
         return;
     }
     for code in LANGUAGES {
-        let lang = Lang::from_code(code).unwrap();
         let h = harness(code);
-        let search = h.get_by_label(tr(lang, "Find tools and commands")).rect();
-        let dock = h.get_by_role_and_label(Role::TabPanel, tr(lang, "All tools")).rect();
-        assert!(search.bottom() <= dock.top(), "{code}: the dock cuts the search box: {search:?}, {dock:?}");
+        let search = h.get_by_label(tr(Lang::from_code(code).unwrap(), "Find tools and commands")).rect();
+        let boxes = painted(&h, search);
+        assert!(!boxes.is_empty(), "{code}: the search box is painted at {search:?}");
+        for (full, room) in boxes {
+            assert!(room.expand(0.5).contains_rect(full.shrink(0.5)), "{code}: the search box {full:?} is cut to {room:?}");
+        }
     }
 }
 
@@ -44,16 +54,13 @@ fn the_toolbar_is_as_wide_as_its_buttons() {
         return;
     }
     for code in LANGUAGES {
-        let lang = Lang::from_code(code).unwrap();
         let h = harness(code);
-        let toolbar = h.get_by_role_and_label(Role::Toolbar, tr(lang, "Toolbar"));
-        let bar = toolbar.rect();
+        let toolbar = h.get_by_role_and_label(Role::Toolbar, tr(Lang::from_code(code).unwrap(), "Toolbar"));
         let buttons: Vec<egui::Rect> = toolbar.get_all_by_role(Role::Button).map(|button| button.rect()).collect();
         assert!(!buttons.is_empty(), "{code}: the toolbar has buttons");
         for button in buttons {
-            // A button wider than its column runs past one side, where the toolbar cuts it.
-            let (left, right) = (button.left() - bar.left(), bar.right() - button.right());
-            assert!(left > 0.0 && (left - right).abs() <= 1.0, "{code}: a button is off the toolbar's middle: {button:?} in {bar:?}");
+            // A tool's button is a square, so one that shows narrower than it is high is cut by the toolbar.
+            assert!((button.width() - button.height()).abs() <= 1.0, "{code}: the toolbar cuts a button to {button:?}");
         }
     }
 }
